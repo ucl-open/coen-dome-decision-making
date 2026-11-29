@@ -537,7 +537,7 @@ public class TrialDraw
             if (bias.TrialsDroppedAfterMove < 0 || bias.TrialsDroppedAfterMove > Math.Max(bias.TrialsPerSide, 0))
                 problems.Add("spouts.biasCorrection.trialsDroppedAfterMove (" + bias.TrialsDroppedAfterMove + ") must be 0 to spouts.biasCorrection.trialsPerSide (" + bias.TrialsPerSide + ")");
             if (!(bias.Threshold > 0 && bias.Threshold <= 1)) problems.Add("spouts.biasCorrection.threshold (" + bias.Threshold + ") must be above 0 and at most 1");
-            if (bias.MaxOffsetSteps < 1 || bias.MaxOffsetSteps > 3000) problems.Add("spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ") must be 1 to 3000");
+            if (bias.MaxOffsetSteps < 1 || bias.MaxOffsetSteps > 10000) problems.Add("spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ") must be 1 to 10000");
             // task.py's same rule: one move may not go past the furthest all moves together may take the base.
             if (bias.StepSize < 1 || bias.StepSize > Math.Max(bias.MaxOffsetSteps, 1))
                 problems.Add("spouts.biasCorrection.stepSize (" + bias.StepSize + ") must be 1 to spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ")");

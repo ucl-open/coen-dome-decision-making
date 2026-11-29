@@ -76,7 +76,7 @@
           "type": "integer"
         },
         "stepSize": {
-          "default": 100,
+          "default": 300,
           "description": "Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there",
           "minimum": 1,
           "title": "StepSize",
@@ -91,9 +91,9 @@
           "type": "number"
         },
         "maxOffsetSteps": {
-          "default": 500,
+          "default": 10000,
           "description": "The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps",
-          "maximum": 3000,
+          "maximum": 10000,
           "minimum": 1,
           "title": "MaxOffsetSteps",
           "type": "integer"
@@ -570,9 +570,9 @@
             "enabled": false,
             "trialsPerSide": 10,
             "trialsDroppedAfterMove": 3,
-            "stepSize": 100,
+            "stepSize": 300,
             "threshold": 0.3,
-            "maxOffsetSteps": 500
+            "maxOffsetSteps": 10000
           },
           "description": "Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo"
         }

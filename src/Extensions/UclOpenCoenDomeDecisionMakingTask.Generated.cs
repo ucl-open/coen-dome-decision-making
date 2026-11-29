@@ -286,9 +286,9 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _enabled = false;
             _trialsPerSide = 10;
             _trialsDroppedAfterMove = 3;
-            _stepSize = 100;
+            _stepSize = 300;
             _threshold = 0.3D;
-            _maxOffsetSteps = 500;
+            _maxOffsetSteps = 10000;
         }
     
         protected BiasCorrection(BiasCorrection other)

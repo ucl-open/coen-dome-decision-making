@@ -43,9 +43,9 @@ taskParameters:
       enabled: true                    # on by default for this two-spout task (a curriculum stage can turn it off); refused on discriminationGoNoGo (one spout)
       trialsPerSide: 10                # counted trials of each target side the bias is worked out from
       trialsDroppedAfterMove: 3        # oldest results each side drops after a move, 0 to trialsPerSide: 0 slides on (the next counted trial can move again), trialsPerSide starts both again
-      stepSize: 100                    # motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there
+      stepSize: 300                    # motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there
       threshold: 0.3                   # fraction correct left less right above which the spouts move toward the mouse's left (below minus it, right)
-      maxOffsetSteps: 500              # furthest all moves together take the spouts' base, each way, in steps, 1 to 3000
+      maxOffsetSteps: 10000            # furthest all moves together take the spouts' base, each way, in steps, 1 to 10000
   stimulus:
     durationSeconds: 1.5       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
     rateHz: 8                  # pulses a second, sound and grating together, each 50 ms; at most 20

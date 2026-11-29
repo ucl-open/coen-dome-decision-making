@@ -79,9 +79,9 @@ class BiasCorrection(TaskBlock):
             "0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both"
         ),
     )
-    step_size: int = Field(default=100, ge=1, description="Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there")
+    step_size: int = Field(default=300, ge=1, description="Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there")
     threshold: Double = Field(default=0.3, gt=0, le=1, description="Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)")
-    max_offset_steps: int = Field(default=500, ge=1, le=3000, description="The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps")
+    max_offset_steps: int = Field(default=10000, ge=1, le=10000, description="The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps")
 
     @model_validator(mode="after")
     def _within_bounds(self) -> "BiasCorrection":
