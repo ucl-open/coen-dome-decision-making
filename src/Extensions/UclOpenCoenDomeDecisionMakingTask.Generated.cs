@@ -246,6 +246,215 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
+    /// The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
+    ///right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
+    ///counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
+    ///toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
+    ///buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
+    ///again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
+    ///moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
+    ///(EXPERIMENT_FIELDS).
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
+    [System.ComponentModel.DescriptionAttribute(@"The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
+    right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
+    counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
+    toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
+    buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
+    again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
+    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
+    (EXPERIMENT_FIELDS).")]
+    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
+    [Bonsai.CombinatorAttribute(MethodName="Generate")]
+    public partial class BiasCorrection
+    {
+    
+        private bool _enabled;
+    
+        private int _trialsPerSide;
+    
+        private int _trialsDroppedAfterMove;
+    
+        private int _stepSize;
+    
+        private double _threshold;
+    
+        private int _maxOffsetSteps;
+    
+        public BiasCorrection()
+        {
+            _enabled = false;
+            _trialsPerSide = 10;
+            _trialsDroppedAfterMove = 3;
+            _stepSize = 300;
+            _threshold = 0.3D;
+            _maxOffsetSteps = 10000;
+        }
+    
+        protected BiasCorrection(BiasCorrection other)
+        {
+            _enabled = other._enabled;
+            _trialsPerSide = other._trialsPerSide;
+            _trialsDroppedAfterMove = other._trialsDroppedAfterMove;
+            _stepSize = other._stepSize;
+            _threshold = other._threshold;
+            _maxOffsetSteps = other._maxOffsetSteps;
+        }
+    
+        /// <summary>
+        /// Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("enabled")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="enabled")]
+        [System.ComponentModel.DescriptionAttribute("Bias correction on: the spouts move sideways, a step at a time, toward the side t" +
+            "he mouse neglects; off by default (discriminationGoNoGo has one spout), on in th" +
+            "e two-spout task files")]
+        public bool Enabled
+        {
+            get
+            {
+                return _enabled;
+            }
+            set
+            {
+                _enabled = value;
+            }
+        }
+    
+        /// <summary>
+        /// Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("trialsPerSide")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsPerSide")]
+        [System.ComponentModel.DescriptionAttribute("Counted trials of each target side the bias is worked out from; nothing moves unt" +
+            "il both sides have this many")]
+        public int TrialsPerSide
+        {
+            get
+            {
+                return _trialsPerSide;
+            }
+            set
+            {
+                _trialsPerSide = value;
+            }
+        }
+    
+        /// <summary>
+        /// Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. 0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("trialsDroppedAfterMove")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsDroppedAfterMove")]
+        [System.ComponentModel.DescriptionAttribute("Oldest counted results each side drops after a move, 0 to trialsPerSide: the next" +
+            " move needs this many new counted results a side. 0 drops none, so the next coun" +
+            "ted response can move again while the gap stays past threshold; trialsPerSide em" +
+            "pties both")]
+        public int TrialsDroppedAfterMove
+        {
+            get
+            {
+                return _trialsDroppedAfterMove;
+            }
+            set
+            {
+                _trialsDroppedAfterMove = value;
+            }
+        }
+    
+        /// <summary>
+        /// Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("stepSize")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="stepSize")]
+        [System.ComponentModel.DescriptionAttribute("Motor steps one move shifts the spouts\' base, 1 to maxOffsetSteps; the last move " +
+            "toward maxOffsetSteps stops there")]
+        public int StepSize
+        {
+            get
+            {
+                return _stepSize;
+            }
+            set
+            {
+                _stepSize = value;
+            }
+        }
+    
+        /// <summary>
+        /// Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("threshold")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="threshold")]
+        [System.ComponentModel.DescriptionAttribute("Fraction correct on the left less on the right above which the spouts move toward" +
+            " the mouse\'s left (below minus this, toward its right)")]
+        public double Threshold
+        {
+            get
+            {
+                return _threshold;
+            }
+            set
+            {
+                _threshold = value;
+            }
+        }
+    
+        /// <summary>
+        /// The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("maxOffsetSteps")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="maxOffsetSteps")]
+        [System.ComponentModel.DescriptionAttribute("The furthest all moves together take the spouts\' base from where the experiment s" +
+            "tarted, each way, in motor steps")]
+        public int MaxOffsetSteps
+        {
+            get
+            {
+                return _maxOffsetSteps;
+            }
+            set
+            {
+                _maxOffsetSteps = value;
+            }
+        }
+    
+        public System.IObservable<BiasCorrection> Generate()
+        {
+            return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new BiasCorrection(this)));
+        }
+    
+        public System.IObservable<BiasCorrection> Generate<TSource>(System.IObservable<TSource> source)
+        {
+            return System.Reactive.Linq.Observable.Select(source, _ => new BiasCorrection(this));
+        }
+    
+        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
+        {
+            stringBuilder.Append("Enabled = " + _enabled + ", ");
+            stringBuilder.Append("TrialsPerSide = " + _trialsPerSide + ", ");
+            stringBuilder.Append("TrialsDroppedAfterMove = " + _trialsDroppedAfterMove + ", ");
+            stringBuilder.Append("StepSize = " + _stepSize + ", ");
+            stringBuilder.Append("Threshold = " + _threshold + ", ");
+            stringBuilder.Append("MaxOffsetSteps = " + _maxOffsetSteps);
+            return true;
+        }
+    
+        public override string ToString()
+        {
+            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
+            stringBuilder.Append(GetType().Name);
+            stringBuilder.Append(" { ");
+            if (PrintMembers(stringBuilder))
+            {
+                stringBuilder.Append(" ");
+            }
+            stringBuilder.Append("}");
+            return stringBuilder.ToString();
+        }
+    }
+
+
+    /// <summary>
     /// The Mouse Curriculum stage these values are, and the task file's only record of the stage: app-rig-control fills it at
     ///launch from the share's curriculum file (K:\config\curricula\<repo>\<task file stem>.conditions.yml), its stage's values written over the task
     ///file's; empty in the repo's task files. Bonsai only records it.
@@ -1554,11 +1763,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The spouts (the lab's spouts block, open_rigs.core.task Spouts) and this task's single-spout guide.
+    /// The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("The spouts (the lab\'s spouts block, open_rigs.core.task Spouts) and this task\'s s" +
-        "ingle-spout guide.")]
+    [System.ComponentModel.DescriptionAttribute("The spouts (the lab\'s spouts block, open_rigs.core.task Spouts), this task\'s sing" +
+        "le-spout guide and its bias correction.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class Spouts
@@ -1572,12 +1781,15 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private double _singleSpoutProbability;
     
+        private BiasCorrection _biasCorrection;
+    
         public Spouts()
         {
             _alwaysIn = false;
             _stimulusToSpoutsInSeconds = 0.5D;
             _rewardConsumptionSeconds = 1.5D;
             _singleSpoutProbability = 0D;
+            _biasCorrection = new BiasCorrection();
         }
     
         protected Spouts(Spouts other)
@@ -1586,6 +1798,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _stimulusToSpoutsInSeconds = other._stimulusToSpoutsInSeconds;
             _rewardConsumptionSeconds = other._rewardConsumptionSeconds;
             _singleSpoutProbability = other._singleSpoutProbability;
+            _biasCorrection = other._biasCorrection;
         }
     
         /// <summary>
@@ -1662,6 +1875,27 @@ namespace UclOpenCoenDomeDecisionMakingTask
             }
         }
     
+        /// <summary>
+        /// Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo
+        /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
+        [Newtonsoft.Json.JsonPropertyAttribute("biasCorrection")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="biasCorrection")]
+        [System.ComponentModel.DescriptionAttribute("Bias correction: the spouts shifted sideways, a step at a time, toward the side t" +
+            "he mouse neglects; each move sent as the next inter-trial interval begins. One v" +
+            "alue per experiment, off by default; refused on discriminationGoNoGo")]
+        public BiasCorrection BiasCorrection
+        {
+            get
+            {
+                return _biasCorrection;
+            }
+            set
+            {
+                _biasCorrection = value;
+            }
+        }
+    
         public System.IObservable<Spouts> Generate()
         {
             return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new Spouts(this)));
@@ -1677,7 +1911,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
             stringBuilder.Append("AlwaysIn = " + _alwaysIn + ", ");
             stringBuilder.Append("StimulusToSpoutsInSeconds = " + _stimulusToSpoutsInSeconds + ", ");
             stringBuilder.Append("RewardConsumptionSeconds = " + _rewardConsumptionSeconds + ", ");
-            stringBuilder.Append("SingleSpoutProbability = " + _singleSpoutProbability);
+            stringBuilder.Append("SingleSpoutProbability = " + _singleSpoutProbability + ", ");
+            stringBuilder.Append("BiasCorrection = " + _biasCorrection);
             return true;
         }
     
@@ -2418,13 +2653,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// The spouts: when they come in and go out, whether they are always in, and the single-spout guide
+        /// The spouts: when they come in and go out, whether they are always in, the single-spout guide and the bias correction
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("spouts", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="spouts")]
-        [System.ComponentModel.DescriptionAttribute("The spouts: when they come in and go out, whether they are always in, and the sin" +
-            "gle-spout guide")]
+        [System.ComponentModel.DescriptionAttribute("The spouts: when they come in and go out, whether they are always in, the single-" +
+            "spout guide and the bias correction")]
         public Spouts Spouts
         {
             get
@@ -2956,6 +3191,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
             return Process<AuditoryStimulus>(source);
         }
 
+        public System.IObservable<string> Process(System.IObservable<BiasCorrection> source)
+        {
+            return Process<BiasCorrection>(source);
+        }
+
         public System.IObservable<string> Process(System.IObservable<Curriculum> source)
         {
             return Process<Curriculum>(source);
@@ -3047,6 +3287,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Transform)]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<UclOpenCoenDomeDecisionMakingTaskLogic>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<AuditoryStimulus>))]
+    [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<BiasCorrection>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Curriculum>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Optogenetics>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Penalty>))]
@@ -3120,6 +3361,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         public System.IObservable<string> Process(System.IObservable<AuditoryStimulus> source)
         {
             return Process<AuditoryStimulus>(source);
+        }
+
+        public System.IObservable<string> Process(System.IObservable<BiasCorrection> source)
+        {
+            return Process<BiasCorrection>(source);
         }
 
         public System.IObservable<string> Process(System.IObservable<Curriculum> source)
@@ -3213,6 +3459,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Transform)]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<UclOpenCoenDomeDecisionMakingTaskLogic>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<AuditoryStimulus>))]
+    [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<BiasCorrection>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Curriculum>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Optogenetics>))]
     [System.Xml.Serialization.XmlIncludeAttribute(typeof(Bonsai.Expressions.TypeMapping<Penalty>))]

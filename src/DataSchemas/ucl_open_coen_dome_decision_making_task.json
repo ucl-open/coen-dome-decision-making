@@ -52,6 +52,56 @@
       "title": "AuditoryStimulus",
       "type": "object"
     },
+    "BiasCorrection": {
+      "description": "The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment\n(EXPERIMENT_FIELDS).",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "trialsPerSide": {
+          "default": 10,
+          "description": "Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many",
+          "minimum": 1,
+          "title": "TrialsPerSide",
+          "type": "integer"
+        },
+        "trialsDroppedAfterMove": {
+          "default": 3,
+          "description": "Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. 0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both",
+          "minimum": 0,
+          "title": "TrialsDroppedAfterMove",
+          "type": "integer"
+        },
+        "stepSize": {
+          "default": 300,
+          "description": "Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there",
+          "minimum": 1,
+          "title": "StepSize",
+          "type": "integer"
+        },
+        "threshold": {
+          "default": 0.3,
+          "description": "Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "maxOffsetSteps": {
+          "default": 10000,
+          "description": "The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps",
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "MaxOffsetSteps",
+          "type": "integer"
+        }
+      },
+      "title": "BiasCorrection",
+      "type": "object"
+    },
     "Curriculum": {
       "description": "The Mouse Curriculum stage these values are, and the task file's only record of the stage: app-rig-control fills it at\nlaunch from the share's curriculum file (K:\\config\\curricula\\<repo>\\<task file stem>.conditions.yml), its stage's values written over the task\nfile's; empty in the repo's task files. Bonsai only records it.",
       "properties": {
@@ -485,7 +535,7 @@
       "type": "object"
     },
     "Spouts": {
-      "description": "The spouts (the lab's spouts block, open_rigs.core.task Spouts) and this task's single-spout guide.",
+      "description": "The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction.",
       "properties": {
         "alwaysIn": {
           "default": false,
@@ -513,6 +563,18 @@
           "minimum": 0,
           "title": "SingleSpoutProbability",
           "type": "number"
+        },
+        "biasCorrection": {
+          "$ref": "#/$defs/BiasCorrection",
+          "default": {
+            "enabled": false,
+            "trialsPerSide": 10,
+            "trialsDroppedAfterMove": 3,
+            "stepSize": 300,
+            "threshold": 0.3,
+            "maxOffsetSteps": 10000
+          },
+          "description": "Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo"
         }
       },
       "title": "Spouts",
@@ -765,7 +827,7 @@
         },
         "spouts": {
           "$ref": "#/$defs/Spouts",
-          "description": "The spouts: when they come in and go out, whether they are always in, and the single-spout guide"
+          "description": "The spouts: when they come in and go out, whether they are always in, the single-spout guide and the bias correction"
         },
         "stimulus": {
           "$ref": "#/$defs/Stimulus",
@@ -854,6 +916,7 @@
         "optogenetics.zapitBonsai",
         "optogenetics.zapitMatlab",
         "optogenetics.zapitConditionsPath",
+        "spouts.biasCorrection",
         "taskType",
         "optogenetics.laserEnd"
       ],

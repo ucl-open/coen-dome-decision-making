@@ -59,8 +59,49 @@ class TrialStructure(Iti, ResponseWindow, ResponseWindowAlwaysFull, LickQuietWai
     )
 
 
+class BiasCorrection(TaskBlock):
+    """The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
+    right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
+    counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
+    toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
+    buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
+    again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
+    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
+    (EXPERIMENT_FIELDS)."""
+
+    enabled: Bool = Field(default=False, description="Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files")
+    trials_per_side: int = Field(default=10, ge=1, description="Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many")
+    trials_dropped_after_move: int = Field(
+        default=3,
+        ge=0,
+        description=(
+            "Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. "
+            "0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both"
+        ),
+    )
+    step_size: int = Field(default=300, ge=1, description="Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there")
+    threshold: Double = Field(default=0.3, gt=0, le=1, description="Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)")
+    max_offset_steps: int = Field(default=10000, ge=1, le=10000, description="The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps")
+
+    @model_validator(mode="after")
+    def _within_bounds(self) -> "BiasCorrection":
+        # TrialDraw.CheckTask's same rule: a side cannot drop more results than it holds.
+        if self.trials_dropped_after_move > self.trials_per_side:
+            raise ValueError(
+                f"spouts.biasCorrection.trialsDroppedAfterMove ({self.trials_dropped_after_move}) must be 0 to "
+                f"spouts.biasCorrection.trialsPerSide ({self.trials_per_side})"
+            )
+        # TrialDraw.CheckTask's same rule: one move may not go past the furthest all moves together take the base.
+        if self.step_size > self.max_offset_steps:
+            raise ValueError(
+                f"spouts.biasCorrection.stepSize ({self.step_size}) must be 1 to "
+                f"spouts.biasCorrection.maxOffsetSteps ({self.max_offset_steps})"
+            )
+        return self
+
+
 class Spouts(LabSpouts):
-    """The spouts (the lab's spouts block, open_rigs.core.task Spouts) and this task's single-spout guide."""
+    """The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction."""
 
     stimulus_to_spouts_in_seconds: Double = Field(default=0.5, description=LabSpouts.model_fields["stimulus_to_spouts_in_seconds"].description)
     single_spout_probability: Double = Field(
@@ -72,6 +113,10 @@ class Spouts(LabSpouts):
             "whose spouts move (alwaysIn false); else both come in. discriminationGoNoGo always uses the left spout alone, and a "
             "random-reward probe both (logged as singleSpoutOffered)"
         ),
+    )
+    bias_correction: BiasCorrection = Field(
+        default=BiasCorrection(),
+        description="Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo",
     )
 
 
@@ -207,6 +252,7 @@ EXPERIMENT_FIELDS = {
             if path == "optogenetics.enabled" else [(path, why)]
         )
     },
+    "spouts.biasCorrection": "its buffers and moves run across the experiment's trials",
     "taskType": "the task the file and its curriculum train; x-required-conditions keys on it",
     "optogenetics.laserEnd": "one laser timing (LaserTiming) for the experiment, set at Go",
 }
@@ -430,7 +476,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         json_schema_extra={"x-whole": True},
     )
     trial_structure: TrialStructure = Field(description="Timing of each trial")
-    spouts: Spouts = Field(description="The spouts: when they come in and go out, whether they are always in, and the single-spout guide")
+    spouts: Spouts = Field(description="The spouts: when they come in and go out, whether they are always in, the single-spout guide and the bias correction")
     stimulus: Stimulus = Field(description="What the grating and the sound share: their duration, their off after the response, and the pulse rate")
     visual_stimulus: VisualStimulus = Field(description="The grating")
     auditory_stimulus: AuditoryStimulus = Field(description="The sound")
@@ -526,6 +572,13 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
             ramp_down_seconds=ramp_down_from(info),
             response_delay_seconds=end,
         )
+        return self
+
+    @model_validator(mode="after")
+    def _bias_correction_two_spouts(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
+        # TrialDraw.CheckTask's same rule: the correction weighs the left spout against the right, and go/no-go has one.
+        if self.spouts.bias_correction.enabled and self.task_type == TaskType.DISCRIMINATION_GO_NO_GO:
+            raise ValueError("spouts.biasCorrection.enabled is for two spouts: discriminationGoNoGo uses the left spout alone")
         return self
 
     @model_validator(mode="after")

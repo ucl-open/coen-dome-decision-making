@@ -41,6 +41,13 @@ taskParameters:
     stimulusToSpoutsInSeconds: 0.5     # s, signed: from stimulus onset to spouts in; negative, before it (the trial starts that much earlier)
     rewardConsumptionSeconds: 1.5      # s to drink, inside the ITI: the spouts drawn out this long into it; at most itiMinSeconds, less any lead of the spouts before the stimulus
     singleSpoutProbability: 0.0        # chance only the target's spout comes in, on a scored trial with the spouts moving; unread in discriminationGoNoGo (the left spout alone)
+    biasCorrection:                    # spouts shifted sideways, a step at a time, toward the side the mouse neglects; one value per experiment
+      enabled: false                   # off: discriminationGoNoGo uses the left spout alone, so refuses it; on by default in the two-spout task files
+      trialsPerSide: 10                # counted trials of each target side the bias is worked out from
+      trialsDroppedAfterMove: 3        # oldest results each side drops after a move, 0 to trialsPerSide: 0 slides on (the next counted trial can move again), trialsPerSide starts both again
+      stepSize: 300                    # motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there
+      threshold: 0.3                   # fraction correct left less right above which the spouts move toward the mouse's left (below minus it, right)
+      maxOffsetSteps: 10000            # furthest all moves together take the spouts' base, each way, in steps, 1 to 10000
   stimulus:
     durationSeconds: 1.5       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
     rateHz: 8                  # pulses a second, sound and grating together, each 50 ms; at most 20
