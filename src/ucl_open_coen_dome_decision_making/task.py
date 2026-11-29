@@ -193,16 +193,16 @@ class RepeatOn(StrEnum):
     NOT_CORRECT = "notCorrect"
 
 
-# The session fields (the schema's x-session-fields; TrialDraw.SessionFields, a test holds both): only what cannot change
+# The experiment fields (the schema's x-experiment-fields; TaskSchema.ExperimentFields, a test holds both): only what cannot change
 # per trial, so a condition may not set it (the path or any path under it). A condition may set every other field: the
 # draw reads it per trial from the trial's combination, logged through trialCombinationId and Settings_Combinations.
 # The lab's, with this task's two Zapit boxes in place of optogenetics.enabled (Optogenetics), at its place.
-SESSION_FIELDS = {
+EXPERIMENT_FIELDS = {
     **{
         k: v
-        for path, why in ct.COMMON_SESSION_FIELDS.items()
+        for path, why in ct.COMMON_EXPERIMENT_FIELDS.items()
         for k, v in (
-            [("optogenetics.zapitBonsai", "ZapitDaq runs the session: its bank is loaded before Go and checked at Go"),
+            [("optogenetics.zapitBonsai", "ZapitDaq runs the experiment: its bank is loaded before Go and checked at Go"),
              ("optogenetics.zapitMatlab", "MATLAB Zapit is connected and its conditions file loaded at Go")]
             if path == "optogenetics.enabled" else [(path, why)]
         )
@@ -280,7 +280,7 @@ class TrialCondition(ct.TrialCondition):
             "audiovisualConflict with [90, -90]. Unpaired lists are picked independently"
         ),
     )
-    set: dict[str, Any] = Field(default_factory=dict, description="Condition-level values by dotted path, any field but x-session-fields'; the rest are the task's")
+    set: dict[str, Any] = Field(default_factory=dict, description="Condition-level values by dotted path, any field but x-experiment-fields'; the rest are the task's")
 
 
 class Repeats(TaskBlock):
@@ -309,7 +309,7 @@ BOTH_ZAPITS = ("optogenetics.zapitBonsai (Zapit-Bonsai) and optogenetics.zapitMa
 # An old file's Zapit On (optogenetics.enabled: true), read as neither box: a warning, never a refusal (Pip, 26 Nov 2026: "Untick
 # both + Go warns"). The C#'s OldOptogeneticsSwitch.OldZapitOnIgnored is the same words; CheckTaskAtGo writes it at Go.
 OLD_ZAPIT_ON_IGNORED = ("the task file's optogenetics.enabled: true (the old Zapit On, from before the two Zapit boxes) was ignored, "
-                        "so this session runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB")
+                        "so this experiment runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB")
 
 
 class OldZapitOnIgnored(UserWarning):
@@ -321,7 +321,7 @@ class Optogenetics(LabOptogenetics):
     laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the most the
     laser runs. A repeated trial never has the laser on.
 
-    Two boxes in place of the lab's enabled choose the session's Zapit: zapitBonsai (ZapitDaq, Bonsai's own, on the NI card)
+    Two boxes in place of the lab's enabled choose the experiment's Zapit: zapitBonsai (ZapitDaq, Bonsai's own, on the NI card)
     or zapitMatlab (MATLAB Zapit over TCP), never both; neither is no optogenetics. The lab's enabled is kept inside, out of the
     schema and the file, as either box, so its checks run. An old file's enabled is dropped, so it ticks neither box, and
     enabled: true warns that it was ignored (OldZapitOnIgnored); enabled beside either box is refused. zapitMatlab, and
@@ -345,7 +345,7 @@ class Optogenetics(LabOptogenetics):
         title="Zapit-Bonsai",
         description=(
             "Zapit-Bonsai: an optogenetics experiment on ZapitDaq, Bonsai's own Zapit on this rig's NI card (rig.yml's Zapit-Bonsai "
-            "fields: zapit.device and its lines). Every trial is armed with a condition of the session's bank, built from the "
+            "fields: zapit.device and its lines). Every trial is armed with a condition of the experiment's bank, built from the "
             "conditions file by Zapit's setup before Go (laser off at 0 mW on laser-off trials: the galvos move and the masking light "
             "shows). Tick it before launch: ZapitDaq, the Zapit camera and the setup phase open at launch only when the task file "
             "then ticks it. Not with Zapit-MATLAB"
@@ -363,12 +363,12 @@ class Optogenetics(LabOptogenetics):
 
     laser_end: LaserEndMode = Field(
         default=LaserEndMode.DURATION,
-        description="duration: the laser and the masking light stay on laserDurationSeconds from the trigger, whatever the mouse does; stimulusOff: until the trial's stimulus goes off (stimulus.durationSeconds after its onset or stimulus.responseToStimulusOffSeconds after the outcome, whichever comes first; the outcome when the stimulus never came on), at most laserDurationSeconds from the trigger. One for the experiment (a session field)",
+        description="duration: the laser and the masking light stay on laserDurationSeconds from the trigger, whatever the mouse does; stimulusOff: until the trial's stimulus goes off (stimulus.durationSeconds after its onset or stimulus.responseToStimulusOffSeconds after the outcome, whichever comes first; the outcome when the stimulus never came on), at most laserDurationSeconds from the trigger. One for the experiment (an experiment field)",
     )
     laser_duration_seconds: Double = Field(
         default=1.5,
         gt=0,
-        description="How long the laser and the masking light stay on, in seconds from the trigger (with laserEnd stimulusOff, the most they stay on). With optogenetics on, at most stimulusToResponseWindowSeconds + responseWindowSeconds (the trial's end: the window always runs in full) + itiMinSeconds - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s: Zapit is armed for the next trial only once this laser's whole trial has played, and arming takes up to 0.2 s before the next trigger (checked against the session's bank at Go; before Go only the ramp-down is known)",
+        description="How long the laser and the masking light stay on, in seconds from the trigger (with laserEnd stimulusOff, the most they stay on). With optogenetics on, at most stimulusToResponseWindowSeconds + responseWindowSeconds (the trial's end: the window always runs in full) + itiMinSeconds - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s: Zapit is armed for the next trial only once this laser's whole trial has played, and arming takes up to 0.2 s before the next trigger (checked against the experiment's bank at Go; before Go only the ramp-down is known)",
     )
 
     @model_validator(mode="before")
@@ -410,8 +410,8 @@ class Curriculum(ct.Curriculum):
 class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.ConditionedTask):
     """Task parameters for the coen-dome-decision-making audiovisual tasks: localization and two modality discriminations."""
 
-    model_config = ConfigDict(json_schema_extra=ct.schema_extra(SESSION_FIELDS, RULES, TRIAL_TYPES, REQUIRED_CONDITIONS))
-    SESSION_FIELDS = SESSION_FIELDS
+    model_config = ConfigDict(json_schema_extra=ct.schema_extra(EXPERIMENT_FIELDS, RULES, TRIAL_TYPES, REQUIRED_CONDITIONS))
+    EXPERIMENT_FIELDS = EXPERIMENT_FIELDS
     RULES = RULES
     TRIAL_TYPES = TRIAL_TYPES
     REQUIRED_CONDITIONS = REQUIRED_CONDITIONS
@@ -516,7 +516,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
             )
         _laser_to_stimulus_off_fits(opto.enabled and opto.laser_end == LaserEndMode.STIMULUS_OFF, lead, opto.laser_duration_seconds,
                                     self.stimulus.duration_seconds)
-        # The Zapit bank's longest ramp-down, once the session's bank is built (app-rig-control's open_rigs.rigs.check_task
+        # The Zapit bank's longest ramp-down, once the experiment's bank is built (app-rig-control's open_rigs.rigs.check_task
         # passes it as context); without it, 0, the laser and the arm time alone. Go has the
         # last word either way (TrialDraw.LaserProblems). The next trigger counts from the trial's end (the lab's
         # response_delay_seconds, the soonest the interval can start after the stimulus), not the window's opening.
@@ -537,7 +537,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
 
     @model_validator(mode="after")
     def _large_reward_fits(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
-        # A RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-session; refuse it here instead.
+        # A RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-experiment; refuse it here instead.
         reward = self.reward
         if reward.large_probability > 0 and reward.size_ul * reward.large_multiplier > MAX_REWARD_UL + 1e-9:
             raise ValueError(

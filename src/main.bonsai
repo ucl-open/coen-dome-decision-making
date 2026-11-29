@@ -47,7 +47,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskFile</Name>
-        <Description>Reads the task file (TaskPath) at Go, with the form's edits, into TaskText (the file's text, OpenRigs.Core TaskFileText) and TaskConfig, read by ReadTask, which keeps a trial condition's set values as numbers and bools and ignores an old file's optogenetics.enabled (the old Zapit On): the file then ticks neither box, so the session runs with neither Zapit, and enabled: true warns at Go (CheckTaskAtGo); enabled beside either box is refused. OptogeneticsExperiment: either Zapit box ticked (optogenetics.zapitBonsai, Zapit-Bonsai; optogenetics.zapitMatlab, Zapit-MATLAB), the condition of Settings_ZapitConditions in ExpectedFiles, which each Zapit leaves. TaskRules, after both Zapit pieces, checks it at Go and builds the trials' rules.</Description>
+        <Description>Reads the task file (TaskPath) at Go, with the form's edits, into TaskText (the file's text, OpenRigs.Core TaskFileText) and TaskConfig, read by ReadTask, which keeps a trial condition's set values as numbers and bools and ignores an old file's optogenetics.enabled (the old Zapit On): the file then ticks neither box, so the experiment runs with neither Zapit, and enabled: true warns at Go (CheckTaskAtGo); enabled beside either box is refused. OptogeneticsExperiment: either Zapit box ticked (optogenetics.zapitBonsai, Zapit-Bonsai; optogenetics.zapitMatlab, Zapit-MATLAB), the condition of Settings_ZapitConditions in ExpectedFiles, which each Zapit leaves. TaskRules, after both Zapit pieces, checks it at Go and builds the trials' rules.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Core:TaskFileText.bonsai" />
@@ -114,7 +114,7 @@
         <Property Name="LaserCeilingVolts" Description="The laser ceiling as control volts (ConnectForTaskZapitDaq's): rig.yml's zapit.ceilingMw through the rig's laser curve, lib_zapit's max_control_volts, a launch property from rig-control. ZapitDaq and the Zapit setup refuse any laser volts above it; 0, the default, refuses any laser." />
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai">
-        <Description>Zapit-Bonsai (optogenetics.zapitBonsai): ZapitDaq on the NI card, the Zapit camera and the setup phase from launch on a rig whose rig.yml names zapit.device, only when the task file at launch ticks Zapit-Bonsai (OpenedBy), so a session with neither box or with Zapit-MATLAB (which holds the card and the camera) leaves them closed; the session an optogenetics experiment on it with Zapit-Bonsai ticked at Go (OptogeneticsSwitch, published as Optogenetics).</Description>
+        <Description>Zapit-Bonsai (optogenetics.zapitBonsai): ZapitDaq on the NI card, the Zapit camera and the setup phase from launch on a rig whose rig.yml names zapit.device, only when the task file at launch ticks Zapit-Bonsai (OpenedBy), so an experiment with neither box or with Zapit-MATLAB (which holds the card and the camera) leaves them closed; an experiment is an optogenetics experiment on it with Zapit-Bonsai ticked at Go (OptogeneticsSwitch, published as Optogenetics).</Description>
         <OpenedBy>optogenetics.zapitBonsai</OpenedBy>
         <OptogeneticsSwitch>TaskParameters.Optogenetics.ZapitBonsai</OptogeneticsSwitch>
         <NoZapitDaqMessage>Zapit-Bonsai is ticked (optogenetics.zapitBonsai), but this rig's rig.yml has no Zapit-Bonsai fields (zapit.device, its lines and the rest), so the workflow has no ZapitDaq: tick Zapit-MATLAB instead, or fill in rig.yml's zapit block</NoZapitDaqMessage>
@@ -126,7 +126,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskRules</Name>
-        <Description>At Go, CheckTaskAtGo builds the trial conditions from TaskText (each condition's set over the task's values), checks the task once with rig.yml, the ticked Zapit against the session (ZapitRig: whether ZapitDaq opened at launch) and, with Zapit-Bonsai, the Zapit bank the setup loaded (Zapit.Bank, ConnectForTaskZapitDaq's: hence after it), with Zapit-MATLAB the Zapit conditions file, and publishes the trials' rules (TrialRules) for TaskLogic, and the stage as CurriculumStage.</Description>
+        <Description>At Go, CheckTaskAtGo builds the trial conditions from TaskText (each condition's set over the task's values), checks the task once with rig.yml, the ticked Zapit against the experiment (ZapitRig: whether ZapitDaq opened at launch) and, with Zapit-Bonsai, the Zapit bank the setup loaded (Zapit.Bank, ConnectForTaskZapitDaq's: hence after it), with Zapit-MATLAB the Zapit conditions file, and publishes the trials' rules (TrialRules) for TaskLogic, and the stage as CurriculumStage.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -143,7 +143,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>CheckTaskAtGo</Name>
-              <Description>The task file's text checked once, at Go, and the trials' rules built from it (TrialRules, tested C#): the task file's curriculum present and well formed, each trial condition built (its set and pairs over the task's values, every combination), rig.yml's speakers, the draw's rules (TrialDraw.CheckTask: a stage past the table, the x-rules, a go/no-go task with no go trials, both Zapit boxes ticked, a laser that would outlast the next trigger, ...), the ticked Zapit the session's (Zapit-Bonsai with ZapitDaq open, Zapit-MATLAB without), and with Zapit-Bonsai the Zapit bank the setup loaded (its conditions, its longest ramp-down; none loaded is refused), with Zapit-MATLAB the Zapit conditions file (its count, its largest ramp-down) and MATLAB Zapit's timing. A problem stops the workflow here, naming each, before the first trial.</Description>
+              <Description>The task file's text checked once, at Go, and the trials' rules built from it (TrialRules, tested C#): the task file's curriculum present and well formed, each trial condition built (its set and pairs over the task's values, every combination), rig.yml's speakers, the draw's rules (TrialDraw.CheckTask: a stage past the table, the x-rules, a go/no-go task with no go trials, both Zapit boxes ticked, a laser that would outlast the next trigger, ...), the ticked Zapit the experiment's (Zapit-Bonsai with ZapitDaq open, Zapit-MATLAB without), and with Zapit-Bonsai the Zapit bank the setup loaded (its conditions, its longest ramp-down; none loaded is refused), with Zapit-MATLAB the Zapit conditions file (its count, its largest ramp-down) and MATLAB Zapit's timing. A problem stops the workflow here, naming each, before the first trial.</Description>
               <Combinator xsi:type="ext:CheckTaskAtGo" />
             </Expression>
             <Expression xsi:type="SubscribeSubject">

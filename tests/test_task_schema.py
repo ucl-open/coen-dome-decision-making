@@ -17,7 +17,7 @@ from ucl_open_coen_dome_decision_making.task import (
     OldZapitOnIgnored,
     REQUIRED_CONDITIONS,
     RULES,
-    SESSION_FIELDS,
+    EXPERIMENT_FIELDS,
     TARGETS,
     TaskType,
     TrialCondition,
@@ -113,7 +113,7 @@ def test_single_spouts_and_spouts_staying_in_need_no_other_setting(name):
 
 def test_spouts_staying_in_is_condition_level():
     # P19: a condition may set it; the C# reads each trial's (lib-open-rigs SpoutCommands, the trial's SpoutsAlwaysIn).
-    assert ct.session_field("spouts.alwaysIn", SESSION_FIELDS) is None
+    assert ct.experiment_field("spouts.alwaysIn", EXPERIMENT_FIELDS) is None
     _conditions({"weight": 1, "set": {"spouts.alwaysIn": True, "spouts.singleSpoutProbability": 1}})
 
 
@@ -263,7 +263,7 @@ def test_with_laser_end_stimulus_off_a_trigger_after_the_stimulus_s_own_off_is_r
 
 
 def test_the_conditions_file_s_ramp_down_given_as_context_shortens_the_laser_limit():
-    # On the rig app-rig-control's check_task reads the session's Zapit bank and passes its longest ramp-down (RAMP_DOWN_CONTEXT):
+    # On the rig app-rig-control's check_task reads the experiment's Zapit bank and passes its longest ramp-down (RAMP_DOWN_CONTEXT):
     # the trial's end (0.5 + the 2.0 s window, always in full) + 2.5 - 0.5 - 0.2 = 4.3 s, so Gerion's 2.5 s passes there (2.3 s,
     # refused, when the limit counted from the window's opening) and 4.4 s is refused; without the file (no context) 4.4 s
     # passes, Go deciding.
@@ -385,7 +385,7 @@ def test_the_constants_are_the_c_sharp_s():
     task_py = (CONFIG.parent / "src" / "ucl_open_coen_dome_decision_making" / "task.py").read_text(encoding="utf-8")
     # The ramp-down and reward caps are lib-open-rigs' too, each tied there to its C# value.
     assert "from open_rigs.components.zapit import ZAPIT_ARM_SECONDS" in task_py
-    # The ramp-down is the session's bank's at Go (TrialDraw.MaxRampDownSeconds, ZapitBank.LongestRampSeconds); before, the context's.
+    # The ramp-down is the experiment's bank's at Go (TrialDraw.MaxRampDownSeconds, ZapitBank.LongestRampSeconds); before, the context's.
     assert "RAMP_DOWN" not in task_py and "draw.MaxRampDownSeconds" in logic and "MaximumRampDownSeconds" not in logic
     assert "check_zapit_free_in_time" in task_py
     assert "    MAX_REWARD_UL,\n" in task_py and "class Reward(CoreReward)" in task_py
@@ -606,7 +606,7 @@ def test_pairs_zip_their_lists_and_the_rest_combine():
     for pairs in ([[visual]], [[visual, sound], [sound, "visualStimulus.initialContrasts"]]):
         with pytest.raises(ValidationError, match="each pairs group needs two paths or more"):
             _conditions({"weight": 1, "pairs": pairs})
-    with pytest.raises(ValidationError, match="pairs rngSeed, a session field"):
+    with pytest.raises(ValidationError, match="pairs rngSeed, an experiment field"):
         _conditions({"weight": 1, "pairs": [[visual, "rngSeed"]]})
 
 
@@ -723,33 +723,33 @@ def _conditions(*conditions, name="task-localization.yml", **changes):
     return UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
 
 
-def test_the_schema_marks_the_conditions_whole_and_names_the_session_fields():
-    # app-rig-control reads them: trialConditions is one leaf (never indexed or carried), x-session-fields what a condition
-    # may not set (TrialDraw.SessionFields, a C# test holds it to the schema), x-rules the rules linking the rest,
+def test_the_schema_marks_the_conditions_whole_and_names_the_experiment_fields():
+    # app-rig-control reads them: trialConditions is one leaf (never indexed or carried), x-experiment-fields what a condition
+    # may not set (TaskSchema.ExperimentFields, a C# test holds it to the schema), x-rules the rules linking the rest,
     # x-trial-types the names, x-required-conditions what some weighted condition must draw.
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     parameters = schema["$defs"]["UclOpenCoenDomeDecisionMakingTaskParameters"]
     assert parameters["properties"]["trialConditions"]["x-whole"] is True
-    assert parameters["x-session-fields"] == list(SESSION_FIELDS)
+    assert parameters["x-experiment-fields"] == list(EXPERIMENT_FIELDS)
     assert "x-condition-fields" not in parameters
     assert parameters["x-rules"] == list(RULES)
     assert parameters["x-trial-types"] == list(TRIAL_TYPES)
     assert parameters["x-required-conditions"] == list(REQUIRED_CONDITIONS)
-    # Every path a rule, trial type or requirement names is a task field; only the task's type is a session field.
+    # Every path a rule, trial type or requirement names is a task field; only the task's type is an experiment field.
     leaves = set(flatten(_task("task-localization.yml").model_dump(by_alias=True, mode="json")))
     entries = [*RULES, *TRIAL_TYPES, *REQUIRED_CONDITIONS]
     named = {path for entry in entries for part in ("if", "then", "some") for path in entry.get(part, {}).get("properties", {})}
     named |= {path for entry in entries for path in [*entry.get("unused", []), *entry.get("mirrored", [])]}
-    assert named <= leaves and {ct.session_field(path, SESSION_FIELDS) for path in named} == {None, "taskType"}
-    assert {ct.session_field(leaf, SESSION_FIELDS) for leaf in leaves} - {None} == set(SESSION_FIELDS)
+    assert named <= leaves and {ct.experiment_field(path, EXPERIMENT_FIELDS) for path in named} == {None, "taskType"}
+    assert {ct.experiment_field(leaf, EXPERIMENT_FIELDS) for leaf in leaves} - {None} == set(EXPERIMENT_FIELDS)
     assert "trialWeights" not in parameters["properties"]
 
 
-def test_a_condition_may_set_any_field_but_a_session_field():
+def test_a_condition_may_set_any_field_but_a_experiment_field():
     _conditions({"weight": 1, "set": {"trialStructure.itiMinSeconds": 2, "visualStimulus.initialOrientationDeg": [0, 90], "penalty.incorrect.timeoutSeconds": 2}})
     for path in ["rngSeed", "taskType", "curriculum.code", "optogenetics.zapitConditionsPath", "optogenetics.zapitBonsai", "optogenetics.zapitMatlab", "optogenetics.laserEnd"]:
-        field = ct.session_field(path, SESSION_FIELDS)
-        with pytest.raises(ValidationError, match=rf"sets or pairs {re.escape(path)}, a session field \(x-session-fields: {re.escape(field)} "):
+        field = ct.experiment_field(path, EXPERIMENT_FIELDS)
+        with pytest.raises(ValidationError, match=rf"sets or pairs {re.escape(path)}, an experiment field \(x-experiment-fields: {re.escape(field)} "):
             _conditions({"weight": 1, "set": {path: 1}})
     with pytest.raises(ValidationError, match="sets or pairs visualStimulus.colour, which is not a task field"):
         _conditions({"weight": 1, "set": {"visualStimulus.colour": 1}})
@@ -767,7 +767,7 @@ def test_a_condition_s_set_is_built_and_checked_as_a_task():
                        {"weight": 1})
     assert [c.weight for c in task.trial_conditions] == [3, 1]
     for condition, words in [
-        ({"weight": 1, "set": {"rngSeed": 4}}, "sets or pairs rngSeed, a session field"),
+        ({"weight": 1, "set": {"rngSeed": 4}}, "sets or pairs rngSeed, an experiment field"),
         ({"weight": 1, "set": {"optogenetics.laserOnProbability": 1}}, "with optogenetics off"),
         ({"weight": 1, "set": {"visualStimulus.initialAzimuthsDeg": [60, 0]}}, r"(?s)trial_conditions\[0\] \(audiovisualCoherent\).*must not hold 0"),
         ({"weight": 1, "set": {"reward.sizeUl": [2, 99]}}, r"trial_conditions\[0\] \(audiovisualCoherent\) with \{.*'reward.sizeUl': 99"),
@@ -835,8 +835,8 @@ def test_side_target_keeps_its_azimuth_read():
 
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
-    # TrialDraw reads x-session-fields, x-max-combinations and the list fields from TaskSchema, generated with the schema.
-    assert (CONFIG.parent / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(SESSION_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    # TrialDraw reads x-experiment-fields, x-max-combinations and the list fields from TaskSchema, generated with the schema.
+    assert (CONFIG.parent / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 @pytest.mark.parametrize("name", ["task-localization.yml", "task-discrimination-left-right.yml"])
