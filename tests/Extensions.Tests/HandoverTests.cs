@@ -228,9 +228,9 @@ public class HandoverTests
                     Assert.IsTrue(allowed.Any(a => p.Name == a || p.Name.StartsWith(a + ".")), where + ": " + p.Name + " is no set, pairs or list-field path");
                 var rebuilt = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(own);
                 foreach (var p in values.Properties()) rebuilt[p.Name] = p.Value;
-                // A combination is built from the task without its conditions (session fields, never in a row): compared without them.
-                var expected = TaskYaml.Flatten(combinations[n].Item3.Task, TaskSchema.ListFields).Where(e => TaskYaml.SessionField(TaskSchema.SessionFields, e.Key) == null).ToDictionary(e => e.Key, e => e.Value);
-                CollectionAssert.AreEquivalent(expected.Keys.ToList(), rebuilt.Keys.Where(k => TaskYaml.SessionField(TaskSchema.SessionFields, k) == null).ToList(), where);
+                // A combination is built from the task without its conditions (experiment fields, never in a row): compared without them.
+                var expected = TaskYaml.Flatten(combinations[n].Item3.Task, TaskSchema.ListFields).Where(e => TaskYaml.ExperimentField(TaskSchema.ExperimentFields, e.Key) == null).ToDictionary(e => e.Key, e => e.Value);
+                CollectionAssert.AreEquivalent(expected.Keys.ToList(), rebuilt.Keys.Where(k => TaskYaml.ExperimentField(TaskSchema.ExperimentFields, k) == null).ToList(), where);
                 foreach (var path in expected.Keys) Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(expected[path], rebuilt[path]), where + ": " + path);
             }
             var file = Path.Combine(folder, Path.ChangeExtension(golden.Key, ".json"));

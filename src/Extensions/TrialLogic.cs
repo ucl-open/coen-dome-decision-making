@@ -84,7 +84,7 @@ public class ReadTask
 public static class OldOptogeneticsSwitch
 {
     /// <summary>The warning for an old file's enabled: true (task.py's OLD_ZAPIT_ON_IGNORED, the same words).</summary>
-    public const string OldZapitOnIgnored = "the task file's optogenetics.enabled: true (the old Zapit On, from before the two Zapit boxes) was ignored, so this session runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB";
+    public const string OldZapitOnIgnored = "the task file's optogenetics.enabled: true (the old Zapit On, from before the two Zapit boxes) was ignored, so this experiment runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB";
 
     /// <summary>The text unchanged unless its taskParameters.optogenetics has enabled; else with enabled deleted.</summary>
     public static string Upgrade(string text)
@@ -129,7 +129,7 @@ public static class OldOptogeneticsSwitch
 }
 
 [Combinator]
-[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), the ticked Zapit is this session's (TrialRules.ZapitSessionProblem), and with Zapit-Bonsai the session's Zapit bank (its conditions drawn from, its longest ramp-down), with Zapit-MATLAB the Zapit conditions file. Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectForTaskZapitDaq's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
+[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), the ticked Zapit is this experiment's (TrialRules.ZapitExperimentProblem), and with Zapit-Bonsai the experiment's Zapit bank (its conditions drawn from, its longest ramp-down), with Zapit-MATLAB the Zapit conditions file. Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectForTaskZapitDaq's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
@@ -179,7 +179,7 @@ public static class Choice
 public class TrialDraw
 {
     /// <summary>What the draw reads from the task schema (TaskSchema.Generated.cs).</summary>
-    public static readonly ConditionsSchema Schema = new ConditionsSchema(TaskSchema.SessionFields, TaskSchema.ListFields, TaskSchema.MaxCombinations, TaskSchema.TrialTypes);
+    public static readonly ConditionsSchema Schema = new ConditionsSchema(TaskSchema.ExperimentFields, TaskSchema.ListFields, TaskSchema.MaxCombinations, TaskSchema.TrialTypes);
 
     readonly UclOpenCoenDomeDecisionMakingTaskParameters task;
     readonly List<BuiltTrialCondition> conditions;
@@ -208,7 +208,7 @@ public class TrialDraw
     /// plus ZapitDaq.EarlyStopLeadSeconds when an early stop ends it (laserEnd stimulusOff).</summary>
     public double FreeAfterLaserSeconds { get; private set; }
 
-    /// <summary>The draw of a task file's text (as rig-control wrote it at launch) on a rig's speakers, with the session's
+    /// <summary>The draw of a task file's text (as rig-control wrote it at launch) on a rig's speakers, with the experiment's
     /// Zapit bank (null without one: refused with Zapit-Bonsai ticked). Zapit-MATLAB reads the task's Zapit conditions file
     /// (ZapitConditions.Check). Throws naming every problem, with optogenetics a laser that could leave Zapit busy at the next
     /// trigger (LaserProblems, MatlabLaserProblems).</summary>
@@ -521,7 +521,7 @@ public class TrialDraw
             else if (lead + duration.Value > opto.LaserDurationSeconds + 1e-9)
                 problems.Add(string.Format("optogenetics.laserDurationSeconds ({0} s) is the laser's cap with optogenetics.laserEnd stimulusOff, but the stimulus goes off {1} s after the trigger (optogenetics.laserToStimulusSeconds {2} s + stimulus.durationSeconds {3} s): the cap would end the laser before the stimulus off", opto.LaserDurationSeconds, lead + duration.Value, lead, duration.Value));
         }
-        // Each RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-session (task.py's same rule).
+        // Each RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-experiment (task.py's same rule).
         var reward = task.Reward;
         problems.AddRange(TaskBlocks.LargeRewardProblems(reward.SizeUl, reward.LargeMultiplier, reward.LargeProbability, LoadRewardLine.DefaultMaxRewardUl).Select(p => "reward." + p));
         // The condition fields' bounds (a condition's cell is not checked by pydantic before Go).
@@ -828,7 +828,7 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
     int biasSteps;
     int decision;   // the running trial's net licks in its window: +1 each left, -1 each right
 
-    /// <summary>The rules for a task file's text on these speakers with the session's Zapit bank (null for none); under laserEnd stimulusOff the
+    /// <summary>The rules for a task file's text on these speakers with the experiment's Zapit bank (null for none); under laserEnd stimulusOff the
     /// hold adds ZapitDaq.EarlyStopLeadSeconds, how far ahead ZapitDaq writes an early stop's ramp. With Zapit-MATLAB ticked, its
     /// conditions file read from disk on a hardware-triggered rig.</summary>
     public TrialRules(string taskText, EqualisedSpeakerArray speakers, ZapitBank bank) : this(taskText, speakers, bank, true, null)
@@ -872,13 +872,13 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
         }
     }
 
-    /// <summary>The rules for a task file's text on a rig (its speakers, and MATLAB Zapit's hardware triggering) with the session's
+    /// <summary>The rules for a task file's text on a rig (its speakers, and MATLAB Zapit's hardware triggering) with the experiment's
     /// Zapit bank (null for none) and whether ZapitDaq opened at launch (ConnectForTaskZapitDaq's ZapitRig); throws naming every
-    /// problem, first a ticked Zapit the session does not have (ZapitSessionProblem).</summary>
+    /// problem, first a ticked Zapit the experiment does not have (ZapitExperimentProblem).</summary>
     public static TrialRules Create(string taskText, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
         var optogenetics = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(OldOptogeneticsSwitch.Upgrade(taskText)).TaskParameters.Optogenetics;
-        var problem = optogenetics == null ? null : ZapitSessionProblem(optogenetics, rig, zapitDaqOpen);
+        var problem = optogenetics == null ? null : ZapitExperimentProblem(optogenetics, rig, zapitDaqOpen);
         if (problem != null) throw new InvalidOperationException(problem);
         return new TrialRules(taskText, rig.SpeakerArray, bank, rig.Zapit != null && rig.Zapit.HardwareTriggered, null);
     }
@@ -887,11 +887,11 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
     /// NoZapitDaqMessage in main.bonsai is the same words).</summary>
     public const string NoNativeZapit = "Zapit-Bonsai is ticked (optogenetics.zapitBonsai), but this rig's rig.yml has no Zapit-Bonsai fields (zapit.device, its lines and the rest), so the workflow has no ZapitDaq: tick Zapit-MATLAB instead, or fill in rig.yml's zapit block";
 
-    /// <summary>Why the ticked Zapit is not this session's, or null: Zapit-Bonsai with no ZapitDaq (no Zapit-Bonsai fields in
+    /// <summary>Why the ticked Zapit is not this experiment's, or null: Zapit-Bonsai with no ZapitDaq (no Zapit-Bonsai fields in
     /// rig.yml, or Zapit-Bonsai not ticked in the task file at launch: ConnectForTaskZapitDaq's OpenedBy opens ZapitDaq only then);
     /// Zapit-MATLAB with ZapitDaq open (it holds the NI card and the camera MATLAB Zapit needs), which only a box changed between
     /// launch and Go can bring now, as ZapitDaq opens only for Zapit-Bonsai. Both ticked is CheckTask's (BothZapits).</summary>
-    public static string ZapitSessionProblem(Optogenetics optogenetics, LabRig rig, bool zapitDaqOpen)
+    public static string ZapitExperimentProblem(Optogenetics optogenetics, LabRig rig, bool zapitDaqOpen)
     {
         if (optogenetics.ZapitBonsai && optogenetics.ZapitMatlab) return null;
         if (optogenetics.ZapitBonsai && !zapitDaqOpen)
@@ -917,11 +917,11 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
     /// (OldOptogeneticsSwitch.OldZapitOnIgnored). CheckTaskAtGo writes it to standard error.</summary>
     public string Warning { get; private set; }
 
-    /// <summary>Whether the session runs on ZapitDaq (Zapit-Bonsai ticked): TaskLogic gives these rules to ZapitDaqTrials and
+    /// <summary>Whether the experiment runs on ZapitDaq (Zapit-Bonsai ticked): TaskLogic gives these rules to ZapitDaqTrials and
     /// RunTrials feeds the loop Zapit.Events.</summary>
     public bool ZapitBonsai { get { return task.Optogenetics.ZapitBonsai; } }
 
-    /// <summary>Whether the session runs on MATLAB Zapit (Zapit-MATLAB ticked): TaskLogic gives these rules to ZapitTrials and
+    /// <summary>Whether the experiment runs on MATLAB Zapit (Zapit-MATLAB ticked): TaskLogic gives these rules to ZapitTrials and
     /// RunTrials feeds the loop ZapitReplies. Goes when MATLAB Zapit is retired.</summary>
     public bool ZapitMatlab { get { return task.Optogenetics.ZapitMatlab; } }
 

@@ -804,7 +804,7 @@ public class TrialDrawTests
     [TestMethod]
     public void ALargeRewardOverTheCapIsRefusedAtGo()
     {
-        // A RewardValve piece refuses a reward over its MaxRewardUl (lib's MAX_REWARD_UL) mid-session; Go refuses it first.
+        // A RewardValve piece refuses a reward over its MaxRewardUl (lib's MAX_REWARD_UL) mid-experiment; Go refuses it first.
         var task = Fixture.Task("task-localization.yml", 4);
         task.Reward.LargeProbability = 0.2;
         task.Reward.LargeMultiplier = 3;
@@ -1036,7 +1036,7 @@ public class TrialConditionTests
         levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts" } };
         StringAssert.Contains(Refused(With(levels)), "each pairs group needs two paths or more");
         levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts", "rngSeed" } };
-        StringAssert.Contains(Refused(With(levels)), "sets or pairs rngSeed, a session field (x-session-fields: rngSeed)");
+        StringAssert.Contains(Refused(With(levels)), "sets or pairs rngSeed, an experiment field (x-experiment-fields: rngSeed)");
     }
 
     [TestMethod]
@@ -1250,14 +1250,14 @@ public class TrialConditionTests
     }
 
     [TestMethod]
-    public void AnyFieldButASessionFieldMayBeSetAndItsValuesAreChecked()
+    public void AnyFieldButAnExperimentFieldMayBeSetAndItsValuesAreChecked()
     {
         Func<TrialCondition, string> refusal = c => Refused(With(c));
         Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "trialStructure.itiMinSeconds", 2.0, "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0))));
-        StringAssert.Contains(refusal(Fixture.Condition(1, "taskType", "localization")), "sets or pairs taskType, a session field (x-session-fields: taskType)");
-        // A set path that holds a session field (a map set whole) is refused as the field itself is.
+        StringAssert.Contains(refusal(Fixture.Condition(1, "taskType", "localization")), "sets or pairs taskType, an experiment field (x-experiment-fields: taskType)");
+        // A set path that holds an experiment field (a map set whole) is refused as the field itself is.
         StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics", new Dictionary<object, object> { { "zapitBonsai", true } })),
-            "sets or pairs optogenetics, a session field (x-session-fields: optogenetics.zapitBonsai)");
+            "sets or pairs optogenetics, an experiment field (x-experiment-fields: optogenetics.zapitBonsai)");
         Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", -50.0, "spouts.alwaysIn", true)), "condition-level since P19");
         StringAssert.Contains(refusal(Fixture.Condition(1, "colour.red", 1.0)), "sets or pairs colour.red, which is not a task field");
         StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics.laserOnProbability", 1.0)), "sets optogenetics.laserOnProbability with optogenetics off");
@@ -1281,11 +1281,11 @@ public class TrialConditionTests
     }
 
     [TestMethod]
-    public void TheSessionFieldsAndTheCapAreTheSchemas()
+    public void TheExperimentFieldsAndTheCapAreTheSchemas()
     {
         var schema = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Fixture.Repo(), "src", "DataSchemas", "ucl_open_coen_dome_decision_making_task.json")));
         var parameters = schema["$defs"]["UclOpenCoenDomeDecisionMakingTaskParameters"];
-        CollectionAssert.AreEqual(TaskSchema.SessionFields, parameters["x-session-fields"].ToObject<string[]>());
+        CollectionAssert.AreEqual(TaskSchema.ExperimentFields, parameters["x-experiment-fields"].ToObject<string[]>());
         Assert.AreEqual(TaskSchema.MaxCombinations, parameters["x-max-combinations"].ToObject<int>());
     }
 

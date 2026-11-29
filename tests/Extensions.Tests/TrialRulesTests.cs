@@ -757,7 +757,7 @@ public class LaserTests
     [TestMethod]
     public void WithLaserEndStimulusOffAsOnTheRigTheLaserEndsAtStimulusOffNotTheOutcome()
     {
-        // The rig's session (25 Nov 2026): a 1.5 s stimulus 0.1 s after the trigger, auto-rewarded misses, the window in full to
+        // The rig's experiment (25 Nov 2026): a 1.5 s stimulus 0.1 s after the trigger, auto-rewarded misses, the window in full to
         // 2.5 s after the onset, a 2 s cap, the lib's 0.1 s early-stop lead. Each trial's LaserOff, so its early stop, is at its
         // StimulusOff, a second before the outcome; the next trial is armed at the outcome. ZapitDaq's Stopped logged at the
         // outcome was that Arm ending a buffer NI had played to its end (lib-open-rigs: the Arm now ends the samples there).
