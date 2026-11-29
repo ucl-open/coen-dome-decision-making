@@ -129,7 +129,9 @@ public class DualZapitTests
         string warning;
         var upgraded = OldOptogeneticsSwitch.Upgrade(on, out warning);
         Assert.AreEqual(OldOptogeneticsSwitch.OldZapitOnIgnored, warning);
-        Assert.IsFalse(upgraded.Contains("enabled"), "enabled is dropped");
+        // optogenetics.enabled is dropped; spouts.biasCorrection keeps its own enabled (false here).
+        Assert.AreEqual(Regex.Matches(on, "enabled:").Count - 1, Regex.Matches(upgraded, "enabled:").Count, "enabled is dropped");
+        Assert.IsFalse(upgraded.Contains("enabled: true"), "enabled is dropped");
         StringAssert.Contains(warning, "tick Zapit-Bonsai or Zapit-MATLAB");
         var read = new ReadTask().Process(Observable.Return(on)).Wait().TaskParameters.Optogenetics;
         Assert.IsFalse(read.ZapitMatlab || read.ZapitBonsai || read.On);
