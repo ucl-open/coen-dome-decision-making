@@ -14,7 +14,7 @@ using UclOpenCoenDomeDecisionMakingTask;
 
 /// <summary>The two Zapit boxes (Pip, 26 Nov 2026: "two boxes, mutually exclusive, Zapit-Bonsai and Zapit-MATLAB"): neither is no
 /// optogenetics, each alone picks its Zapit's path and timing, both are refused, an old file's enabled: true is neither box with a warning at Go, and
-/// Go refuses a ticked Zapit the session does not have. The MATLAB cases go when MATLAB Zapit is retired.</summary>
+/// Go refuses a ticked Zapit the experiment does not have. The MATLAB cases go when MATLAB Zapit is retired.</summary>
 [TestClass]
 public class DualZapitTests
 {
@@ -95,7 +95,7 @@ public class DualZapitTests
         Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(Task(false, true, limit)), Fixture.Speakers(), true, Conditions)));
         StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(Task(false, true, limit + 0.01)), Fixture.Speakers(), true, Conditions)),
             "the Zapit conditions file's 0.25 s ramp-down - 0.2 s reply margin");
-        // A Zapit-MATLAB session needs no bank, and the loop reads MATLAB Zapit's replies (its stop reply among them).
+        // A Zapit-MATLAB experiment needs no bank, and the loop reads MATLAB Zapit's replies (its stop reply among them).
         var events = new Subject<ZapitDaqEvent>();
         var replies = new Subject<ZapitReply>();
         new RunTrials().Process(new BehaviorSubject<TrialRules>(rules), new Subject<double>(), new Subject<double>(), new Subject<bool>(), new Subject<bool>(), events, replies).Subscribe();
@@ -183,9 +183,9 @@ public class DualZapitTests
         var opened = Fixture.Refusal(() => TrialRules.Create(matlab, Rig("Dev1"), null, true));
         StringAssert.Contains(opened, "ZapitDaq, which holds the NI card and the camera MATLAB Zapit needs");
         StringAssert.Contains(opened, "Zapit-Bonsai was ticked in the task file when the workflow was launched");
-        Assert.IsNull(TrialRules.ZapitSessionProblem(Task(false, true).Optogenetics, Rig(null), false));
+        Assert.IsNull(TrialRules.ZapitExperimentProblem(Task(false, true).Optogenetics, Rig(null), false));
         // Zapit-MATLAB on a Zapit-Bonsai rig: ZapitDaq stayed closed (OpenedBy false at launch), so Go goes on to MATLAB Zapit.
-        Assert.IsNull(TrialRules.ZapitSessionProblem(Task(false, true).Optogenetics, Rig("Dev1"), false));
+        Assert.IsNull(TrialRules.ZapitExperimentProblem(Task(false, true).Optogenetics, Rig("Dev1"), false));
     }
 
     // CheckTaskAtGo takes ZapitRig, ConnectForTaskZapitDaq's AsyncSubject: a value when ZapitDaq opened at launch, none when not.

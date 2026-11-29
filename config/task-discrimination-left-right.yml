@@ -4,7 +4,7 @@
 # the grating, the right spout for the sound. A trial showing both modalities (audiovisualCoherent, audiovisualConflict)
 # or neither (neutral) has no right answer: a no-reward probe (target noReward, outcome probe), both spouts in, never rewarded or penalised (a stage may
 # choose target random per condition: a random-reward probe, a choice at either rewarded on a coin, tails penalised only with penaliseRandomProbes). Each
-# condition says what its trials show and reward: its set over the task's values (any field but x-session-fields), its pairs picking
+# condition says what its trials show and reward: its set over the task's values (any field but x-experiment-fields), its pairs picking
 # listed values together; its trialType is derived from them (x-trial-types). A stage's conditions replace them whole. Visual-only and
 # neutral trials are silent (auditoryStimulus.initialLevelDbfs mute).
 # The training stages are the share's curriculum (K:\config\curricula\coen-dome-decision-making\<this file's stem>.conditions.yml):
@@ -13,7 +13,7 @@
 taskParameters:
   rngSeed: null            # null = the workflow draws one at Go; each seed used is a RngSeed event in WorkflowData_Events
   curriculum:              # app-rig-control fills it at launch (id, code, version, path, label, sha256 of the stage run); empty here: Go refuses it
-  trialConditions:         # the trial mix, one whole value: a curriculum stage's conditions replace it; set: condition-level values (any field but x-session-fields)
+  trialConditions:         # the trial mix, one whole value: a curriculum stage's conditions replace it; set: condition-level values (any field but x-experiment-fields)
     - weight: 10
       set: { target: left, auditoryStimulus.initialLevelDbfs: mute }
     - weight: 10

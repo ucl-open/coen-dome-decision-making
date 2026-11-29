@@ -1,6 +1,6 @@
 """The task files app-rig-control writes at launch (tests/fixtures/handover, golden files its tests/test_handover.py writes
 for every stage of the share's curricula): each one this repo's task model takes (the schema, x-rules,
-x-session-fields, x-required-conditions and the x-max-combinations cap, all in model_validate), none storing a trialType
+x-experiment-fields, x-required-conditions and the x-max-combinations cap, all in model_validate), none storing a trialType
 (x-trial-types derives it). The C# draw of the same files is HandoverTests.cs."""
 
 from pathlib import Path

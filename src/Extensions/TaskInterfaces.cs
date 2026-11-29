@@ -24,7 +24,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         bool IConditionedTask.OptogeneticsEnabled { get { return Optogenetics != null && Optogenetics.On; } }
     }
 
-    /// <summary>The optogenetics block, whose two boxes choose the session's Zapit: zapitBonsai (Zapit-Bonsai, ZapitDaq on the NI
+    /// <summary>The optogenetics block, whose two boxes choose the experiment's Zapit: zapitBonsai (Zapit-Bonsai, ZapitDaq on the NI
     /// card) or zapitMatlab (Zapit-MATLAB, MATLAB Zapit over TCP; goes when MATLAB Zapit is retired), never both (TrialDraw.BothZapits).</summary>
     partial class Optogenetics
     {
