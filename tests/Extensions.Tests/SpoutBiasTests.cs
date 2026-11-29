@@ -12,13 +12,15 @@ using Event = OpenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, 
 [TestClass]
 public class SpoutBiasTests
 {
-    // trialsDroppedAfterMove trialsPerSide unless given: both sides start again from empty after a move.
-    static void On(UclOpenCoenDomeDecisionMakingTaskParameters task, int trialsPerSide, int maxOffsetSteps, int dropped = -1)
+    // trialsDroppedAfterMove trialsPerSide unless given: both sides start again from empty after a move; stepSize the task
+    // files' 50 unless given.
+    static void On(UclOpenCoenDomeDecisionMakingTaskParameters task, int trialsPerSide, int maxOffsetSteps, int dropped = -1, int stepSize = 50)
     {
         var bias = task.Spouts.BiasCorrection;
         bias.Enabled = true;
         bias.TrialsPerSide = trialsPerSide;
         bias.TrialsDroppedAfterMove = dropped < 0 ? trialsPerSide : dropped;
+        bias.StepSize = stepSize;
         bias.Threshold = 0.3;
         bias.MaxOffsetSteps = maxOffsetSteps;
     }
@@ -88,6 +90,51 @@ public class SpoutBiasTests
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "spouts.biasCorrection.threshold (0) must be above 0 and at most 1");
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(Fixture.Task("task-discrimination-left-right.yml", 4), Fixture.Speakers())), "the files' defaults");
         Assert.AreEqual(0, Fixture.Task("task-discrimination-left-right.yml", 4).Spouts.BiasCorrection.TrialsDroppedAfterMove, "the files' default drops nothing");
+        foreach (var file in new[] { "task-localization.yml", "task-discrimination-left-right.yml", "task-discrimination-go-no-go.yml" })
+            Assert.AreEqual(50, Fixture.Task(file, 4).Spouts.BiasCorrection.StepSize, file + ": the files' step");
+    }
+
+    [DataTestMethod]
+    [DataRow(0, 500)]
+    [DataRow(-5, 500)]
+    [DataRow(101, 100)]
+    [DataRow(501, 500)]
+    public void AStepBelow1OrPastMaxOffsetIsRefusedAtGo(int stepSize, int maxOffsetSteps)
+    {
+        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
+        task.Spouts.BiasCorrection.StepSize = stepSize;
+        task.Spouts.BiasCorrection.MaxOffsetSteps = maxOffsetSteps;
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())),
+            "spouts.biasCorrection.stepSize (" + stepSize + ") must be 1 to spouts.biasCorrection.maxOffsetSteps (" + maxOffsetSteps + ")");
+        foreach (var fine in new[] { 1, 30, maxOffsetSteps })
+        {
+            task = Fixture.Task("task-discrimination-left-right.yml", 4);
+            task.Spouts.BiasCorrection.StepSize = fine;
+            task.Spouts.BiasCorrection.MaxOffsetSteps = maxOffsetSteps;
+            Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "stepSize " + fine);
+        }
+    }
+
+    [TestMethod]
+    public void TheTasksStepSizeIsEachMoveHeldToMaxOffset()
+    {
+        // stepSize 30, maxOffsetSteps 100, nothing dropped: 30, 60, 90, then held to 100 (+10), then nothing.
+        var bias = Rules.Make(t => On(t, 3, 100, 0, 30));
+        for (int i = 0; i < 3; i++) Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Left));
+        for (int i = 0; i < 2; i++) Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left));
+        foreach (var expected in new[] { 30, 30, 30, 10 })
+        {
+            var move = Respond(bias, TargetWords.Right, Choice.Left);
+            Assert.IsTrue(move.Axis == SpoutAxis.BaseTransverse && move.Steps == expected, "a move of " + expected);
+        }
+        Assert.AreEqual(100, Steps(bias));
+        Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left), "at maxOffsetSteps");
+        Assert.AreEqual(100, Steps(bias));
+        // Back the other way, 30 a move: the left turns all wrong (no gap past threshold toward the left at the cap), then
+        // one right-correct response (left 0/3, right 1/3).
+        for (int i = 0; i < 3; i++) Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Right));
+        Assert.AreEqual(-30, Respond(bias, TargetWords.Right, Choice.Right).Steps);
+        Assert.AreEqual(70, Steps(bias));
     }
 
     [DataTestMethod]
@@ -237,12 +284,6 @@ public class SpoutBiasTests
     }
 
     [TestMethod]
-    public void AStepOfZeroIsRefused()
-    {
-        StringAssert.Contains(Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), Fixture.Speakers(), Fixture.Bank(), 0)).Message, "CheckTaskAtGo.BiasStepSize must be above 0");
-    }
-
-    [TestMethod]
     public void OffItSendsNothing()
     {
         // The task files' default: no move, every row 0, however biased the mouse.
@@ -264,7 +305,7 @@ public class SpoutBiasTests
     [TestMethod]
     public void OnALeftLickingMouseStepsTheSpoutsToItsLeftUpToMaxOffset()
     {
-        // 3 counted trials a side, the workflow's 50 steps a move, 170 at most: 50, 100, 150, then the last move held to 170.
+        // 3 counted trials a side, the task files' 50 steps a move, 170 at most: 50, 100, 150, then the last move held to 170.
         var run = LeftLicker(Rules.Make(t => On(t, 3, 170)), 1500);
         var outcomes = run.Outcomes;
         var made = outcomes.Where(o => o.BiasMove != null).ToList();

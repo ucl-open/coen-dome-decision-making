@@ -248,22 +248,22 @@ namespace UclOpenCoenDomeDecisionMakingTask
     /// <summary>
     /// The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
     ///right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
-    ///counted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the
-    ///workflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past
-    ///maxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers
-    ///slide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new
-    ///counted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial
-    ///interval begins. One value per experiment (SESSION_FIELDS).
+    ///counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
+    ///toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
+    ///buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
+    ///again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
+    ///moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
+    ///(SESSION_FIELDS).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
     right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
-    counted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the
-    workflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past
-    maxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers
-    slide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new
-    counted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial
-    interval begins. One value per experiment (SESSION_FIELDS).")]
+    counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
+    toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
+    buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
+    again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
+    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
+    (SESSION_FIELDS).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class BiasCorrection
@@ -275,6 +275,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private int _trialsDroppedAfterMove;
     
+        private int _stepSize;
+    
         private double _threshold;
     
         private int _maxOffsetSteps;
@@ -284,6 +286,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _enabled = false;
             _trialsPerSide = 10;
             _trialsDroppedAfterMove = 0;
+            _stepSize = 50;
             _threshold = 0.3D;
             _maxOffsetSteps = 500;
         }
@@ -293,6 +296,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _enabled = other._enabled;
             _trialsPerSide = other._trialsPerSide;
             _trialsDroppedAfterMove = other._trialsDroppedAfterMove;
+            _stepSize = other._stepSize;
             _threshold = other._threshold;
             _maxOffsetSteps = other._maxOffsetSteps;
         }
@@ -357,6 +361,25 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
+        /// Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("stepSize")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="stepSize")]
+        [System.ComponentModel.DescriptionAttribute("Motor steps one move shifts the spouts\' base, 1 to maxOffsetSteps; the last move " +
+            "toward maxOffsetSteps stops there")]
+        public int StepSize
+        {
+            get
+            {
+                return _stepSize;
+            }
+            set
+            {
+                _stepSize = value;
+            }
+        }
+    
+        /// <summary>
         /// Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("threshold")]
@@ -409,6 +432,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             stringBuilder.Append("Enabled = " + _enabled + ", ");
             stringBuilder.Append("TrialsPerSide = " + _trialsPerSide + ", ");
             stringBuilder.Append("TrialsDroppedAfterMove = " + _trialsDroppedAfterMove + ", ");
+            stringBuilder.Append("StepSize = " + _stepSize + ", ");
             stringBuilder.Append("Threshold = " + _threshold + ", ");
             stringBuilder.Append("MaxOffsetSteps = " + _maxOffsetSteps);
             return true;

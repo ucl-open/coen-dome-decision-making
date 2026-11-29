@@ -105,7 +105,7 @@ static class Rules
             if (task.TaskType == TaskType.DiscriminationLeftRight) Fixture.Weight(task, "audiovisualCoherent", 0);
         }
         if (edit != null) edit(task);
-        return new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize);
+        return new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank());
     }
 
     public static void Optogenetics(UclOpenCoenDomeDecisionMakingTaskParameters task)
@@ -248,7 +248,7 @@ public class ResponseRuleTests
     public void TheLoopRunsTheDrawsTrialsInOrder()
     {
         // The same seed draws the same trials through the loop as TrialDraw alone, every trial a miss.
-        var run = new Harness(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 3)), Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize));
+        var run = new Harness(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 3)), Fixture.Speakers(), Fixture.Bank()));
         run.RunTo(200);
         var looped = run.Of(TrialEventKind.Start).Select(e => e.Trial).ToList();
         var drawn = Fixture.Draw(Fixture.Task("task-discrimination-left-right.yml", 3), looped.Count, t => Choice.NoResponse);
@@ -909,9 +909,9 @@ public class LaserTests
                 task.Optogenetics.LaserPowerMw = task.Optogenetics.LaserPowerMw ?? 3;   // the discriminations' files leave it to the experimenter
                 task.Optogenetics.LaserEnd = end;
                 Assert.AreEqual(2.5, task.Optogenetics.LaserDurationSeconds);
-                Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize)), file + " " + end);
+                Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank())), file + " " + end);
                 task.Optogenetics.LaserDurationSeconds = end == LaserEndMode.Duration ? 4.2 : 4.1;
-                StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize)),
+                StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank())),
                     end == LaserEndMode.Duration ? "must be at most 4.15 s" : "must be at most 4.05 s", file + " " + end);
             }
         }
@@ -1119,8 +1119,8 @@ public class CheckTaskAtGoTests
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
         var unfilled = Fixture.Task("task-localization.yml", 4);
         unfilled.Curriculum = null;
-        StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(Fixture.Text(unfilled), rig, null, false, Fixture.BiasStepSize)), "The task file's curriculum is empty");
-        var rules = TrialRules.Create(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), rig, null, false, Fixture.BiasStepSize);
+        StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(Fixture.Text(unfilled), rig, null, false)), "The task file's curriculum is empty");
+        var rules = TrialRules.Create(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), rig, null, false);
         Assert.IsNull(rules.Laser, "no optogenetics");
         Assert.AreEqual("S04A-k7f2", rules.CurriculumStage);
         var timing = rules.Timing(rules.Draw(null));

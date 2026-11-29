@@ -38,6 +38,7 @@ taskParameters:
       enabled: false
       trialsPerSide: 10
       trialsDroppedAfterMove: 0
+      stepSize: 50
       threshold: 0.3
       maxOffsetSteps: 500
   stimulus:

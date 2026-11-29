@@ -53,7 +53,7 @@
       "type": "object"
     },
     "BiasCorrection": {
-      "description": "The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the\nworkflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past\nmaxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers\nslide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new\ncounted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial\ninterval begins. One value per experiment (SESSION_FIELDS).",
+      "description": "The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment\n(SESSION_FIELDS).",
       "properties": {
         "enabled": {
           "default": false,
@@ -73,6 +73,13 @@
           "description": "Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. 0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both",
           "minimum": 0,
           "title": "TrialsDroppedAfterMove",
+          "type": "integer"
+        },
+        "stepSize": {
+          "default": 50,
+          "description": "Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there",
+          "minimum": 1,
+          "title": "StepSize",
           "type": "integer"
         },
         "threshold": {
@@ -563,6 +570,7 @@
             "enabled": false,
             "trialsPerSide": 10,
             "trialsDroppedAfterMove": 0,
+            "stepSize": 50,
             "threshold": 0.3,
             "maxOffsetSteps": 500
           },

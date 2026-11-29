@@ -144,7 +144,7 @@ public class HandoverTests
         foreach (var golden in Goldens())
         {
             var built = Built(golden.Key, golden.Value);
-            var loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize), true, ZapitBonsaiOptoSystem.Instance);
+            var loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Bank()), true, ZapitBonsaiOptoSystem.Instance);
             var mouse = new Random(1);
             var rows = new List<TrialRow>();
             var trials = new Dictionary<int, Trial>();
@@ -207,7 +207,7 @@ public class HandoverTests
                 if (condition.Children.TryGetValue(new YamlScalarNode("set"), out node)) foreach (var key in ((YamlMappingNode)node).Children.Keys) allowed.Add(((YamlScalarNode)key).Value);
                 if (condition.Children.TryGetValue(new YamlScalarNode("pairs"), out node)) foreach (YamlSequenceNode group in (YamlSequenceNode)node) foreach (YamlScalarNode path in group) allowed.Add(path.Value);
             }
-            var rules = new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Bank(), Fixture.BiasStepSize);
+            var rules = new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Bank());
             var json = rules.CombinationsJson;
             var draw = new TrialDraw(golden.Value, Fixture.Speakers(), Fixture.Bank());
             var own = TaskYaml.Flatten(draw.Task, TaskSchema.ListFields);
