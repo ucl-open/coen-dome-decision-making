@@ -12,11 +12,13 @@ using Event = OpenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, 
 [TestClass]
 public class SpoutBiasTests
 {
-    static void On(UclOpenCoenDomeDecisionMakingTaskParameters task, int trialsPerSide, int maxOffsetSteps)
+    // trialsDroppedAfterMove trialsPerSide unless given: both sides start again from empty after a move.
+    static void On(UclOpenCoenDomeDecisionMakingTaskParameters task, int trialsPerSide, int maxOffsetSteps, int dropped = -1)
     {
         var bias = task.Spouts.BiasCorrection;
         bias.Enabled = true;
         bias.TrialsPerSide = trialsPerSide;
+        bias.TrialsDroppedAfterMove = dropped < 0 ? trialsPerSide : dropped;
         bias.Threshold = 0.3;
         bias.MaxOffsetSteps = maxOffsetSteps;
     }
@@ -85,6 +87,85 @@ public class SpoutBiasTests
         task.Spouts.BiasCorrection.Threshold = 0;
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "spouts.biasCorrection.threshold (0) must be above 0 and at most 1");
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(Fixture.Task("task-discrimination-left-right.yml", 4), Fixture.Speakers())), "the files' defaults");
+        Assert.AreEqual(0, Fixture.Task("task-discrimination-left-right.yml", 4).Spouts.BiasCorrection.TrialsDroppedAfterMove, "the files' default drops nothing");
+    }
+
+    [DataTestMethod]
+    [DataRow(3, 4)]
+    [DataRow(3, -1)]
+    [DataRow(10, 11)]
+    public void MoreDroppedThanASideHoldsIsRefusedAtGo(int trialsPerSide, int dropped)
+    {
+        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
+        task.Spouts.BiasCorrection.TrialsPerSide = trialsPerSide;
+        task.Spouts.BiasCorrection.TrialsDroppedAfterMove = dropped;
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())),
+            "spouts.biasCorrection.trialsDroppedAfterMove (" + dropped + ") must be 0 to spouts.biasCorrection.trialsPerSide (" + trialsPerSide + ")");
+        foreach (var fine in new[] { 0, 1, trialsPerSide })
+        {
+            task = Fixture.Task("task-discrimination-left-right.yml", 4);
+            task.Spouts.BiasCorrection.TrialsPerSide = trialsPerSide;
+            task.Spouts.BiasCorrection.TrialsDroppedAfterMove = fine;
+            Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialsDroppedAfterMove " + fine);
+        }
+    }
+
+    [TestMethod]
+    public void NoneDroppedMovesOnEachCountedTrialWhileTheGapLastsUpToMaxOffset()
+    {
+        // trialsDroppedAfterMove 0: the buffers slide on, so once both are full each counted response past threshold moves.
+        var bias = Rules.Make(t => On(t, 3, 170, 0));
+        for (int i = 0; i < 3; i++) Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Left));
+        Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left));
+        Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left));
+        Assert.AreEqual(50, Respond(bias, TargetWords.Right, Choice.Left).Steps);
+        Assert.AreEqual(50, Respond(bias, TargetWords.Right, Choice.Left).Steps, "the next counted trial, nothing dropped");
+        Assert.AreEqual(50, Respond(bias, TargetWords.Left, Choice.Left).Steps);
+        Assert.IsNull(Respond(bias, TargetWords.NoReward, Choice.Left), "an uncounted trial moves nothing");
+        Assert.AreEqual(20, Respond(bias, TargetWords.Left, Choice.Left).Steps, "held to maxOffsetSteps 170");
+        Assert.AreEqual(170, Steps(bias));
+        Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left), "at the cap");
+        Assert.AreEqual(170, Steps(bias));
+    }
+
+    [TestMethod]
+    public void OneDroppedOfThreeNeedsOneNewResultASideForTheNextMove()
+    {
+        var bias = Rules.Make(t => On(t, 3, 500, 1));
+        for (int i = 0; i < 3; i++) Respond(bias, TargetWords.Left, Choice.Left);
+        for (int i = 0; i < 2; i++) Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left));
+        Assert.AreEqual(50, Respond(bias, TargetWords.Right, Choice.Left).Steps);
+        // Each side now holds 2: a new left result fills the left, the right still short.
+        Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Left));
+        Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Left), "the left slides on, the right still holds 2");
+        Assert.AreEqual(50, Respond(bias, TargetWords.Right, Choice.Left).Steps, "one new result a side");
+        Assert.AreEqual(100, Steps(bias));
+    }
+
+    [DataTestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(3)]
+    public void AtTheCapNothingIsDropped(int dropped)
+    {
+        var bias = Rules.Make(t => On(t, 3, 170, dropped));
+        for (int i = 0; i < 40 && Steps(bias) < 170; i++)
+        {
+            Respond(bias, TargetWords.Left, Choice.Left);
+            Respond(bias, TargetWords.Right, Choice.Left);
+        }
+        Assert.AreEqual(170, Steps(bias));
+        // Both sides full again (left all correct, right all wrong), every response held at the cap.
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Left));
+            Assert.IsNull(Respond(bias, TargetWords.Right, Choice.Left));
+        }
+        // The left turns all wrong (still held, then no gap): no move, so nothing dropped, and a single right-correct
+        // response then finds both sides full: left 0/3, right 1/3, back toward the mouse's right.
+        for (int i = 0; i < 3; i++) Assert.IsNull(Respond(bias, TargetWords.Left, Choice.Right));
+        Assert.AreEqual(-50, Respond(bias, TargetWords.Right, Choice.Right).Steps);
+        Assert.AreEqual(120, Steps(bias));
     }
 
     [TestMethod]

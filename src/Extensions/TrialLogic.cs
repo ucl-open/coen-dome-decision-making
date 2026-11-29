@@ -541,6 +541,9 @@ public class TrialDraw
         else
         {
             if (bias.TrialsPerSide < 1) problems.Add("spouts.biasCorrection.trialsPerSide (" + bias.TrialsPerSide + ") must be 1 or more");
+            // task.py's same rule: a side cannot drop more results than it holds.
+            if (bias.TrialsDroppedAfterMove < 0 || bias.TrialsDroppedAfterMove > Math.Max(bias.TrialsPerSide, 0))
+                problems.Add("spouts.biasCorrection.trialsDroppedAfterMove (" + bias.TrialsDroppedAfterMove + ") must be 0 to spouts.biasCorrection.trialsPerSide (" + bias.TrialsPerSide + ")");
             if (!(bias.Threshold > 0 && bias.Threshold <= 1)) problems.Add("spouts.biasCorrection.threshold (" + bias.Threshold + ") must be above 0 and at most 1");
             if (bias.MaxOffsetSteps < 1 || bias.MaxOffsetSteps > 1000) problems.Add("spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ") must be 1 to 1000");
             if (bias.Enabled && task.TaskType == TaskType.DiscriminationGoNoGo) problems.Add("spouts.biasCorrection.enabled is for two spouts: discriminationGoNoGo uses the left spout alone");
@@ -1048,7 +1051,10 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
     /// <summary>The bias correction (spouts.biasCorrection) after a finished trial: the row's biasCorrectionSteps is the sum of the
     /// moves before its own. Once both sides hold trialsPerSide counted results, the left fraction correct less the right's
     /// above threshold moves the base one step toward the mouse's left (+ on BaseTransverse), below minus threshold toward
-    /// its right, never past maxOffsetSteps in all either way; after a move both sides empty. Returns the move, or null.</summary>
+    /// its right, never past maxOffsetSteps in all either way; after a move each side drops its trialsDroppedAfterMove oldest
+    /// results (0: none, so the next counted response can move again; trialsPerSide: both empty), so the next move needs that
+    /// many new counted results a side; with no move (the gap within threshold, or at maxOffsetSteps) nothing is dropped.
+    /// Returns the move, or null.</summary>
     internal SpoutMove CorrectBias(TrialRow row)
     {
         var settings = task.Spouts.BiasCorrection;
@@ -1064,8 +1070,8 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
         var moved = Math.Max(-settings.MaxOffsetSteps, Math.Min(settings.MaxOffsetSteps, biasSteps + wanted)) - biasSteps;
         if (moved == 0) return null;
         biasSteps += moved;
-        biasLeft.Clear();
-        biasRight.Clear();
+        for (int i = 0; i < settings.TrialsDroppedAfterMove && biasLeft.Count > 0; i++) biasLeft.Dequeue();
+        for (int i = 0; i < settings.TrialsDroppedAfterMove && biasRight.Count > 0; i++) biasRight.Dequeue();
         return new SpoutMove { Axis = SpoutAxis.BaseTransverse, Steps = moved };
     }
 

@@ -146,6 +146,23 @@ def test_the_bias_correction_is_optional_a_session_field_and_refused_on_go_no_go
         UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
 
 
+@pytest.mark.parametrize(("trials_per_side", "dropped", "refusal"), [
+    (3, 0, None), (3, 1, None), (3, 3, None), (10, 10, None),
+    (3, 4, r"trialsDroppedAfterMove \(4\) must be 0 to spouts.biasCorrection.trialsPerSide \(3\)"),
+    (3, -1, "greater than or equal to 0"),
+])
+def test_the_bias_correction_drops_0_to_trials_per_side_after_a_move(trials_per_side, dropped, refusal):
+    # TrialDraw.CheckTask's same rule; 0 (the task files' default) slides on, trialsPerSide empties both.
+    assert BiasCorrection().trials_dropped_after_move == 0
+    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
+    data["spouts"]["biasCorrection"].update(trialsPerSide=trials_per_side, trialsDroppedAfterMove=dropped)
+    if refusal is None:
+        assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.trials_dropped_after_move == dropped
+    else:
+        with pytest.raises(ValidationError, match=refusal):
+            UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
+
+
 def test_no_text_says_a_probe_s_side_is_drawn_at_random():
     # A two-modality or neutral trial is a probe (target noReward or random, a coin on a random trial's choice),
     # never a trial whose side is drawn at random; and a random probe's tails is penalised.

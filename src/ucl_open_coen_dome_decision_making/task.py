@@ -64,13 +64,33 @@ class BiasCorrection(TaskBlock):
     right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
     counted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the
     workflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past
-    maxOffsetSteps either way; after a move both buffers empty. Each move is sent as the next inter-trial interval begins. One value
-    per experiment (SESSION_FIELDS)."""
+    maxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers
+    slide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new
+    counted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial
+    interval begins. One value per experiment (SESSION_FIELDS)."""
 
     enabled: Bool = Field(default=False, description="Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off unless a curriculum stage sets it")
-    trials_per_side: int = Field(default=10, ge=1, description="Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many, and both start again after a move")
+    trials_per_side: int = Field(default=10, ge=1, description="Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many")
+    trials_dropped_after_move: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. "
+            "0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both"
+        ),
+    )
     threshold: Double = Field(default=0.3, gt=0, le=1, description="Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)")
     max_offset_steps: int = Field(default=500, ge=1, le=1000, description="The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps")
+
+    @model_validator(mode="after")
+    def _dropped_within_side(self) -> "BiasCorrection":
+        # TrialDraw.CheckTask's same rule: a side cannot drop more results than it holds.
+        if self.trials_dropped_after_move > self.trials_per_side:
+            raise ValueError(
+                f"spouts.biasCorrection.trialsDroppedAfterMove ({self.trials_dropped_after_move}) must be 0 to "
+                f"spouts.biasCorrection.trialsPerSide ({self.trials_per_side})"
+            )
+        return self
 
 
 class Spouts(LabSpouts):

@@ -250,16 +250,20 @@ namespace UclOpenCoenDomeDecisionMakingTask
     ///right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
     ///counted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the
     ///workflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past
-    ///maxOffsetSteps either way; after a move both buffers empty. Each move is sent as the next inter-trial interval begins. One value
-    ///per experiment (SESSION_FIELDS).
+    ///maxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers
+    ///slide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new
+    ///counted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial
+    ///interval begins. One value per experiment (SESSION_FIELDS).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
     right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
     counted response, the left fraction correct less the right's above threshold moves the spouts' base one step (the
     workflow's CheckTaskAtGo.BiasStepSize) toward the mouse's left, below minus threshold toward its right, never past
-    maxOffsetSteps either way; after a move both buffers empty. Each move is sent as the next inter-trial interval begins. One value
-    per experiment (SESSION_FIELDS).")]
+    maxOffsetSteps either way; after a move each buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers
+    slide on and the next counted response can move again; trialsPerSide: both empty), so the next move needs that many new
+    counted results a side; at maxOffsetSteps nothing moves and nothing is dropped. Each move is sent as the next inter-trial
+    interval begins. One value per experiment (SESSION_FIELDS).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class BiasCorrection
@@ -269,6 +273,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private int _trialsPerSide;
     
+        private int _trialsDroppedAfterMove;
+    
         private double _threshold;
     
         private int _maxOffsetSteps;
@@ -277,6 +283,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         {
             _enabled = false;
             _trialsPerSide = 10;
+            _trialsDroppedAfterMove = 0;
             _threshold = 0.3D;
             _maxOffsetSteps = 500;
         }
@@ -285,6 +292,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         {
             _enabled = other._enabled;
             _trialsPerSide = other._trialsPerSide;
+            _trialsDroppedAfterMove = other._trialsDroppedAfterMove;
             _threshold = other._threshold;
             _maxOffsetSteps = other._maxOffsetSteps;
         }
@@ -309,12 +317,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many, and both start again after a move
+        /// Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("trialsPerSide")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsPerSide")]
         [System.ComponentModel.DescriptionAttribute("Counted trials of each target side the bias is worked out from; nothing moves unt" +
-            "il both sides have this many, and both start again after a move")]
+            "il both sides have this many")]
         public int TrialsPerSide
         {
             get
@@ -324,6 +332,27 @@ namespace UclOpenCoenDomeDecisionMakingTask
             set
             {
                 _trialsPerSide = value;
+            }
+        }
+    
+        /// <summary>
+        /// Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. 0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("trialsDroppedAfterMove")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsDroppedAfterMove")]
+        [System.ComponentModel.DescriptionAttribute("Oldest counted results each side drops after a move, 0 to trialsPerSide: the next" +
+            " move needs this many new counted results a side. 0 drops none, so the next coun" +
+            "ted response can move again while the gap stays past threshold; trialsPerSide em" +
+            "pties both")]
+        public int TrialsDroppedAfterMove
+        {
+            get
+            {
+                return _trialsDroppedAfterMove;
+            }
+            set
+            {
+                _trialsDroppedAfterMove = value;
             }
         }
     
@@ -379,6 +408,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         {
             stringBuilder.Append("Enabled = " + _enabled + ", ");
             stringBuilder.Append("TrialsPerSide = " + _trialsPerSide + ", ");
+            stringBuilder.Append("TrialsDroppedAfterMove = " + _trialsDroppedAfterMove + ", ");
             stringBuilder.Append("Threshold = " + _threshold + ", ");
             stringBuilder.Append("MaxOffsetSteps = " + _maxOffsetSteps);
             return true;
