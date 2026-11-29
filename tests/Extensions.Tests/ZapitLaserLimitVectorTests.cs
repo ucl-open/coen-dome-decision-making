@@ -82,7 +82,7 @@ public class ZapitLaserLimitVectorTests
     // The shipped discrimination task (a stage that sets no timing) with the vector's timing, laser end and laser, and its
     // trial conditions (their weights and laser fields, each a left target); everything else permissive, so only the laser
     // can be refused: no stimulus cap (its stimulusOff rules; the stimulus off at the response), spouts always in with a short drink, a wide interval range.
-    static UclOpenCoenDomeDecisionMakingTaskParameters Task(JObject vector)
+    static UclOpenCoenDomeDecisionMakingTaskParameters Task(JObject vector, double? weightedLaser = null)
     {
         var parameters = (JObject)vector["taskParameters"];
         var structure = (JObject)parameters["trialStructure"];
@@ -96,7 +96,7 @@ public class ZapitLaserLimitVectorTests
         task.Optogenetics.LaserOnProbability = 0.5;
         task.Optogenetics.LaserEnd = (string)opto["laserEnd"] == "stimulusOff" ? LaserEndMode.StimulusOff : LaserEndMode.Duration;
         task.Optogenetics.LaserToStimulusSeconds = (double)opto["laserToStimulusSeconds"];
-        task.Optogenetics.LaserDurationSeconds = (double)opto["laserDurationSeconds"];
+        task.Optogenetics.LaserDurationSeconds = weightedLaser ?? (double)opto["laserDurationSeconds"];
         task.Stimulus.DurationSeconds = null;
         task.Stimulus.ResponseToStimulusOffSeconds = 0;
         task.Spouts.AlwaysIn = true;
@@ -105,7 +105,12 @@ public class ZapitLaserLimitVectorTests
         task.TrialConditions = parameters["trialConditions"].Select(c =>
         {
             var pairs = new List<object> { "target", "left" };
-            foreach (var p in ((JObject)c["set"]).Properties()) { pairs.Add(p.Name); pairs.Add(Value(p.Value)); }
+            foreach (var p in ((JObject)c["set"]).Properties())
+            {
+                pairs.Add(p.Name);
+                // weightedLaser: every weighted condition's own laser at this duration (a zero-weight one keeps its own)
+                pairs.Add(weightedLaser != null && p.Name == "optogenetics.laserDurationSeconds" && (double)c["weight"] > 0 ? weightedLaser.Value : Value(p.Value));
+            }
             return Fixture.Condition((int)c["weight"], pairs.ToArray());
         }).ToList();
         task.TrialStructure.ItiMaxSeconds = Math.Max(task.TrialStructure.ItiMaxSeconds, 100);
@@ -173,22 +178,23 @@ public class ZapitLaserLimitVectorTests
                     continue;
                 }
             }
-            // One laser for every combination: TrialDraw takes a laser at the limit and refuses one a millisecond over it
-            var oneLaser = vector["taskParameters"]["trialConditions"].All(c => ((JObject)c["set"])["optogenetics.laserDurationSeconds"] == null);
-            if (oneLaser)
+            // The limit's value, on every vector (limitSeconds is the across-combinations limit: the longest weighted laser within it).
+            // Every weighted laser (the task's one, or each condition's own) is set to the limit, then a millisecond over it. A
+            // zero-weight condition keeps its own laser, and a combination's own limit (trial end + itiMinSeconds less the overhead)
+            // can be below the across one (lead and interval taken from different combinations), so a per-combination refusal may
+            // stand; the across rule must not fire at the limit, must fire a millisecond over it, and say the vector's limit there.
+            checkedLimits++;
+            if (limit > 0)
             {
-                checkedLimits++;
-                if (limit > 0)
-                {
-                    task.Optogenetics.LaserDurationSeconds = limit;
-                    var at = Draw(task, bank);
-                    if (at != "accepted") failures.Add(string.Format("{0}: a laser at its {1} s limit is refused: {2}", name, limit, at));
-                }
-                task.Optogenetics.LaserDurationSeconds = Math.Max(limit, 0) + 0.001;
-                var over = Draw(task, bank);
-                if (over == "accepted" || !Problems(over).All(IsLaser))
-                    failures.Add(string.Format("{0}: a laser a millisecond over its {1} s limit gives {2}", name, limit, over));
+                var at = Draw(Task(vector, limit), bank);
+                if (at.Contains("across the combinations") || !Problems(at).All(IsLaser) || (accepted && at != "accepted"))
+                    failures.Add(string.Format("{0}: every weighted laser at its {1} s limit gives {2}", name, limit, at));
             }
+            var over = Draw(Task(vector, Math.Max(limit, 0) + 0.001), bank);
+            var overAcross = Regex.Match(over, @"must be at most ([-0-9.eE+]+) s across the combinations");
+            if (!overAcross.Success || !Problems(over).All(IsLaser)
+                || Math.Abs(double.Parse(overAcross.Groups[1].Value, CultureInfo.InvariantCulture) - limit) > 1e-6 * Math.Max(1, Math.Abs(limit)))
+                failures.Add(string.Format("{0}: every weighted laser a millisecond over its {1} s limit gives {2}", name, limit, over));
         }
         Assert.AreEqual(0, failures.Count, failures.Count + " of " + vectors.Count + " vectors:\n" + string.Join("\n", failures.Take(20)) + (failures.Count > 20 ? "\n..." : ""));
         Assert.IsTrue(checkedLimits >= 10, "the limit itself is checked on many vectors");
