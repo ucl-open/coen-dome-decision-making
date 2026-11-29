@@ -193,7 +193,7 @@ class RepeatOn(StrEnum):
     NOT_CORRECT = "notCorrect"
 
 
-# The experiment fields (the schema's x-experiment-fields; TrialDraw.ExperimentFields, a test holds both): only what cannot change
+# The experiment fields (the schema's x-experiment-fields; TaskSchema.ExperimentFields, a test holds both): only what cannot change
 # per trial, so a condition may not set it (the path or any path under it). A condition may set every other field: the
 # draw reads it per trial from the trial's combination, logged through trialCombinationId and Settings_Combinations.
 # The lab's, with this task's two Zapit boxes in place of optogenetics.enabled (Optogenetics), at its place.

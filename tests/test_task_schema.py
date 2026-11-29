@@ -725,7 +725,7 @@ def _conditions(*conditions, name="task-localization.yml", **changes):
 
 def test_the_schema_marks_the_conditions_whole_and_names_the_experiment_fields():
     # app-rig-control reads them: trialConditions is one leaf (never indexed or carried), x-experiment-fields what a condition
-    # may not set (TrialDraw.ExperimentFields, a C# test holds it to the schema), x-rules the rules linking the rest,
+    # may not set (TaskSchema.ExperimentFields, a C# test holds it to the schema), x-rules the rules linking the rest,
     # x-trial-types the names, x-required-conditions what some weighted condition must draw.
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     parameters = schema["$defs"]["UclOpenCoenDomeDecisionMakingTaskParameters"]
