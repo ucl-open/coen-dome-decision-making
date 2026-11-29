@@ -158,7 +158,7 @@ public class SpoutBiasTests
     [TestMethod]
     public void AStepOfZeroIsRefused()
     {
-        StringAssert.Contains(Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), Fixture.Speakers(), true, null, 0)).Message, "CheckTaskAtGo.BiasStepSize must be above 0");
+        StringAssert.Contains(Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), Fixture.Speakers(), Fixture.Bank(), 0)).Message, "CheckTaskAtGo.BiasStepSize must be above 0");
     }
 
     [TestMethod]

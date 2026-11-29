@@ -106,7 +106,8 @@ taskParameters:
     noResponse: null
   penaliseRandomProbes: false
   optogenetics:
-    enabled: false
+    zapitBonsai: false
+    zapitMatlab: false
     zapitConditionsPath: ''
     laserPowerMw: null
     laserOnProbability: 0.5
