@@ -244,12 +244,16 @@ def test_the_auditory_stimuli_are_the_tasks_own_files():
 
 def test_the_metrics_are_the_view_s():
     names = {c.findtext("{clr-namespace:OpenRigs.Control;assembly=OpenRigs.Control}Name") for c in MAIN.iter(W + "Combinator") if c.get(XSI) == "orcl:ReportMetric"}
-    # The shared four are OpenRigs.Control's ReportTrialMetrics', once, at its default members.
+    # The shared four are OpenRigs.Control's ReportTrialMetrics', once, at its default members, then laserOn: the
+    # condition is set on every optogenetics trial, laser on or off, so the window tells a laser trial live by laserOn
+    # (29 Nov 2026: "clear indication of trials where the laser should be ON").
     (shared,) = [c for c in MAIN.iter(W + "Combinator") if c.get(XSI) == "orcl:ReportTrialMetrics"]
     members = shared.findtext("{clr-namespace:OpenRigs.Control;assembly=OpenRigs.Control}Members").split(",")
-    assert members == ["trialNumber", "trialType", "rewardOfferedUl", "laserCondition"] and not names & set(members)
+    assert members == ["trialNumber", "trialType", "rewardOfferedUl", "laserCondition", "laserOn"] and not names & set(members)
     names |= set(members)
-    assert names == {"trialNumber", "target", "trialType", "visualInitialAzimuthDeg", "auditoryInitialAzimuthDeg", "rewardOfferedUl", "laserCondition", "curriculumStage"}
+    assert names == {"trialNumber", "target", "trialType", "visualInitialAzimuthDeg", "auditoryInitialAzimuthDeg", "rewardOfferedUl", "laserCondition", "laserOn", "curriculumStage"}
+    # Each is a trial log column, and so a name the lab's data dictionary has (schemas\trial-columns.yml).
+    assert {"laserCondition", "laserOn"} <= set(yaml.safe_load((ROOT / "schemas" / "trial-columns.yml").read_text(encoding="utf-8")))
 
 
 # The lab's rules for every workflow (open_rigs.rigs.workflow_lint, one copy in lib-open-rigs), the shared ones as

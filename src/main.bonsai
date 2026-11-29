@@ -592,7 +592,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Status</Name>
-        <Description>The current trial's facts as metrics, named as WorkflowData_Trials's columns: the shared trialNumber, trialType, rewardOfferedUl and laserCondition (OpenRigs.Control ReportTrialMetrics), then the task's own target, visualInitialAzimuthDeg and auditoryInitialAzimuthDeg (the curriculumStage, code-version, is TaskFile's); rig-control computes counts, water and performance from the files.</Description>
+        <Description>The current trial's facts as metrics, named as WorkflowData_Trials's columns: the shared trialNumber, trialType, rewardOfferedUl and laserCondition (OpenRigs.Control ReportTrialMetrics) and laserOn (drawn: laserCondition is set on every optogenetics trial, laser on or off, so app-rig-control tells a laser trial live by laserOn), then the task's own target, visualInitialAzimuthDeg and auditoryInitialAzimuthDeg (the curriculumStage, code-version, is TaskFile's); rig-control computes counts, water and performance from the files.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -600,7 +600,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="orcl:ReportTrialMetrics">
-                <orcl:Members>trialNumber,trialType,rewardOfferedUl,laserCondition</orcl:Members>
+                <orcl:Members>trialNumber,trialType,rewardOfferedUl,laserCondition,laserOn</orcl:Members>
               </Combinator>
             </Expression>
             <Expression xsi:type="MemberSelector">
