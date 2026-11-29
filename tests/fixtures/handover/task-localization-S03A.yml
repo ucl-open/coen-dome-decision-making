@@ -45,10 +45,10 @@ taskParameters:
     rewardConsumptionSeconds: 1.5
     singleSpoutProbability: 0.0
     biasCorrection:
-      enabled: false
+      enabled: true
       trialsPerSide: 10
-      trialsDroppedAfterMove: 0
-      stepSize: 50
+      trialsDroppedAfterMove: 3
+      stepSize: 100
       threshold: 0.3
       maxOffsetSteps: 500
   stimulus:

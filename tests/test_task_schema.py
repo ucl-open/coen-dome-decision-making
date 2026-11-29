@@ -96,6 +96,8 @@ def test_the_two_discrimination_files_differ_only_in_what_the_task_needs():
     roles = {"go": "left", "noGo": "right"}
     assert gng["penalty"]["noResponse"] is None   # go/no-go never penalises a miss
     lr["penalty"]["noResponse"] = None
+    assert lr["spouts"]["biasCorrection"]["enabled"] and not gng["spouts"]["biasCorrection"]["enabled"]  # two spouts, one
+    lr["spouts"]["biasCorrection"]["enabled"] = False
     for data in (lr, gng):
         del data["taskType"]
         for c in data["trialConditions"]:
@@ -118,11 +120,21 @@ def test_spouts_staying_in_is_condition_level():
     _conditions({"weight": 1, "set": {"spouts.alwaysIn": True, "spouts.singleSpoutProbability": 1}})
 
 
+def test_the_bias_correction_model_defaults():
+    # The person's choice (29 Nov 2026); off in the model, as go/no-go (one spout) refuses it on and reads the model's default.
+    assert BiasCorrection().model_dump(by_alias=True) == {
+        "enabled": False, "trialsPerSide": 10, "trialsDroppedAfterMove": 3, "stepSize": 100, "threshold": 0.3, "maxOffsetSteps": 500,
+    }
+
+
 @pytest.mark.parametrize("path", TASK_FILES, ids=lambda path: path.name)
-def test_every_task_file_carries_the_bias_correction_off_at_its_defaults(path):
-    # app-rig-control's curriculum offers only the fields a task file has; off until a stage turns it on.
+def test_every_task_file_carries_the_bias_correction_at_its_defaults_on_with_two_spouts(path):
+    # app-rig-control's curriculum offers only the fields a task file has; on by default in the two-spout tasks, off in go/no-go.
     written = yaml.safe_load(path.read_text())["taskParameters"]["spouts"]["biasCorrection"]
-    assert written == BiasCorrection().model_dump(by_alias=True) and written["enabled"] is False
+    two_spouts = path.name in ("task-discrimination-left-right.yml", "task-localization.yml")
+    assert two_spouts or path.name == "task-discrimination-go-no-go.yml", path.name
+    assert written == {**BiasCorrection().model_dump(by_alias=True), "enabled": two_spouts}
+    assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(yaml.safe_load(path.read_text())["taskParameters"]).spouts.bias_correction.enabled is two_spouts
 
 
 def test_the_bias_correction_is_optional_a_session_field_and_refused_on_go_no_go():
@@ -135,10 +147,11 @@ def test_the_bias_correction_is_optional_a_session_field_and_refused_on_go_no_go
         _conditions({"weight": 1, "set": {"spouts.biasCorrection.enabled": True}})
     for name in ("task-localization.yml", "task-discrimination-left-right.yml"):
         data = yaml.safe_load((CONFIG / name).read_text())["taskParameters"]
-        data["spouts"]["biasCorrection"]["enabled"] = True
         assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.enabled
-    data["spouts"]["biasCorrection"]["maxOffsetSteps"] = 1001  # TrialDraw.CheckTask's same cap
-    with pytest.raises(ValidationError, match="less than or equal to 1000"):
+    data["spouts"]["biasCorrection"]["maxOffsetSteps"] = 3000  # TrialDraw.CheckTask's same cap
+    assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.max_offset_steps == 3000
+    data["spouts"]["biasCorrection"]["maxOffsetSteps"] = 3001
+    with pytest.raises(ValidationError, match="less than or equal to 3000"):
         UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
     data = yaml.safe_load((CONFIG / "task-discrimination-go-no-go.yml").read_text())["taskParameters"]
     data["spouts"]["biasCorrection"]["enabled"] = True
@@ -152,8 +165,7 @@ def test_the_bias_correction_is_optional_a_session_field_and_refused_on_go_no_go
     (3, -1, "greater than or equal to 0"),
 ])
 def test_the_bias_correction_drops_0_to_trials_per_side_after_a_move(trials_per_side, dropped, refusal):
-    # TrialDraw.CheckTask's same rule; 0 (the task files' default) slides on, trialsPerSide empties both.
-    assert BiasCorrection().trials_dropped_after_move == 0
+    # TrialDraw.CheckTask's same rule; 0 slides on, trialsPerSide empties both (the defaults: test_the_bias_correction_model_defaults).
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
     data["spouts"]["biasCorrection"].update(trialsPerSide=trials_per_side, trialsDroppedAfterMove=dropped)
     if refusal is None:
@@ -164,15 +176,14 @@ def test_the_bias_correction_drops_0_to_trials_per_side_after_a_move(trials_per_
 
 
 @pytest.mark.parametrize(("step_size", "max_offset_steps", "refusal"), [
-    (50, 500, None), (1, 500, None), (30, 100, None), (100, 100, None),
+    (50, 500, None), (1, 500, None), (30, 100, None), (100, 100, None), (3000, 3000, None),
     (101, 100, r"stepSize \(101\) must be 1 to spouts.biasCorrection.maxOffsetSteps \(100\)"),
+    (3001, 3000, r"stepSize \(3001\) must be 1 to spouts.biasCorrection.maxOffsetSteps \(3000\)"),
     (0, 500, "greater than or equal to 1"),
 ])
 def test_the_bias_correction_step_is_1_to_max_offset_steps(step_size, max_offset_steps, refusal):
-    # TrialDraw.CheckTask's same rule; 50 is the model's and the task files' default.
-    assert BiasCorrection().step_size == 50
+    # TrialDraw.CheckTask's same rule (the defaults: test_the_bias_correction_model_defaults).
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    assert data["spouts"]["biasCorrection"]["stepSize"] == 50
     data["spouts"]["biasCorrection"].update(stepSize=step_size, maxOffsetSteps=max_offset_steps)
     if refusal is None:
         assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.step_size == step_size

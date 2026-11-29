@@ -285,8 +285,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
         {
             _enabled = false;
             _trialsPerSide = 10;
-            _trialsDroppedAfterMove = 0;
-            _stepSize = 50;
+            _trialsDroppedAfterMove = 3;
+            _stepSize = 100;
             _threshold = 0.3D;
             _maxOffsetSteps = 500;
         }
@@ -302,12 +302,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off unless a curriculum stage sets it
+        /// Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("enabled")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="enabled")]
         [System.ComponentModel.DescriptionAttribute("Bias correction on: the spouts move sideways, a step at a time, toward the side t" +
-            "he mouse neglects; off unless a curriculum stage sets it")]
+            "he mouse neglects; off by default (discriminationGoNoGo has one spout), on in th" +
+            "e two-spout task files")]
         public bool Enabled
         {
             get

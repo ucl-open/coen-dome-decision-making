@@ -64,8 +64,8 @@ taskParameters:
     biasCorrection:
       enabled: false
       trialsPerSide: 10
-      trialsDroppedAfterMove: 0
-      stepSize: 50
+      trialsDroppedAfterMove: 3
+      stepSize: 100
       threshold: 0.3
       maxOffsetSteps: 500
   stimulus:

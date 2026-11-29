@@ -57,7 +57,7 @@
       "properties": {
         "enabled": {
           "default": false,
-          "description": "Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off unless a curriculum stage sets it",
+          "description": "Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files",
           "title": "Enabled",
           "type": "boolean"
         },
@@ -69,14 +69,14 @@
           "type": "integer"
         },
         "trialsDroppedAfterMove": {
-          "default": 0,
+          "default": 3,
           "description": "Oldest counted results each side drops after a move, 0 to trialsPerSide: the next move needs this many new counted results a side. 0 drops none, so the next counted response can move again while the gap stays past threshold; trialsPerSide empties both",
           "minimum": 0,
           "title": "TrialsDroppedAfterMove",
           "type": "integer"
         },
         "stepSize": {
-          "default": 50,
+          "default": 100,
           "description": "Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there",
           "minimum": 1,
           "title": "StepSize",
@@ -93,7 +93,7 @@
         "maxOffsetSteps": {
           "default": 500,
           "description": "The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps",
-          "maximum": 1000,
+          "maximum": 3000,
           "minimum": 1,
           "title": "MaxOffsetSteps",
           "type": "integer"
@@ -569,8 +569,8 @@
           "default": {
             "enabled": false,
             "trialsPerSide": 10,
-            "trialsDroppedAfterMove": 0,
-            "stepSize": 50,
+            "trialsDroppedAfterMove": 3,
+            "stepSize": 100,
             "threshold": 0.3,
             "maxOffsetSteps": 500
           },
