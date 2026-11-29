@@ -117,6 +117,15 @@ public class ZapitLaserLimitVectorTests
         return Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), bank));
     }
 
+    // This run's folder of the vectors' banks (one per vector), deleted however the test ends: they were left in %TEMP%.
+    string banks;
+
+    [TestCleanup]
+    public void DeleteBanks()
+    {
+        if (banks != null && Directory.Exists(banks)) Directory.Delete(banks, true);
+    }
+
     [TestMethod]
     public void EveryVectorsVerdictAndLimitAreTrialDrawsOwn()
     {
@@ -124,12 +133,13 @@ public class ZapitLaserLimitVectorTests
         Assert.IsTrue(vectors.Count >= 200, "the vectors are there");
         var failures = new List<string>();
         var checkedLimits = 0;
+        banks = Path.Combine(Path.GetTempPath(), "dm-zapit-vectors-" + Guid.NewGuid().ToString("N"));
         for (int i = 0; i < vectors.Count; i++)
         {
             var vector = vectors[i];
             var name = (string)vector["name"];
             var cs = (JObject)vector["csharp"];
-            var bank = Bank((JObject)vector["bank"], Path.Combine(Path.GetTempPath(), "dm-zapit-vectors", i.ToString(CultureInfo.InvariantCulture)));
+            var bank = Bank((JObject)vector["bank"], Path.Combine(banks, i.ToString(CultureInfo.InvariantCulture)));
             // What a Zapit trial outlasts its laser, as the vector's verdict counted it
             if (Math.Abs(ZapitDaqTrial.FreeAfterLaserSeconds(bank) - (double)cs["freeAfterLaserSeconds"]) > 1e-9)
             {
