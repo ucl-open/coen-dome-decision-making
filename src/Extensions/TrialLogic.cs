@@ -4,9 +4,8 @@ using OpenRigs.Audio;
 using OpenRigs.Core;
 using OpenRigs.Devices;
 using OpenRigs.Devices.Rigs;
-using OpenRigs.Devices.Zapit;   // MATLAB Zapit (ZapitTrial, ZapitConditions, ZapitReply): goes when MATLAB Zapit is retired
-using OpenRigs.Opto.ZapitBonsai;
-using OpenRigs.Opto.ZapitMatlab;   // MATLAB Zapit (ZapitMatlabOpto): goes when MATLAB Zapit is retired
+using OpenRigs.Devices.Zapit;   // MATLAB Zapit's ZapitReply: goes when MATLAB Zapit is retired
+using OpenRigs.Opto;
 using OpenRigs.Trials;
 using OpenRigs.Zapit;
 using System;
@@ -16,10 +15,10 @@ using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using UclOpenCoenDomeDecisionMakingTask;
-using YamlDotNet.RepresentationModel;
 using ConditionTarget = UclOpenCoenDomeDecisionMakingTask.Target;
 using LabSpouts = OpenRigs.Trials.Spouts;
 using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters>;
+using TaskParameters = UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters;
 
 // The tests build a trial by hand with its combination's values (Trial.values), as every drawn trial has them.
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Extensions.Tests")]
@@ -30,7 +29,7 @@ using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeD
 /// (values), read per trial.</summary>
 public class Trial : ConditionedTrial, IOptoDurationTrial, ISpoutTrial
 {
-    double IOptoDurationTrial.LaserDurationSeconds { get { return values.Optogenetics.LaserDurationSeconds; } }
+    double IOptoDurationTrial.LaserDurationSeconds { get { return values.Optogenetics.LaserDurationSeconds ?? 0; } }
 
     public string target;              // left or right; in discriminationGoNoGo go or noGo; on a trial with no right answer noReward or random (TargetWords)
     public bool singleSpoutOffered;    // only the target's spout came in (TrialDraw: go/no-go, or a scored trial with the spouts moving and the draw)
@@ -67,69 +66,18 @@ public class Trial : ConditionedTrial, IOptoDurationTrial, ISpoutTrial
 }
 
 [Combinator]
-[Description("Reads the task file's text into the task (OpenRigs.Core TaskYaml.Read): as DeserializeFromYaml, but a trial condition's set values keep their YAML types (numbers, bools), so Settings_Task logs them as such; an old file's optogenetics.enabled dropped, so it ticks neither Zapit box (OldOptogeneticsSwitch; CheckTaskAtGo warns of enabled: true).")]
+[Description("Reads the task file's text into the task (OpenRigs.Core TaskYaml.Read): as DeserializeFromYaml, but a trial condition's set values keep their YAML types (numbers, bools), so Settings_Task logs them as such.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class ReadTask
 {
     public IObservable<UclOpenCoenDomeDecisionMakingTaskLogic> Process(IObservable<string> source)
     {
-        return source.Select(text => TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(OldOptogeneticsSwitch.Upgrade(text)));
-    }
-}
-
-/// <summary>A task file from before the two Zapit boxes (26 Nov 2026), whose optogenetics block has enabled: read as neither
-/// box, true or false (Pip: "Untick both + Go warns"), enabled: true with a warning, never a refusal (OldZapitOnIgnored, which
-/// CheckTaskAtGo writes at Go); enabled beside zapitBonsai or zapitMatlab is refused. task.py's Optogenetics reads such a file
-/// the same way. Goes when MATLAB Zapit is retired.</summary>
-public static class OldOptogeneticsSwitch
-{
-    /// <summary>The warning for an old file's enabled: true (task.py's OLD_ZAPIT_ON_IGNORED, the same words).</summary>
-    public const string OldZapitOnIgnored = "the task file's optogenetics.enabled: true (the old Zapit On, from before the two Zapit boxes) was ignored, so this experiment runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB";
-
-    /// <summary>The text unchanged unless its taskParameters.optogenetics has enabled; else with enabled deleted.</summary>
-    public static string Upgrade(string text)
-    {
-        string warning;
-        return Upgrade(text, out warning);
-    }
-
-    /// <summary>As Upgrade(text), with <paramref name="warning"/> OldZapitOnIgnored when the deleted enabled was true, else null.</summary>
-    public static string Upgrade(string text, out string warning)
-    {
-        warning = null;
-        if (text == null || !text.Contains("enabled")) return text;
-        var stream = TaskYaml.Load(text);
-        var root = stream.Documents.Count == 0 ? null : stream.Documents[0].RootNode as YamlMappingNode;
-        YamlNode parameters, block;
-        if (root == null || !root.Children.TryGetValue(new YamlScalarNode("taskParameters"), out parameters) || !(parameters is YamlMappingNode)
-            || !((YamlMappingNode)parameters).Children.TryGetValue(new YamlScalarNode("optogenetics"), out block) || !(block is YamlMappingNode))
-        {
-            return text;
-        }
-        var optogenetics = (YamlMappingNode)block;
-        var enabled = new YamlScalarNode("enabled");
-        if (!optogenetics.Children.ContainsKey(enabled)) return text;
-        if (optogenetics.Children.ContainsKey(new YamlScalarNode("zapitBonsai")) || optogenetics.Children.ContainsKey(new YamlScalarNode("zapitMatlab")))
-        {
-            throw new InvalidOperationException("The task file's optogenetics block has enabled, the old switch, beside zapitBonsai or zapitMatlab: delete enabled and tick Zapit-Bonsai or Zapit-MATLAB (or neither).");
-        }
-        var value = optogenetics.Children[enabled] as YamlScalarNode;
-        bool on;
-        if (value != null && bool.TryParse(value.Value, out on) && on) warning = OldZapitOnIgnored;
-        var upgraded = new YamlMappingNode();
-        foreach (var cell in optogenetics.Children)
-        {
-            if (!cell.Key.Equals(enabled)) upgraded.Add(cell.Key, cell.Value);
-        }
-        ((YamlMappingNode)parameters).Children[new YamlScalarNode("optogenetics")] = upgraded;
-        var writer = new StringWriter();
-        stream.Save(writer, false);
-        return writer.ToString();
+        return source.Select(text => TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text));
     }
 }
 
 [Combinator]
-[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), the ticked Zapit is this experiment's (TrialRules.ZapitExperimentProblem), and with Zapit-Bonsai the experiment's Zapit bank (its conditions drawn from, its longest ramp-down), with Zapit-MATLAB the Zapit conditions file. Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectForTaskZapitDaq's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
+[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), and its optogenetics the lab's rules (OpenRigs.Opto OptoExperiment: optogenetics.device this experiment's, with Zapit-Bonsai the experiment's Zapit bank, with Zapit-MATLAB the Zapit conditions file, the lead, the laser's end and limit, the trigger line's pulse). Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectOptoForTask's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
@@ -144,11 +92,11 @@ public class CheckTaskAtGo
             .Do(rules => Warn(rules, Console.Error));
     }
 
-    /// <summary>The rules' warning (TrialRules.Warning: an old file's Zapit On ignored), if any, as one line on Bonsai's standard
-    /// error, as lib-open-rigs' HarpClockAgrees warns: the workflow has no other channel for a warning that lets Go through.</summary>
+    /// <summary>The rules' warning (TrialRules.Warning, OptoExperiment's), if any, as one line on Bonsai's standard error, as
+    /// lib-open-rigs' HarpClockAgrees warns: the workflow has no other channel for a warning that lets Go through.</summary>
     public static void Warn(TrialRules rules, TextWriter error)
     {
-        if (rules.Warning != null) error.WriteLine("CheckTaskAtGo: warning: " + rules.Warning + ".");
+        if (!string.IsNullOrEmpty(rules.Warning)) error.WriteLine("CheckTaskAtGo: warning: " + rules.Warning + ".");
     }
 }
 
@@ -185,8 +133,7 @@ public class TrialDraw
     readonly List<BuiltTrialCondition> conditions;
     readonly EqualisedSpeakerArray speakers;
     readonly Random random;
-    readonly ZapitBank bank;   // Zapit-Bonsai's; null without it
-    readonly ZapitConditionsFile zapitConditionsFile;   // Zapit-MATLAB's; null without it (goes when MATLAB Zapit is retired)
+    readonly OptoExperiment opto;
     Trial last;
     int drawn;
 
@@ -199,58 +146,18 @@ public class TrialDraw
     /// <summary>The conditions as built at Go, in trialConditions' order.</summary>
     public IList<BuiltTrialCondition> Conditions { get { return conditions; } }
 
-    /// <summary>The ticked Zapit's longest ramp-down, in seconds (0 without optogenetics): Zapit-Bonsai's bank's
-    /// (ZapitBank.LongestRampSeconds), Zapit-MATLAB's conditions file's (ZapitConditionsFile.MaxRampDownSeconds); the next trial
-    /// is armed once it has played after the laser.</summary>
-    public double MaxRampDownSeconds { get; private set; }
+    /// <summary>The experiment's optogenetics (OpenRigs.Opto OptoExperiment): its device, laser timing and each trial's draw.</summary>
+    public OptoExperiment Opto { get { return opto; } }
 
-    /// <summary>With Zapit-Bonsai, how long ZapitDaq stays busy after the laser's end, in seconds (0 otherwise): ZapitDaqTrial.FreeAfterLaserSeconds,
-    /// plus ZapitDaq.EarlyStopLeadSeconds when an early stop ends it (laserEnd stimulusOff).</summary>
-    public double FreeAfterLaserSeconds { get; private set; }
-
-    /// <summary>The draw of a task file's text (as rig-control wrote it at launch) on a rig's speakers, with the experiment's
-    /// Zapit bank (null without one: refused with Zapit-Bonsai ticked). Zapit-MATLAB reads the task's Zapit conditions file
-    /// (ZapitConditions.Check). Throws naming every problem, with optogenetics a laser that could leave Zapit busy at the next
-    /// trigger (LaserProblems, MatlabLaserProblems).</summary>
-    public TrialDraw(string taskText, EqualisedSpeakerArray speakers, ZapitBank bank) : this(taskText, speakers, bank, null)
-    {
-    }
-
-    /// <summary>As TrialDraw(taskText, speakers, bank), with Zapit-MATLAB's conditions file read by
-    /// <paramref name="zapitConditions"/> (null: ZapitConditions.Check reads it).</summary>
-    public TrialDraw(string taskText, EqualisedSpeakerArray speakers, ZapitBank bank, Func<string, ZapitConditionsFile> zapitConditions)
+    /// <summary>The draw of a task file's text (as rig-control wrote it at launch) on a rig's speakers, its optogenetics the
+    /// lab's experiment <paramref name="optogenetics"/> builds from the task and its conditions (TrialRules.Create: on the
+    /// rig, with the Zapit bank and ZapitDaq at Go). Throws naming every problem, the optogenetics' too.</summary>
+    public TrialDraw(string taskText, EqualisedSpeakerArray speakers, Func<TaskParameters, IList<BuiltTrialCondition>, OptoExperiment> optogenetics)
     {
         conditions = CheckTask(taskText, speakers, out task);
         this.speakers = speakers;
-        var optogenetics = task.Optogenetics;
-        if (optogenetics.On)
-        {
-            if (!(optogenetics.LaserPowerMw > 0))
-            {
-                throw new InvalidOperationException(string.Format("{0} is ticked, so optogenetics.laserPowerMw must be a power in mW above 0.", optogenetics.ZapitBonsai ? "Zapit-Bonsai" : "Zapit-MATLAB"));
-            }
-            List<string> problems;
-            if (optogenetics.ZapitBonsai)
-            {
-                if (bank == null)
-                {
-                    throw new InvalidOperationException("Zapit-Bonsai is ticked, but no Zapit bank was loaded before Go: run Zapit's setup (scanner, sample, bank) in app-rig-control, or untick Zapit-Bonsai.");
-                }
-                this.bank = bank;
-                MaxRampDownSeconds = bank.LongestRampSeconds;
-                FreeAfterLaserSeconds = ZapitDaqTrial.FreeAfterLaserSeconds(bank) + (optogenetics.LaserEnd == LaserEndMode.StimulusOff ? ZapitDaq.EarlyStopLeadSeconds : 0);
-                problems = LaserProblems(conditions, FreeAfterLaserSeconds);
-            }
-            else
-            {
-                // Zapit-MATLAB: goes when MATLAB Zapit is retired.
-                var path = optogenetics.ZapitConditionsPath;
-                zapitConditionsFile = zapitConditions != null ? zapitConditions(path) : ZapitConditions.Check(path);
-                MaxRampDownSeconds = zapitConditionsFile.MaxRampDownSeconds;
-                problems = MatlabLaserProblems(conditions, MaxRampDownSeconds);
-            }
-            if (problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", problems) + ".");
-        }
+        opto = optogenetics(task, conditions);
+        if (opto.Problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", opto.Problems) + ".");
         Seed = RngSeed.Resolve(task.RngSeed);
         random = new Random(Seed);
     }
@@ -260,12 +167,10 @@ public class TrialDraw
     /// these speakers, naming every problem.</summary>
     public static List<BuiltTrialCondition> CheckTask(string taskText, EqualisedSpeakerArray speakers, out UclOpenCoenDomeDecisionMakingTaskParameters task)
     {
-        taskText = OldOptogeneticsSwitch.Upgrade(taskText);
         task = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(taskText).TaskParameters;
         var curriculumProblem = CurriculumCheck.Problem(task.Curriculum);
         if (curriculumProblem != null) throw new InvalidOperationException("The task file's curriculum " + curriculumProblem + ": launch it from app-rig-control, which writes the stage's values and fills it.");
         var problems = new List<string>();
-        if (task.Optogenetics.ZapitBonsai && task.Optogenetics.ZapitMatlab) problems.Add(BothZapits);
         Check(problems, task, speakers);
         if (task.Target != null) problems.Add("target is each trial condition's (its set's target), not the task's");
         var built = problems.Count == 0 ? TrialConditions.Build(taskText, task, t => TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(t).TaskParameters, Schema, problems) : null;
@@ -300,7 +205,7 @@ public class TrialDraw
     /// plus the longest lead within the shortest itiMinSeconds) and stimulus off between trials
     /// (StimulusTiming.BetweenTrialsProblems: as its stimulusToEarliestOutcomeSeconds, where the outcome to next interval
     /// starts counting, each trial's end, TrialEndSeconds; the shortest outcome to next interval 0, MinOutcomeToItiSeconds),
-    /// and with optogenetics the laser (LaserProblems, once the bank's ramp-down is known).</summary>
+    /// and the laser's, OptoExperiment's (OpenRigs.Opto).</summary>
     static void BetweenTrials(List<string> problems, List<UclOpenCoenDomeDecisionMakingTaskParameters> tasks)
     {
         if (tasks.Count == 0) return;
@@ -319,65 +224,6 @@ public class TrialDraw
     {
         return structure.StimulusToResponseWindowSeconds + (structure.ResponseWindowSeconds ?? 0);
     }
-
-    /// <summary>With optogenetics, the laser of every combination (task.py's same rules, looser before Go: it has the bank's
-    /// ramp-down at most): each laserDurationSeconds within MaxLaserSeconds, and across the weighted combinations within the shortest
-    /// lead plus stimulus to trial end (TrialEndSeconds, the response window's end) plus the shortest interval less the lead, less what a ZapitDaq trial outlasts its
-    /// laser (<paramref name="freeAfterLaserSeconds"/>, ZapitDaqTrial.FreeAfterLaserSeconds: a scan cycle, the bank's longest
-    /// ramp-down and the free margin) and Zapit's arm time, so Zapit is free at the next trigger.</summary>
-    public static List<string> LaserProblems(IList<BuiltTrialCondition> conditions, double freeAfterLaserSeconds)
-    {
-        return LaserProblems(conditions, freeAfterLaserSeconds + ZapitDaqTrial.ArmSeconds,
-            (duration, max) => string.Format("optogenetics.laserDurationSeconds ({0} s) must be at most {1} s (stimulusToResponseWindowSeconds + responseWindowSeconds + itiMinSeconds - the {2} s a Zapit trial outlasts its laser (a scan cycle, the bank's ramp-down and a {4} s margin) - {3} s arm time), so Zapit can be armed for the next trial in time",
-                duration, max, freeAfterLaserSeconds, ZapitDaqTrial.ArmSeconds, ZapitDaqTrial.FreeMarginSeconds),
-            (duration, max) => string.Format("optogenetics.laserDurationSeconds ({0} s) must be at most {1} s across the combinations: the shortest lead plus stimulus to trial end (the response window's end), plus the shortest interval less the lead, less the {2} s a Zapit trial outlasts its laser (a scan cycle, the bank's ramp-down and a margin) and Zapit's arm time",
-                duration, max, freeAfterLaserSeconds));
-    }
-
-    /// <summary>Zapit-MATLAB's LaserProblems (main's rules before the two boxes, counted from the trial's end since 26 Nov 2026):
-    /// each laserDurationSeconds within MatlabMaxLaserSeconds, and across the weighted combinations within the shortest lead
-    /// plus stimulus to trial end plus the shortest interval less the lead, less the Zapit conditions file's largest ramp-down
-    /// <paramref name="rampDownSeconds"/> (Zapit refuses the next StartStimulus until it has played) and Zapit's reply margin.
-    /// Goes when MATLAB Zapit is retired.</summary>
-    public static List<string> MatlabLaserProblems(IList<BuiltTrialCondition> conditions, double rampDownSeconds)
-    {
-        return LaserProblems(conditions, rampDownSeconds + ZapitTrial.ReplyMarginSeconds,
-            (duration, max) => string.Format("optogenetics.laserDurationSeconds ({0} s) must be at most {1} s (stimulusToResponseWindowSeconds + responseWindowSeconds + itiMinSeconds - the Zapit conditions file's {2} s ramp-down - {3} s reply margin), so MATLAB Zapit can be armed for the next trial in time",
-                duration, max, rampDownSeconds, ZapitTrial.ReplyMarginSeconds),
-            (duration, max) => string.Format("optogenetics.laserDurationSeconds ({0} s) must be at most {1} s across the combinations: the shortest lead plus stimulus to trial end (the response window's end), plus the shortest interval less the lead, less the Zapit conditions file's {2} s ramp-down and Zapit's reply margin",
-                duration, max, rampDownSeconds));
-    }
-
-    // The laser rule of either Zapit: each combination's laserDurationSeconds within its trial end plus itiMinSeconds less
-    // overheadSeconds (what the Zapit needs after the laser before the next trigger), and across the weighted combinations.
-    static List<string> LaserProblems(IList<BuiltTrialCondition> conditions, double overheadSeconds, Func<double, double, string> tooLong, Func<double, double, string> tooLongAcross)
-    {
-        var problems = new List<string>();
-        foreach (var condition in conditions)
-        {
-            foreach (var combination in condition.Combinations)
-            {
-                var opto = combination.Task.Optogenetics;
-                var maxSeconds = LaserLimitSeconds(combination.Task, overheadSeconds);
-                if (opto.On && opto.LaserDurationSeconds > maxSeconds + 1e-9)
-                {
-                    problems.Add(condition.Where + (combination.Picks.Length == 0 ? "" : " with " + combination.Picks) + ": " + tooLong(opto.LaserDurationSeconds, maxSeconds));
-                }
-            }
-        }
-        var tasks = conditions.Where(c => c.Weight > 0).SelectMany(c => c.Combinations).Select(m => m.Task).ToList();
-        if (tasks.Count > 0 && tasks[0].Optogenetics.On)
-        {
-            var across = tasks.Min(t => t.Optogenetics.LaserToStimulusSeconds + TrialEndSeconds(t.TrialStructure)) + tasks.Min(t => t.TrialStructure.ItiMinSeconds - t.Optogenetics.LaserToStimulusSeconds)
-                - overheadSeconds;
-            var duration = tasks.Max(t => t.Optogenetics.LaserDurationSeconds);
-            if (duration > across + 1e-9) problems.Add(tooLongAcross(duration, across));
-        }
-        return problems.Distinct().ToList();
-    }
-
-    /// <summary>The refusal of a task file with both Zapit boxes ticked.</summary>
-    public const string BothZapits = "optogenetics.zapitBonsai (Zapit-Bonsai) and optogenetics.zapitMatlab (Zapit-MATLAB) are both ticked: tick one, the Zapit this rig runs, or neither";
 
     /// <summary>The shortest outcome to next interval a trial can have (OpenRigs.Trials StimulusTiming: the shortest penalty
     /// timeout among the outcomes that can occur, 0 where a reward or neither can come): 0 in every task here, as every trial
@@ -491,8 +337,6 @@ public class TrialDraw
         // wheel's distance 0 no movement at all): a long wait and a licking mouse would hold the trial start with no message.
         foreach (var p in QuietWait.LickProblems(structure.LickQuietSeconds)) problems.Add("trialStructure." + p);
         foreach (var p in QuietWait.WheelProblems(structure.WheelQuietSeconds, structure.WheelQuietCm)) problems.Add("trialStructure." + p);
-        if (double.IsNaN(task.Optogenetics.LaserToStimulusSeconds) || double.IsInfinity(task.Optogenetics.LaserToStimulusSeconds)) problems.Add("optogenetics.laserToStimulusSeconds must be a finite number");
-        if (task.Optogenetics.On) positive("optogenetics.laserDurationSeconds", task.Optogenetics.LaserDurationSeconds);
         // The lab's stimulus off and spouts blocks, by their one C# check each (OpenRigs.Trials StimulusTiming, Spouts): as
         // StimulusTiming's stimulusToEarliestOutcomeSeconds (where the outcome to next interval starts counting) the trial's
         // end, the response window's (TrialEndSeconds); the shortest outcome to next interval 0 (MinOutcomeToItiSeconds). The
@@ -502,25 +346,6 @@ public class TrialDraw
             TrialEndSeconds(structure), MinOutcomeToItiSeconds));
         problems.AddRange(LabSpouts.Problems(task.Spouts.StimulusToSpoutsInSeconds, task.Spouts.AlwaysIn, task.Spouts.RewardConsumptionSeconds, structure.ItiMinSeconds,
             structure.StimulusToResponseWindowSeconds));
-        var opto = task.Optogenetics;
-        var lead = opto.LaserToStimulusSeconds;
-        var leadProblem = opto.ZapitMatlab ? ZapitTrial.LeadProblem(lead, structure.ItiMinSeconds) : ZapitDaqTrial.LeadProblem(lead, structure.ItiMinSeconds);   // MATLAB's goes when MATLAB Zapit is retired
-        if (leadProblem != null) problems.Add(leadProblem);
-        if (-lead > structure.StimulusToResponseWindowSeconds + structure.ResponseWindowSeconds + 1e-9)
-        {
-            problems.Add(string.Format("optogenetics.laserToStimulusSeconds ({0} s) puts the trigger after the response window (stimulusToResponseWindowSeconds + responseWindowSeconds, {1} s)", lead, structure.StimulusToResponseWindowSeconds + structure.ResponseWindowSeconds));
-        }
-        // laserEnd stimulusOff (task.py's same rules): the stimulus's own off, durationSeconds after its onset, after the trigger
-        // and within the laser's cap. Only that off is known at Go: one that follows the answer (responseToStimulusOffSeconds, the
-        // earlier of the two) is not checked, and the cap ends a laser still on then.
-        var duration = task.Stimulus.DurationSeconds;
-        if (opto.On && opto.LaserEnd == LaserEndMode.StimulusOff && duration.HasValue)
-        {
-            if (-lead >= duration.Value - 1e-9)
-                problems.Add(string.Format("optogenetics.laserToStimulusSeconds ({0} s) triggers the laser {1} s after the stimulus onset, when the stimulus (stimulus.durationSeconds {2} s) is already off: with optogenetics.laserEnd stimulusOff the laser would stop as it starts", lead, -lead, duration.Value));
-            else if (lead + duration.Value > opto.LaserDurationSeconds + 1e-9)
-                problems.Add(string.Format("optogenetics.laserDurationSeconds ({0} s) is the laser's cap with optogenetics.laserEnd stimulusOff, but the stimulus goes off {1} s after the trigger (optogenetics.laserToStimulusSeconds {2} s + stimulus.durationSeconds {3} s): the cap would end the laser before the stimulus off", opto.LaserDurationSeconds, lead + duration.Value, lead, duration.Value));
-        }
         // Each RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-experiment (task.py's same rule).
         var reward = task.Reward;
         problems.AddRange(TaskBlocks.LargeRewardProblems(reward.SizeUl, reward.LargeMultiplier, reward.LargeProbability, LoadRewardLine.DefaultMaxRewardUl).Select(p => "reward." + p));
@@ -543,34 +368,7 @@ public class TrialDraw
                 problems.Add("spouts.biasCorrection.stepSize (" + bias.StepSize + ") must be 1 to spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ")");
             if (bias.Enabled && task.TaskType == TaskType.DiscriminationGoNoGo) problems.Add("spouts.biasCorrection.enabled is for two spouts: discriminationGoNoGo uses the left spout alone");
         }
-        problems.AddRange(TaskBlocks.LaserOnProbabilityProblems(opto.LaserOnProbability).Select(p => "optogenetics." + p));
-    }
-
-    /// <summary>The maximum laserDurationSeconds (task.py's same rule; with laserEnd stimulusOff the laser's cap): from a trigger to the
-    /// next is at least stimulusToResponseWindowSeconds + responseWindowSeconds + itiMinSeconds (TrialEndSeconds: the window always
-    /// runs in full, so even a response at once ends the trial at the window's end; no timeout after a reward; a quiet mouse),
-    /// and in that time the laser, what the ZapitDaq trial outlasts it <paramref name="freeAfterLaserSeconds"/> (whole scan cycles,
-    /// the ramp and a margin: ZapitDaqTrial.FreeAfterLaserSeconds, plus ZapitDaq.EarlyStopLeadSeconds when an early stop ends it;
-    /// the next trial is armed only once it has played) and ZapitDaq's arm time must fit before the next trigger.</summary>
-    public static double MaxLaserSeconds(UclOpenCoenDomeDecisionMakingTaskParameters task, double freeAfterLaserSeconds)
-    {
-        return LaserLimitSeconds(task, freeAfterLaserSeconds + ZapitDaqTrial.ArmSeconds);
-    }
-
-    /// <summary>Zapit-MATLAB's MaxLaserSeconds (main's rule, counted from the trial's end since 26 Nov 2026): the trial's end plus
-    /// itiMinSeconds less the Zapit conditions file's largest ramp-down <paramref name="rampDownSeconds"/> (MATLAB Zapit refuses
-    /// the next StartStimulus until it has played) and Zapit's reply margin. 4.55 s with the shipped task files at the lab's
-    /// 0.25 s ramp-down. Goes when MATLAB Zapit is retired.</summary>
-    public static double MatlabMaxLaserSeconds(UclOpenCoenDomeDecisionMakingTaskParameters task, double rampDownSeconds)
-    {
-        return LaserLimitSeconds(task, rampDownSeconds + ZapitTrial.ReplyMarginSeconds);
-    }
-
-    // The trial's end plus itiMinSeconds less what the Zapit needs after the laser before the next trigger.
-    static double LaserLimitSeconds(UclOpenCoenDomeDecisionMakingTaskParameters task, double overheadSeconds)
-    {
-        var s = task.TrialStructure;
-        return TrialEndSeconds(s) + s.ItiMinSeconds - overheadSeconds;
+        problems.AddRange(TaskBlocks.LaserOnProbabilityProblems(task.Optogenetics.LaserOnProbability).Select(p => "optogenetics." + p));
     }
 
     /// <summary>The next trial, after the last one's row (its outcome and choice; null before the first).</summary>
@@ -710,19 +508,9 @@ public class TrialDraw
         // Only the target's spout comes in: always in go/no-go (the left), else on a scored trial whose spouts move, by the draw.
         trial.singleSpoutOffered = task.TaskType == TaskType.DiscriminationGoNoGo || (trial.target != TargetWords.Random && trial.target != TargetWords.NoReward && !p.Spouts.AlwaysIn && singleDrawn);
 
-        var optogenetics = task.Optogenetics;
-        if (optogenetics.ZapitBonsai)
-        {
-            // drawn + 1: this trial's number, which Next sets once it is drawn.
-            ZapitDaqTrial.Draw(random, drawn + 1, bank, p.Optogenetics.TrialsBeforeLaser, p.Optogenetics.LaserOnProbability, p.Optogenetics.LaserPowerMw.Value,
-                out trial.laserCondition, out trial.laserPointsMm, out trial.laserOn, out trial.laserPowerMw);
-        }
-        else if (optogenetics.ZapitMatlab)
-        {
-            // Zapit-MATLAB, the same draw from the conditions file: goes when MATLAB Zapit is retired.
-            ZapitTrial.Draw(random, drawn + 1, zapitConditionsFile, p.Optogenetics.TrialsBeforeLaser, p.Optogenetics.LaserOnProbability, p.Optogenetics.LaserPowerMw.Value,
-                out trial.laserCondition, out trial.laserPointsMm, out trial.laserOn, out trial.laserPowerMw);
-        }
+        // The laser by the experiment's device (OptoExperiment.Draw: none leaves the random stream untouched); drawn + 1: this
+        // trial's number, which Next sets once it is drawn.
+        opto.Draw(random, drawn + 1, p.Optogenetics, out trial.laserCondition, out trial.laserPointsMm, out trial.laserOn, out trial.laserPowerMw);
         // Drawn last, so adding it changed no earlier draw; a repeat plays the waveform of the trial it repeats.
         trial.auditorySoundFileIndex = random.Next(AuditoryStimulusSet.WaveformCount);
         return trial;
@@ -817,113 +605,44 @@ public class TrialOutcome : OpenRigs.Trials.TrialOutcome<TrialRow>
 /// noResponse at the window's end. A lick before the window is not counted. In discriminationGoNoGo only the left
 /// spout counts, and the choice is go once its licks reach thresholdLicks. The answer is the trial's target (TrialDraw).
 /// </summary>
-public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
+public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOptoRules
 {
     readonly UclOpenCoenDomeDecisionMakingTaskParameters task;
     readonly TrialDraw draw;
-    readonly LaserTiming laser;
     // The bias correction's last trialsPerSide counted results of left-target and of right-target trials, and the sum of its moves.
     readonly Queue<bool> biasLeft = new Queue<bool>();
     readonly Queue<bool> biasRight = new Queue<bool>();
     int biasSteps;
     int decision;   // the running trial's net licks in its window: +1 each left, -1 each right
 
-    /// <summary>The rules for a task file's text on these speakers with the experiment's Zapit bank (null for none); under laserEnd stimulusOff the
-    /// hold adds ZapitDaq.EarlyStopLeadSeconds, how far ahead ZapitDaq writes an early stop's ramp. With Zapit-MATLAB ticked, its
-    /// conditions file read from disk on a hardware-triggered rig.</summary>
-    public TrialRules(string taskText, EqualisedSpeakerArray speakers, ZapitBank bank) : this(taskText, speakers, bank, true, null)
+    /// <summary>The rules for a task file's text on these speakers, its optogenetics the lab's experiment
+    /// <paramref name="optogenetics"/> builds (TrialDraw); throws naming every problem.</summary>
+    public TrialRules(string taskText, EqualisedSpeakerArray speakers, Func<TaskParameters, IList<BuiltTrialCondition>, OptoExperiment> optogenetics)
     {
-    }
-
-    /// <summary>Zapit-MATLAB's rules (main's constructor before the two boxes): Zapit's hardware triggering (rig.yml
-    /// zapit.hardwareTriggered) and its conditions file read by <paramref name="zapitConditions"/> (null: ZapitConditions.Check).
-    /// Goes when MATLAB Zapit is retired.</summary>
-    public TrialRules(string taskText, EqualisedSpeakerArray speakers, bool hardwareTriggered, Func<string, ZapitConditionsFile> zapitConditions)
-        : this(taskText, speakers, null, hardwareTriggered, zapitConditions)
-    {
-    }
-
-    TrialRules(string taskText, EqualisedSpeakerArray speakers, ZapitBank bank, bool hardwareTriggered, Func<string, ZapitConditionsFile> zapitConditions)
-    {
-        draw = new TrialDraw(taskText, speakers, bank, zapitConditions);
+        draw = new TrialDraw(taskText, speakers, optogenetics);
         task = draw.Task;
-        string warning;
-        OldOptogeneticsSwitch.Upgrade(taskText, out warning);
-        Warning = warning;
-        var optogenetics = task.Optogenetics;
-        var cap = optogenetics.On ? draw.Conditions.SelectMany(c => c.Combinations).Max(m => m.Task.Optogenetics.LaserDurationSeconds) : 0;
-        if (!optogenetics.On) laser = null;
-        else if (optogenetics.ZapitBonsai)
-        {
-            // laserEnd duration: the line held each trial's laserDurationSeconds from the trigger (IOptoDurationTrial); the next trial
-            // armed once ZapitDaq's whole trial has played. stimulusOff: the laser on to the trial's StimulusOff, then ZapitDaq's early
-            // stop, capped at its laserDurationSeconds (the timing's cap, LaserBackstop's wall-clock wait, the longest any combination
-            // has); the line held, and the next trial armed, once the early stop's lead, a scan cycle, the ramp and a margin have passed.
-            laser = optogenetics.LaserEnd == LaserEndMode.StimulusOff ? LaserTiming.UntilStimulusOff(draw.FreeAfterLaserSeconds, cap) : LaserTiming.ForDuration(draw.MaxRampDownSeconds);
-        }
-        else
-        {
-            // Zapit-MATLAB (goes when MATLAB Zapit is retired): laserEnd duration, the line held each trial's laserDurationSeconds;
-            // stimulusOff, the laser on to the trial's StimulusOff, StopStimulus then (capped at its laserDurationSeconds) and the line
-            // held the conditions file's largest ramp-down past it. Either way the next StartStimulus waits for the ramp-down
-            // (Zapit refuses one until then) and, after a stop, for Zapit's stop reply (ZapitMatlabOptoSystem.StopReplyMarginSeconds).
-            laser = optogenetics.LaserEnd == LaserEndMode.StimulusOff ? LaserTiming.UntilStimulusOff(hardwareTriggered, draw.MaxRampDownSeconds, cap)
-                : LaserTiming.ForDuration(hardwareTriggered, draw.MaxRampDownSeconds);
-        }
     }
 
-    /// <summary>The rules for a task file's text on a rig (its speakers, and MATLAB Zapit's hardware triggering) with the experiment's
-    /// Zapit bank (null for none) and whether ZapitDaq opened at launch (ConnectForTaskZapitDaq's ZapitRig); throws naming every
-    /// problem, first a ticked Zapit the experiment does not have (ZapitExperimentProblem).</summary>
+    /// <summary>The rules for a task file's text on a rig (its speakers and Zapit) with the experiment's Zapit bank (null for
+    /// none) and whether ZapitDaq opened at launch (ConnectOptoForTask's ZapitRig): OpenRigs.Opto OptoExperiment's rules, the
+    /// device the experiment's. Throws naming every problem.</summary>
     public static TrialRules Create(string taskText, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
-        var optogenetics = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(OldOptogeneticsSwitch.Upgrade(taskText)).TaskParameters.Optogenetics;
-        var problem = optogenetics == null ? null : ZapitExperimentProblem(optogenetics, rig, zapitDaqOpen);
-        if (problem != null) throw new InvalidOperationException(problem);
-        return new TrialRules(taskText, rig.SpeakerArray, bank, rig.Zapit != null && rig.Zapit.HardwareTriggered, null);
+        return new TrialRules(taskText, rig.SpeakerArray,
+            (task, conditions) => OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, null));
     }
 
-    /// <summary>The refusal at Go of Zapit-Bonsai on a rig whose rig.yml has no Zapit-Bonsai fields (ConnectForTaskZapitDaq's
-    /// NoZapitDaqMessage in main.bonsai is the same words).</summary>
-    public const string NoNativeZapit = "Zapit-Bonsai is ticked (optogenetics.zapitBonsai), but this rig's rig.yml has no Zapit-Bonsai fields (zapit.device, its lines and the rest), so the workflow has no ZapitDaq: tick Zapit-MATLAB instead, or fill in rig.yml's zapit block";
+    /// <summary>The experiment's laser timing (OptoExperiment.Laser), null with no device.</summary>
+    public LaserTiming Laser { get { return draw.Opto.Laser; } }
 
-    /// <summary>Why the ticked Zapit is not this experiment's, or null: Zapit-Bonsai with no ZapitDaq (no Zapit-Bonsai fields in
-    /// rig.yml, or Zapit-Bonsai not ticked in the task file at launch: ConnectForTaskZapitDaq's OpenedBy opens ZapitDaq only then);
-    /// Zapit-MATLAB with ZapitDaq open (it holds the NI card and the camera MATLAB Zapit needs), which only a box changed between
-    /// launch and Go can bring now, as ZapitDaq opens only for Zapit-Bonsai. Both ticked is CheckTask's (BothZapits).</summary>
-    public static string ZapitExperimentProblem(Optogenetics optogenetics, LabRig rig, bool zapitDaqOpen)
-    {
-        if (optogenetics.ZapitBonsai && optogenetics.ZapitMatlab) return null;
-        if (optogenetics.ZapitBonsai && !zapitDaqOpen)
-        {
-            if (rig.Zapit == null || rig.Zapit.Device == null) return NoNativeZapit;
-            return ZapitDaqClosedAtLaunch;
-        }
-        // Zapit-MATLAB beside ZapitDaq: goes when MATLAB Zapit is retired.
-        if (optogenetics.ZapitMatlab && zapitDaqOpen)
-        {
-            return "Zapit-MATLAB is ticked (optogenetics.zapitMatlab), but Zapit-Bonsai was ticked in the task file when the workflow was launched, so the workflow opened ZapitDaq, which holds the NI card and the camera MATLAB Zapit needs: launch again with Zapit-MATLAB ticked, or tick Zapit-Bonsai";
-        }
-        return null;
-    }
+    /// <summary>The experiment's opto device: OptoTrials gives these rules to its trials, RunTrials (ZapitOpto) its loop.</summary>
+    public OpenRigs.Opto.OptoDevice OptoDevice { get { return draw.Opto.Device; } }
 
-    /// <summary>The refusal at Go of Zapit-Bonsai on a Zapit-Bonsai rig whose ZapitDaq stayed closed: the task file at launch did not
-    /// tick Zapit-Bonsai (ConnectForTaskZapitDaq's OpenedBy, optogenetics.zapitBonsai).</summary>
-    public const string ZapitDaqClosedAtLaunch = "Zapit-Bonsai is ticked (optogenetics.zapitBonsai), but it was not ticked in the task file when the workflow was launched, so ZapitDaq, the Zapit camera and the setup phase stayed closed: launch again with Zapit-Bonsai ticked";
+    /// <summary>The ZapitTrigger line's pulse width OptoTrials writes at Go (OptoExperiment.TriggerPulseWidthMs), 0 when the line is unused.</summary>
+    public int TriggerPulseWidthMs { get { return draw.Opto.TriggerPulseWidthMs; } }
 
-    public LaserTiming Laser { get { return laser; } }
-
-    /// <summary>What Go lets through but the person should know, or null: an old task file's optogenetics.enabled: true, ignored
-    /// (OldOptogeneticsSwitch.OldZapitOnIgnored). CheckTaskAtGo writes it to standard error.</summary>
-    public string Warning { get; private set; }
-
-    /// <summary>Whether the experiment runs on ZapitDaq (Zapit-Bonsai ticked): TaskLogic gives these rules to ZapitDaqTrials and
-    /// RunTrials feeds the loop Zapit.Events.</summary>
-    public bool ZapitBonsai { get { return task.Optogenetics.ZapitBonsai; } }
-
-    /// <summary>Whether the experiment runs on MATLAB Zapit (Zapit-MATLAB ticked): TaskLogic gives these rules to ZapitTrials and
-    /// RunTrials feeds the loop ZapitReplies. Goes when MATLAB Zapit is retired.</summary>
-    public bool ZapitMatlab { get { return task.Optogenetics.ZapitMatlab; } }
+    /// <summary>What Go lets through but the person should know ("" for none), OptoExperiment's: CheckTaskAtGo writes it to standard error.</summary>
+    public string Warning { get { return draw.Opto.Warning; } }
 
     /// <summary>The seed every draw of the experiment follows from (TrialDraw.Seed), logged once as an RngSeed event at trial 1's start.</summary>
     public int Seed { get { return draw.Seed; } }
@@ -946,7 +665,7 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
     public PenaltyFlashRules PenaltyFlashes { get { return draw.PenaltyFlashes(); } }
 
     /// <summary>Settings_Combinations' text (OpenRigs.Trials TrialConditions.CombinationsJson): every combination built at Go, each a row the trial
-    /// log's trialCombinationId names; logged by OpenRigs.Logging ConditionedTaskLogsZapitDaq in the Logging group.</summary>
+    /// log's trialCombinationId names; logged by OpenRigs.Opto ConditionedTaskLogsOpto in the Logging group.</summary>
     public string CombinationsJson { get { return TrialConditions.CombinationsJson(draw.Task, draw.Conditions, TrialDraw.Schema); } }
 
     public Trial Draw(TrialOutcome previous)
@@ -1072,16 +791,13 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>
 }
 
 [Combinator]
-[Description("Runs the trials (lib-open-rigs TrialLoop on TrialRules). Inputs: the rules, the Harp clock, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events) and MATLAB Zapit's replies (ZapitReplies): the loop takes the replies with Zapit-MATLAB ticked, else the events.")]
+[Description("Runs the trials (lib-open-rigs TrialLoop on TrialRules, on its device through OpenRigs.Opto ZapitOpto). Inputs: the rules, the Harp clock, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events) and MATLAB Zapit's replies (ZapitReplies): the loop takes the replies with optogenetics.device zapitMatlab, else the events.")]
 [WorkflowElementCategory(ElementCategory.Combinator)]
 public class RunTrials
 {
     public IObservable<TrialEvent<Trial, DecisionUpdate, TrialOutcome>> Process(IObservable<TrialRules> rules, IObservable<double> clock,
         IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents, IObservable<ZapitReply> zapitReplies)
     {
-        var licks = new[] { lickLeft, lickRight };
-        return rules.Take(1).SelectMany(r => r.ZapitMatlab
-            ? ZapitMatlabOpto.Observe(Observable.Return(r), clock, licks, zapitReplies, wheelCm)   // goes when MATLAB Zapit is retired
-            : ZapitBonsaiOpto.Observe(Observable.Return(r), clock, licks, zapitEvents, wheelCm));
+        return ZapitOpto.Observe<Trial, DecisionUpdate, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, zapitReplies, wheelCm);
     }
 }

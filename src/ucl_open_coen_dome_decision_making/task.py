@@ -1,6 +1,5 @@
-import warnings
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 # Integers are int: open_rigs' Int carries its own range, which drops a Field's ge or gt.
 from open_rigs.core.base import Bool, Double, String
@@ -21,13 +20,11 @@ from open_rigs.core.task import (
     WheelQuietWait,
     level_dbfs,
 )
-from open_rigs.core.task import Optogenetics as LabOptogenetics
-from open_rigs.components.zapit import ZAPIT_ARM_SECONDS, ZAPIT_REPLY_MARGIN_SECONDS
-from open_rigs.components.zapit import ramp_down_from
 from open_rigs.rigs import conditioned_task as ct
 from open_rigs.rigs.conditioned_task import ABOVE_0, MAX_WEIGHT_SUM, SIDELESS, SOUNDING, SoundAzimuth, if_
+from open_rigs.rigs.opto import LaserEndMode
+from open_rigs.rigs.opto import Optogenetics as LabOptogenetics
 from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
-from pydantic.json_schema import SkipJsonSchema
 
 from ucl_open_coen_dome_decision_making import __semver__
 
@@ -241,20 +238,11 @@ class RepeatOn(StrEnum):
 # The experiment fields (the schema's x-experiment-fields; TaskSchema.ExperimentFields, a test holds both): only what cannot change
 # per trial, so a condition may not set it (the path or any path under it). A condition may set every other field: the
 # draw reads it per trial from the trial's combination, logged through trialCombinationId and Settings_Combinations.
-# The lab's, with this task's two Zapit boxes in place of optogenetics.enabled (Optogenetics), at its place.
+# The lab's (optogenetics.device, zapitConditionsPath and laserEnd among them) and this task's own.
 EXPERIMENT_FIELDS = {
-    **{
-        k: v
-        for path, why in ct.COMMON_EXPERIMENT_FIELDS.items()
-        for k, v in (
-            [("optogenetics.zapitBonsai", "ZapitDaq runs the experiment: its bank is loaded before Go and checked at Go"),
-             ("optogenetics.zapitMatlab", "MATLAB Zapit is connected and its conditions file loaded at Go")]
-            if path == "optogenetics.enabled" else [(path, why)]
-        )
-    },
+    **ct.COMMON_EXPERIMENT_FIELDS,
     "spouts.biasCorrection": "its buffers and moves run across the experiment's trials",
     "taskType": "the task the file and its curriculum train; x-required-conditions keys on it",
-    "optogenetics.laserEnd": "one laser timing (LaserTiming) for the experiment, set at Go",
 }
 # Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; open_rigs.rigs.conditions
 # evaluates them), checked on the task and on every combination of every condition. A side target reads its azimuth to
@@ -339,112 +327,12 @@ class Repeats(TaskBlock):
     )
 
 
-class LaserEndMode(StrEnum):
-    """When the laser ends: duration (laserDurationSeconds after the trigger) or stimulusOff (the trial's stimulus off)."""
-
-    DURATION = "duration"
-    STIMULUS_OFF = "stimulusOff"
-
-
-ZAPIT_BOXES = ("zapitBonsai", "zapitMatlab")
-# The launcher checks the task file against the schema, not this model: either box ticked needs a conditions file and a power
-# (the lab's rule on its enabled), and both ticked is refused. additionalProperties spelt out, as the lab's are.
-_TICKED = {box: {"properties": {box: {"const": True}}, "required": [box], "additionalProperties": True} for box in ZAPIT_BOXES}
-BOTH_ZAPITS = ("optogenetics.zapitBonsai (Zapit-Bonsai) and optogenetics.zapitMatlab (Zapit-MATLAB) are both ticked: "
-               "tick one, the Zapit this rig runs, or neither")
-# An old file's Zapit On (optogenetics.enabled: true), read as neither box: a warning, never a refusal (Pip, 26 Nov 2026: "Untick
-# both + Go warns"). The C#'s OldOptogeneticsSwitch.OldZapitOnIgnored is the same words; CheckTaskAtGo writes it at Go.
-OLD_ZAPIT_ON_IGNORED = ("the task file's optogenetics.enabled: true (the old Zapit On, from before the two Zapit boxes) was ignored, "
-                        "so this experiment runs with no Zapit: to run Zapit, tick Zapit-Bonsai or Zapit-MATLAB")
-
-
-class OldZapitOnIgnored(UserWarning):
-    """An old task file's optogenetics.enabled: true, ignored (OLD_ZAPIT_ON_IGNORED): the file ticks neither Zapit box."""
-
-
 class Optogenetics(LabOptogenetics):
-    """Zapit optogenetic stimulation: the lab's block (open_rigs.core.task Optogenetics) and this task's laser timing;
-    laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the most the
-    laser runs. A repeated trial never has the laser on.
+    """Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or
+    none. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the
+    most the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on."""
 
-    Two boxes in place of the lab's enabled choose the experiment's Zapit: zapitBonsai (ZapitDaq, Bonsai's own, on the NI card)
-    or zapitMatlab (MATLAB Zapit over TCP), never both; neither is no optogenetics. The lab's enabled is kept inside, out of the
-    schema and the file, as either box, so its checks run. An old file's enabled is dropped, so it ticks neither box, and
-    enabled: true warns that it was ignored (OldZapitOnIgnored); enabled beside either box is refused. zapitMatlab, and
-    enabled's reading, go when MATLAB Zapit is retired."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "if": {"anyOf": [_TICKED["zapitBonsai"], _TICKED["zapitMatlab"]]},
-            "then": {
-                "properties": {"zapitConditionsPath": {"minLength": 1}, "laserPowerMw": {"type": "number"}},
-                "required": ["laserPowerMw"],
-                "additionalProperties": True,
-            },
-            "not": {"allOf": [_TICKED["zapitBonsai"], _TICKED["zapitMatlab"]]},
-        }
-    )
-
-    enabled: SkipJsonSchema[bool] = Field(default=False, exclude=True, description="Either box: set from them, never read from the file")
-    zapit_bonsai: Bool = Field(
-        default=False,
-        title="Zapit-Bonsai",
-        description=(
-            "Zapit-Bonsai: an optogenetics experiment on ZapitDaq, Bonsai's own Zapit on this rig's NI card (rig.yml's Zapit-Bonsai "
-            "fields: zapit.device and its lines). Every trial is armed with a condition of the experiment's bank, built from the "
-            "conditions file by Zapit's setup before Go (laser off at 0 mW on laser-off trials: the galvos move and the masking light "
-            "shows). Tick it before launch: ZapitDaq, the Zapit camera and the setup phase open at launch only when the task file "
-            "then ticks it. Not with Zapit-MATLAB"
-        ),
-    )
-    zapit_matlab: Bool = Field(
-        default=False,
-        title="Zapit-MATLAB",
-        description=(
-            "Zapit-MATLAB: an optogenetics experiment on MATLAB Zapit, over TCP to rig.yml's zapit host and port, with the conditions "
-            "file loaded in Zapit (laser off at 0 mW on laser-off trials). MATLAB Zapit holds the NI card and the camera, which the "
-            "workflow leaves free unless Zapit-Bonsai is ticked at launch. Not with Zapit-Bonsai. Goes when MATLAB Zapit is retired"
-        ),
-    )
-
-    laser_end: LaserEndMode = Field(
-        default=LaserEndMode.DURATION,
-        description="duration: the laser and the masking light stay on laserDurationSeconds from the trigger, whatever the mouse does; stimulusOff: until the trial's stimulus goes off (stimulus.durationSeconds after its onset or stimulus.responseToStimulusOffSeconds after the outcome, whichever comes first; the outcome when the stimulus never came on), at most laserDurationSeconds from the trigger. One for the experiment (an experiment field)",
-    )
-    laser_duration_seconds: Double = Field(
-        default=1.5,
-        gt=0,
-        description="How long the laser and the masking light stay on, in seconds from the trigger (with laserEnd stimulusOff, the most they stay on). With optogenetics on, at most stimulusToResponseWindowSeconds + responseWindowSeconds (the trial's end: the window always runs in full) + itiMinSeconds - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s: Zapit is armed for the next trial only once this laser's whole trial has played, and arming takes up to 0.2 s before the next trigger (checked against the experiment's bank at Go; before Go only the ramp-down is known)",
-    )
-
-    @model_validator(mode="before")
-    @classmethod
-    def _old_switch(cls, data: Any) -> Any:
-        # A file from before the two boxes (26 Nov 2026): its enabled is dropped, so it ticks neither box (Pip: "Untick both + Go
-        # warns"); enabled: true warns (OldZapitOnIgnored), never refuses. OldOptogeneticsSwitch in the C# reads it the same way.
-        # Goes when MATLAB Zapit is retired.
-        if isinstance(data, dict) and "enabled" in data:
-            if any(key in data for key in (*ZAPIT_BOXES, "zapit_bonsai", "zapit_matlab")):
-                raise ValueError("optogenetics has enabled, the old switch, beside zapitBonsai or zapitMatlab: delete enabled and tick "
-                                 "Zapit-Bonsai or Zapit-MATLAB (or neither)")
-            on = data["enabled"]
-            data = {key: value for key, value in data.items() if key != "enabled"}
-            if on is True or str(on).strip().lower() == "true":
-                warnings.warn(OLD_ZAPIT_ON_IGNORED, OldZapitOnIgnored, stacklevel=2)
-        return data
-
-    @model_validator(mode="after")
-    def _power_when_on(self):
-        # Replaces the lab's check of the same name: its enabled is either box here, set before the lab's checks read it.
-        if self.zapit_bonsai and self.zapit_matlab:
-            raise ValueError(BOTH_ZAPITS)
-        self.__dict__["enabled"] = self.zapit_bonsai or self.zapit_matlab
-        box = "Zapit-Bonsai" if self.zapit_bonsai else "Zapit-MATLAB"
-        if self.enabled and not self.zapit_conditions_path:
-            raise ValueError(f"{box} is ticked but zapit_conditions_path is empty")
-        if self.enabled and self.laser_power_mw is None:
-            raise ValueError(f"{box} is ticked but laser_power_mw is not set")
-        return self
+    LASER_ENDS: ClassVar[tuple[LaserEndMode, ...]] = (LaserEndMode.DURATION, LaserEndMode.STIMULUS_OFF)
 
 
 class Curriculum(ct.Curriculum):
@@ -499,7 +387,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
             "no timeout, sound or flash, and a miss costs nothing"
         ),
     )
-    optogenetics: Optogenetics = Field(description="Zapit optogenetic stimulation")
+    optogenetics: Optogenetics = Field(description="Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser")
     task_type: TaskType = Field(
         description=(
             "localization: the answer is a side, at that side's spout. "
@@ -536,9 +424,9 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         return self
 
     @model_validator(mode="after")
-    def _timing_fits(self, info: ValidationInfo) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
-        # TrialDraw.CheckTask's same rules.
-        opto, s = self.optogenetics, self.trial_structure
+    def _timing_fits(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
+        # TrialDraw.CheckTask's same rules; the optogenetics block's are the lab's (ConditionedTask, open_rigs.rigs.opto).
+        s = self.trial_structure
         end = s.stimulus_to_response_window_seconds + s.response_window_seconds   # the trial's end (_trial_end_seconds)
         # Where the outcome to next interval starts counting (the lab's stimulus_to_earliest_outcome_seconds) is the trial's
         # end, the response window's: it always runs in full, so a choice gives its outcome sooner but the next interval starts
@@ -553,25 +441,6 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         # A miss is penalised in localization and discriminationLeftRight unless every trial is auto-rewarded.
         self.penalty.check_misses(self.task_type != TaskType.DISCRIMINATION_GO_NO_GO and self.auto_reward_probability < 1)
         self.spouts.check_fits(s.iti_min_seconds, s.stimulus_to_response_window_seconds)
-        opto.check_lead_fits(s.iti_min_seconds)
-        lead = opto.laser_to_stimulus_seconds
-        if -lead > s.stimulus_to_response_window_seconds + s.response_window_seconds + 1e-9:
-            raise ValueError(
-                f"optogenetics.laser_to_stimulus_seconds ({lead} s) puts the trigger after the response window "
-                f"(stimulus_to_response_window_seconds + response_window_seconds, {s.stimulus_to_response_window_seconds + s.response_window_seconds:g} s)"
-            )
-        _laser_to_stimulus_off_fits(opto.enabled and opto.laser_end == LaserEndMode.STIMULUS_OFF, lead, opto.laser_duration_seconds,
-                                    self.stimulus.duration_seconds)
-        # The Zapit bank's longest ramp-down, once the experiment's bank is built (app-rig-control's open_rigs.rigs.check_task
-        # passes it as context); without it, 0, the laser and the arm time alone. Go has the
-        # last word either way (TrialDraw.LaserProblems). The next trigger counts from the trial's end (the lab's
-        # response_delay_seconds, the soonest the interval can start after the stimulus), not the window's opening.
-        opto.check_zapit_free_in_time(
-            s.iti_min_seconds,
-            laser_duration_seconds=opto.laser_duration_seconds,
-            ramp_down_seconds=ramp_down_from(info),
-            response_delay_seconds=end,
-        )
         return self
 
     @model_validator(mode="after")
@@ -601,31 +470,11 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
 
     @classmethod
     def between_trials(cls, tasks: list[dict], context: dict | None = None) -> None:
-        _between_trials(tasks, ramp_down_from(context))
+        _between_trials(tasks)
 
 
 # The list fields one entry of which each trial draws (open_rigs.rigs.conditions.pick_lists).
 LIST_FIELDS = UclOpenCoenDomeDecisionMakingTaskParameters.list_fields()
-
-
-def _laser_to_stimulus_off_fits(stimulus_off: Bool,lead: Double, laser_duration_seconds: Double, duration_seconds: Double | None) -> None:
-    """With laserEnd stimulusOff, the stimulus's own off (stimulus.durationSeconds after its onset) after the trigger and within
-    the laser's cap, laserDurationSeconds from the trigger (TrialDraw.CheckTask's same rules). Only that off is known at Go: one
-    that follows the answer (stimulus.responseToStimulusOffSeconds, the earlier of the two) is not checked, and the cap ends a
-    laser still on then."""
-    if not stimulus_off or duration_seconds is None:
-        return
-    if -lead >= duration_seconds - 1e-9:
-        raise ValueError(
-            f"optogenetics.laserToStimulusSeconds ({lead} s) triggers the laser {-lead:g} s after the stimulus onset, when the stimulus "
-            f"(stimulus.durationSeconds {duration_seconds} s) is already off: with optogenetics.laserEnd stimulusOff the laser would stop as it starts"
-        )
-    if lead + duration_seconds > laser_duration_seconds + 1e-9:
-        raise ValueError(
-            f"optogenetics.laserDurationSeconds ({laser_duration_seconds} s) is the laser's cap with optogenetics.laserEnd stimulusOff, but the "
-            f"stimulus goes off {lead + duration_seconds:g} s after the trigger (optogenetics.laserToStimulusSeconds {lead} s + stimulus.durationSeconds "
-            f"{duration_seconds} s): the cap would end the laser before the stimulus off"
-        )
 
 
 def _trial_end_seconds(structure: dict) -> Double:
@@ -635,15 +484,13 @@ def _trial_end_seconds(structure: dict) -> Double:
     return structure["stimulusToResponseWindowSeconds"] + (structure.get("responseWindowSeconds") or 0.0)
 
 
-def _between_trials(tasks: list[dict], ramp_down_seconds: Double = 0.0) -> None:
+def _between_trials(tasks: list[dict]) -> None:
     """The timing rules between a trial and the next, each drawn from any weighted combination (TrialDraw.BetweenTrials):
     the longest spouts.rewardConsumptionSeconds plus the spouts' longest lead before the stimulus within the shortest
     itiMinSeconds (OpenRigs.Trials Spouts.BetweenTrialsProblems); every stimulus.durationSeconds past its trial's end (the
     response window's, where the next interval starts), and every stimulus.responseToStimulusOffSeconds (from the outcome,
     on a miss that end), within the shortest itiMinSeconds (the shortest outcome to next interval is 0: every trial can end
-    rewarded or neither; StimulusTiming.BetweenTrialsProblems); and with optogenetics every laserDurationSeconds within the
-    shortest trigger to the next trigger (the lead plus the trial's end plus the interval less the next lead) less the
-    ramp-down and ZapitDaq's arm time."""
+    rewarded or neither; StimulusTiming.BetweenTrialsProblems). The laser's are the lab's (open_rigs.rigs.opto)."""
     if not tasks:
         return
     s = [task["trialStructure"] for task in tasks]
@@ -669,18 +516,6 @@ def _between_trials(tasks: list[dict], ramp_down_seconds: Double = 0.0) -> None:
             f"stimulus.responseToStimulusOffSeconds {max(after):g} s is longer than itiMinSeconds ({gap:g} s) "
             "of a combination that may come next (the shortest outcome to next interval is 0, after a reward)"
         )
-    opto = tasks[0]["optogenetics"]
-    if opto["zapitBonsai"] or opto["zapitMatlab"]:
-        # ZapitDaq's arm time, or MATLAB Zapit's reply margin (TrialDraw.MatlabLaserProblems; goes when MATLAB Zapit is retired).
-        margin, ramp = (ZAPIT_ARM_SECONDS, "Zapit bank's") if opto["zapitBonsai"] else (ZAPIT_REPLY_MARGIN_SECONDS, "Zapit conditions file's")
-        leads = [task["optogenetics"]["laserToStimulusSeconds"] for task in tasks]
-        cap = (min(lead + _trial_end_seconds(x) for lead, x in zip(leads, s)) + min(x["itiMinSeconds"] - lead for lead, x in zip(leads, s))
-                   - ramp_down_seconds - margin)
-        duration = max(task["optogenetics"]["laserDurationSeconds"] for task in tasks)
-        if duration > cap + 1e-9:
-            raise ValueError(f"optogenetics.laserDurationSeconds ({duration} s) must be at most {cap:g} s across the combinations: "
-                             "the shortest lead plus stimulus to trial end (the response window's end), plus the shortest interval less the lead, "
-                             f"less the {ramp} {ramp_down_seconds:g} s ramp-down and Zapit's {'arm time' if opto['zapitBonsai'] else 'reply margin'}")
 
 
 class UclOpenCoenDomeDecisionMakingTaskLogic(Task):
