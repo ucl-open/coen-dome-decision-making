@@ -625,11 +625,11 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
 
     /// <summary>The rules for a task file's text on a rig (its speakers and Zapit) with the experiment's Zapit bank (null for
     /// none) and whether ZapitDaq opened at launch (ConnectOptoForTask's ZapitRig): OpenRigs.Opto OptoExperiment's rules, the
-    /// device the experiment's and the rig's ZapitTrigger pulse long enough. Throws naming every problem.</summary>
+    /// device the experiment's. Throws naming every problem.</summary>
     public static TrialRules Create(string taskText, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
         return new TrialRules(taskText, rig.SpeakerArray,
-            (task, conditions) => OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, null, OptoExperiment.TriggerPulseWidthMs(rig)));
+            (task, conditions) => OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, null));
     }
 
     /// <summary>The experiment's laser timing (OptoExperiment.Laser), null with no device.</summary>
@@ -637,6 +637,9 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
 
     /// <summary>The experiment's opto device: OptoTrials gives these rules to its trials, RunTrials (ZapitOpto) its loop.</summary>
     public OpenRigs.Opto.OptoDevice OptoDevice { get { return draw.Opto.Device; } }
+
+    /// <summary>The ZapitTrigger line's pulse width OptoTrials writes at Go (OptoExperiment.TriggerPulseWidthMs), 0 when the line is unused.</summary>
+    public int TriggerPulseWidthMs { get { return draw.Opto.TriggerPulseWidthMs; } }
 
     /// <summary>What Go lets through but the person should know ("" for none), OptoExperiment's: CheckTaskAtGo writes it to standard error.</summary>
     public string Warning { get { return draw.Opto.Warning; } }

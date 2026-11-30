@@ -173,66 +173,21 @@
     },
     "Optogenetics": {
       "additionalProperties": false,
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "device": {
-                "enum": [
-                  "zapitBonsai",
-                  "zapitMatlab"
-                ]
-              }
-            },
-            "required": [
-              "device"
-            ]
-          },
-          "then": {
-            "properties": {
-              "zapitConditionsPath": {
-                "minLength": 1
-              },
-              "laserPowerMw": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "laserPowerMw"
+      "description": "Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or\nnone. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the\nmost the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.",
+      "if": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "enum": [
+              "zapitBonsai",
+              "zapitMatlab"
             ]
           }
         },
-        {
-          "else": {
-            "properties": {
-              "laserDurationSeconds": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "laserDurationSeconds"
-            ]
-          },
-          "if": {
-            "properties": {
-              "laserEnd": {
-                "const": "outcome"
-              }
-            },
-            "required": [
-              "laserEnd"
-            ]
-          },
-          "then": {
-            "properties": {
-              "laserDurationSeconds": {
-                "type": "null"
-              }
-            }
-          }
-        }
-      ],
-      "description": "Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or\nnone. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the\nmost the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.",
+        "required": [
+          "device"
+        ]
+      },
       "properties": {
         "device": {
           "$ref": "#/$defs/OptoDevice",
@@ -304,6 +259,20 @@
         "laserToStimulusSeconds",
         "trialsBeforeLaser"
       ],
+      "then": {
+        "additionalProperties": true,
+        "properties": {
+          "zapitConditionsPath": {
+            "minLength": 1
+          },
+          "laserPowerMw": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "laserPowerMw"
+        ]
+      },
       "title": "Optogenetics",
       "type": "object"
     },

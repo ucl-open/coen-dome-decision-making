@@ -248,11 +248,11 @@ static class Fixture
     }
 
     /// <summary>The lab's opto experiment (OpenRigs.Opto OptoExperiment.Create) on the tests' bank with this ramp-down: no rig,
-    /// ZapitDaq open exactly for zapitBonsai, and a ZapitTrigger pulse long enough for any test's laser.</summary>
+    /// ZapitDaq open exactly for zapitBonsai.</summary>
     public static Func<UclOpenCoenDomeDecisionMakingTaskParameters, IList<BuiltTrialCondition>, OpenRigs.Opto.OptoExperiment> Opto(double rampDownSeconds = RampDownSeconds)
     {
         var bank = Bank(rampDownSeconds);
-        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai, null, 60000);
+        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai, null);
     }
 
     public static string Refusal(Action action)
@@ -1167,8 +1167,8 @@ public class TrialConditionTests
         Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "trialStructure.itiMinSeconds", 2.0, "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0))));
         StringAssert.Contains(refusal(Fixture.Condition(1, "taskType", "localization")), "sets or pairs taskType, an experiment field (x-experiment-fields: taskType)");
         // A set path that holds an experiment field (a map set whole) is refused as the field itself is.
-        StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics", new Dictionary<object, object> { { "zapitBonsai", true } })),
-            "sets or pairs optogenetics, an experiment field (x-experiment-fields: optogenetics.zapitBonsai)");
+        StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics", new Dictionary<object, object> { { "device", "zapitBonsai" } })),
+            "sets or pairs optogenetics, an experiment field (x-experiment-fields: optogenetics.device)");
         Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", -50.0, "spouts.alwaysIn", true)), "condition-level since P19");
         StringAssert.Contains(refusal(Fixture.Condition(1, "colour.red", 1.0)), "sets or pairs colour.red, which is not a task field");
         StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics.laserOnProbability", 1.0)), "sets optogenetics.laserOnProbability with optogenetics off");

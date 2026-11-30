@@ -89,7 +89,7 @@ class Harness
 
 static class Rules
 {
-    // Discrimination stage 4 with every interval exactly 2 s: trial 1's interval from 10 s, its start at 11.5 (the 0.5 s
+    // Discrimination stage 4 with every interval exactly 2 s: trial 1's interval from 10 s, its start at 11.8 (the 0.2 s
     // lead), the stimulus at 12 and its response window 12.5 to 14.5 (stimulusToResponseWindowSeconds 0.5, the spouts' arrival), where every trial ends. Stage 4 takes the task's weights,
     // here scored trials alone in the two-spout tasks, so every trial has a side to answer (the probes' own test below).
     public static TrialRules Make(Action<UclOpenCoenDomeDecisionMakingTaskParameters> edit = null, string file = "task-discrimination-left-right.yml", int stage = 4)
@@ -97,7 +97,7 @@ static class Rules
         var task = Fixture.Task(file, stage);
         task.TrialStructure.ItiMinSeconds = 2;
         task.TrialStructure.ItiMaxSeconds = 2;
-        task.Optogenetics.LaserToStimulusSeconds = 0.5;   // the 0.5 s lead the times here assume (the files' is 0.1)
+        task.Optogenetics.LaserToStimulusSeconds = 0.2;   // the 0.2 s lead the times here assume (the files' is 0.1; OptoExperiment.MaxLeadSeconds)
         if (task.TaskType != TaskType.DiscriminationGoNoGo)
         {
             Fixture.Weight(task, "audiovisualConflict", 0);
@@ -142,7 +142,7 @@ static class Rules
             LaserOn = trial.laserOn,
             PowerMw = trial.laserPowerMw,
             CappedPowerMw = trial.laserPowerMw,
-            TrialSeconds = trial.values.Optogenetics.LaserDurationSeconds + Fixture.RampDownSeconds,   // whole 0.1 s cycles and the ramp
+            TrialSeconds = trial.values.Optogenetics.LaserDurationSeconds.Value + Fixture.RampDownSeconds,   // whole 0.1 s cycles and the ramp
         };
     }
 }
@@ -573,7 +573,7 @@ public class SpoutCommandsTests
 [TestClass]
 public class TrialStartTests
 {
-    static Harness Run(double lead = 0.5, double lick = 0, double wheelSeconds = 0, double wheelCm = 0)
+    static Harness Run(double lead = 0.2, double lick = 0, double wheelSeconds = 0, double wheelCm = 0)
     {
         return new Harness(Rules.Make(t =>
         {
@@ -594,7 +594,7 @@ public class TrialStartTests
     [TestMethod]
     public void WithTheWaitsOffTheStimulusIsExactlyTheIntervalAfterItsStart()
     {
-        foreach (var lead in new[] { 0.5, 0.0, -0.5 })
+        foreach (var lead in new[] { 0.2, 0.0, -0.2 })
         {
             var run = Run(lead);
             Assert.AreEqual(12 - Math.Max(lead, 0), Start(run), 1e-12);
@@ -607,12 +607,12 @@ public class TrialStartTests
     [TestMethod]
     public void ALickRestartsTheLickWaitAndTheLeadStaysExact()
     {
-        Assert.AreEqual(11.5, Start(Run(0.5, 1.0)), 1e-12);   // quiet from 10 s: the interval's end less the lead
-        var licked = Run(0.5, 1.0).At(11.0, h => h.Touch(0, true)).At(11.2, h => h.Touch(0, false));
+        Assert.AreEqual(11.8, Start(Run(0.2, 1.0)), 1e-12);   // quiet from 10 s: the interval's end less the lead
+        var licked = Run(0.2, 1.0).At(11.0, h => h.Touch(0, true)).At(11.2, h => h.Touch(0, false));
         Assert.AreEqual(12.2, Start(licked), 1e-9);          // a second after the release
-        Assert.AreEqual(0.7, licked.Row().quietWaitSeconds, 1e-9);
-        Assert.AreEqual(12.7, licked.Of(TrialEventKind.Stimulus)[0].Seconds, 1e-9);
-        var both = Run(0.5, 1.0).At(11.0, h => h.Touch(0, true)).At(11.2, h => h.Touch(0, false))
+        Assert.AreEqual(0.4, licked.Row().quietWaitSeconds, 1e-9);
+        Assert.AreEqual(12.4, licked.Of(TrialEventKind.Stimulus)[0].Seconds, 1e-9);
+        var both = Run(0.2, 1.0).At(11.0, h => h.Touch(0, true)).At(11.2, h => h.Touch(0, false))
                                 .At(11.4, h => h.Touch(1, true)).At(11.45, h => h.Touch(1, false));
         Assert.AreEqual(12.45, Start(both), 1e-9, "a later lick on the other spout restarts it again");
     }
@@ -620,19 +620,19 @@ public class TrialStartTests
     [TestMethod]
     public void AHeldContactHoldsTheTrialStartUntilReleased()
     {
-        Assert.AreEqual(14.0, Start(Run(0.5, 1.0).At(10.5, h => h.Touch(0, true)).At(13.0, h => h.Touch(0, false))), 1e-9);
-        Assert.AreEqual(11.5, Start(Run(0.5).At(10.5, h => h.Touch(0, true)).At(13.0, h => h.Touch(0, false))), 1e-9, "the lick wait off");
+        Assert.AreEqual(14.0, Start(Run(0.2, 1.0).At(10.5, h => h.Touch(0, true)).At(13.0, h => h.Touch(0, false))), 1e-9);
+        Assert.AreEqual(11.8, Start(Run(0.2).At(10.5, h => h.Touch(0, true)).At(13.0, h => h.Touch(0, false))), 1e-9, "the lick wait off");
     }
 
     [TestMethod]
     public void TheWheelWaitCountsTheLastWheelQuietSeconds()
     {
         // Rocking forward and back 0.6 cm a time: net 0, 1.2 cm within a second, so the start a second after the first swing.
-        var rocked = Run(0.5, 0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6)).At(11.3, h => h.Wheel(0.0));
+        var rocked = Run(0.2, 0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6)).At(11.3, h => h.Wheel(0.0));
         Assert.AreEqual(12.0, Start(rocked), 1e-9);
-        Assert.AreEqual(0.5, rocked.Row().quietWaitSeconds, 1e-9);
-        Assert.AreEqual(11.5, Start(Run(0.5, 0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6))), 1e-9, "0.6 cm alone stays within 1 cm");
-        var both = Run(0.5, 1.0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6)).At(11.3, h => h.Wheel(0.0))
+        Assert.AreEqual(0.2, rocked.Row().quietWaitSeconds, 1e-9);
+        Assert.AreEqual(11.8, Start(Run(0.2, 0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6))), 1e-9, "0.6 cm alone stays within 1 cm");
+        var both = Run(0.2, 1.0, 1.0, 1.0).At(11.0, h => h.Wheel(0.6)).At(11.3, h => h.Wheel(0.0))
                                          .At(11.8, h => h.Touch(0, true)).At(11.85, h => h.Touch(0, false));
         Assert.AreEqual(12.85, Start(both), 1e-9, "each wait restarts on its own; the start needs both");
     }
@@ -640,9 +640,9 @@ public class TrialStartTests
     [TestMethod]
     public void SlowFidgetingWithinTheThresholdNeverDelaysTheTrialStart()
     {
-        var run = Run(0.5, 0, 1.0, 1.0);
+        var run = Run(0.2, 0, 1.0, 1.0);
         for (int i = 1; i <= 4; i++) { var cm = 0.3 * i; run.At(Math.Round(9.8 + 0.4 * i, 3), h => h.Wheel(cm)); }
-        Assert.AreEqual(11.5, Start(run), 1e-9);
+        Assert.AreEqual(11.8, Start(run), 1e-9);
     }
 
     [TestMethod]
@@ -656,7 +656,7 @@ public class TrialStartTests
     {
         // A drawn interval is never a whole number of ticks: due at 12.0004 s, the stimulus is commanded on the 12.001 s tick.
         var run = new Harness(Rules.Make(t => t.TrialStructure.ItiMinSeconds = t.TrialStructure.ItiMaxSeconds = 2.0004));
-        Assert.AreEqual(11.5004, Start(run), 1e-12);
+        Assert.AreEqual(11.8004, Start(run), 1e-12);
         Assert.AreEqual(12.001, run.Of(TrialEventKind.Stimulus)[0].Seconds, 1e-12);
         Assert.AreEqual(12.001, run.Row().stimulusOnsetTime, 1e-12);
     }
@@ -668,7 +668,7 @@ public class LaserTests
     [TestMethod]
     public void TheLaserRunsForItsDurationAndTheNextArmWaitsForTheRampDown()
     {
-        // laserDurationSeconds 1.3 (within the 1.85 s this task allows: 0.5 + 0.2 s to the trial's end + itiMinSeconds 2, less
+        // laserDurationSeconds 1.3 (within the 1.55 s this task allows: 0.2 + 0.2 s to the trial's end + itiMinSeconds 2, less
         // the 0.65 s a ZapitDaq trial outlasts its laser and the 0.2 s arm time) so the outcome, from 12.5 s, still comes
         // before the line falls; a 0.2 s window (the stimulus 0.5 s to fit it) ends the trial at 12.7 s, where trial 2's
         // interval starts, before Zapit is free.
@@ -680,22 +680,22 @@ public class LaserTests
         Assert.AreEqual(1.3, LaserTiming.DurationOf(run.Of(TrialEventKind.Arm)[0].Trial), "each trial's own laserDurationSeconds");
         run.Loop.OnZapitEvent(Rules.Armed(run.Of(TrialEventKind.Arm)[0].Trial));
         run.RunTo(12.05);
-        Assert.AreEqual(11.5, run.Of(TrialEventKind.Trigger)[0].Seconds, 1e-12, "laserToStimulusSeconds before the stimulus");
+        Assert.AreEqual(11.8, run.Of(TrialEventKind.Trigger)[0].Seconds, 1e-12, "laserToStimulusSeconds before the stimulus");
         run.Loop.OnZapitEvent(new ZapitDaqEvent { Kind = ZapitDaqEventKind.Started, Trial = run.Of(TrialEventKind.Arm)[0].Trial.trialNumber });   // the samples began: the row logs the power
         var right = run.Spout(true);
-        run.At(12.6, h => h.Lick(right)).RunTo(13.5);
-        Assert.AreEqual(12.8, run.Of(TrialEventKind.TriggerOff)[0].Seconds, 1e-9, "laserDurationSeconds after the trigger, outcome or not");
+        run.At(12.6, h => h.Lick(right)).RunTo(13.8);
+        Assert.AreEqual(13.1, run.Of(TrialEventKind.TriggerOff)[0].Seconds, 1e-9, "laserDurationSeconds after the trigger, outcome or not");
         var row = run.Row();
-        Assert.IsTrue(row.laserCondition > 0 && row.laserPowerMw == 3 && row.laserTriggerTime == 11.5 && row.laserOn && row.laserStarted);
-        Assert.AreEqual(13.35, run.Of(TrialEventKind.Arm)[1].Seconds, 1e-9, "trial 2's interval began at 12.7; Zapit is free once the whole trial (the 1.3 s laser and the 0.5 s ramp) has played, plus ZapitDaqTrial.FreeMarginSeconds");
+        Assert.IsTrue(row.laserCondition > 0 && row.laserPowerMw == 3 && row.laserTriggerTime == 11.8 && row.laserOn && row.laserStarted);
+        Assert.AreEqual(13.65, run.Of(TrialEventKind.Arm)[1].Seconds, 1e-9, "trial 2's interval began at 12.7; Zapit is free once the whole trial (the 1.3 s laser and the 0.5 s ramp) has played, plus ZapitDaqTrial.FreeMarginSeconds");
     }
 
     [TestMethod]
     public void WithLaserEndStimulusOffTheLaserEndsWithTheStimulusCappedAtItsDuration()
     {
-        // The stimulus off 0.1 s after the answer (no duration of its own); laserDurationSeconds 1.3 caps the laser at 12.8 s.
+        // The stimulus off 0.1 s after the answer (no duration of its own); laserDurationSeconds 1.3 caps the laser at 13.1 s.
         // A lick at 12.6 s: the stimulus and the laser off at 12.7 s, the line once ZapitDaq's early stop has played (a scan
-        // cycle, the ramp-down and a margin, and the lib's 0.1 s early-stop lead) later. No lick: the cap stops the laser at 12.8 s,
+        // cycle, the ramp-down and a margin, and the lib's 0.1 s early-stop lead) later. No lick: the cap stops the laser at 13.1 s,
         // before the stimulus goes off at the window's end.
         Action<UclOpenCoenDomeDecisionMakingTaskParameters> edit = t =>
         {
@@ -723,15 +723,15 @@ public class LaserTests
         var capped = new Harness(Rules.Make(edit));
         capped.Loop.OnZapitEvent(Rules.Armed(capped.Of(TrialEventKind.Arm)[0].Trial));
         capped.RunTo(14.7);
-        Assert.AreEqual(12.8, capped.Of(TrialEventKind.LaserCap)[0].Seconds, 1e-9, "laserDurationSeconds after the trigger");
+        Assert.AreEqual(13.1, capped.Of(TrialEventKind.LaserCap)[0].Seconds, 1e-9, "laserDurationSeconds after the trigger");
         Assert.AreEqual(0, capped.Of(TrialEventKind.LaserOff).Count, "stopped by the cap");
-        Assert.AreEqual(12.8 + hold, capped.Of(TrialEventKind.TriggerOff)[0].Seconds, 1e-9);
+        Assert.AreEqual(13.1 + hold, capped.Of(TrialEventKind.TriggerOff)[0].Seconds, 1e-9);
     }
 
     [TestMethod]
     public void WithLaserEndStimulusOffATimedStimulusEndsTheLaserPastTheOutcome()
     {
-        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (12.8 s; main's MATLAB test has a 1 s stimulus and a 1.6 s cap,
+        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (13.1 s; main's MATLAB test has a 1 s stimulus and a 1.6 s cap,
         // over the 1.3 s ZapitDaq allows here): a lick at 12.6 s answers, and the laser runs on to the stimulus off at 12.7 s.
         var rules = Rules.Make(t =>
         {
@@ -744,8 +744,8 @@ public class LaserTests
         Assert.IsTrue(rules.Laser.UntilStopped, "the Arm carries no duration");
         var run = new Harness(rules);
         run.Loop.OnZapitEvent(Rules.Armed(run.Of(TrialEventKind.Arm)[0].Trial));
-        run.RunTo(11.55);
-        Assert.AreEqual(11.5, run.Of(TrialEventKind.Trigger)[0].Seconds, 1e-12);
+        run.RunTo(11.85);
+        Assert.AreEqual(11.8, run.Of(TrialEventKind.Trigger)[0].Seconds, 1e-12);
         var right = run.Spout(true);
         run.At(12.6, h => h.Lick(right)).RunTo(13.7);
         Assert.AreEqual(12.6, run.Of(TrialEventKind.Outcome)[0].Seconds, 1e-9);
