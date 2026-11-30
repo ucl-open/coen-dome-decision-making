@@ -57,7 +57,7 @@ class TrialStructure(Iti, ResponseWindow, ResponseWindowAlwaysFull, LickQuietWai
 
 
 class BiasCorrection(TaskBlock):
-    """The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
+    """The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of
     right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
     counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
     toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each

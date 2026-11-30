@@ -189,7 +189,7 @@ def test_the_shared_blocks_replace_the_local_copies():
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert lint.SPEAKER_MIXER not in TEXT and lint.PROJECTOR_DISPLAY not in TEXT
     assert not re.search(r'Path="Extensions\\', TEXT)
-    assert not list((ROOT / "src" / "Extensions").glob("*.bonsai"))
+    assert not list((ROOT / "src" / "TaskLogic").glob("*.bonsai"))
 
 
 def test_the_launch_properties():

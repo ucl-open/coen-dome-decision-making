@@ -398,7 +398,7 @@ def test_a_quiet_wait_above_its_maximum_is_refused(structure):
 
 def test_the_constants_are_the_c_sharp_s():
     import re
-    logic = (CONFIG.parent / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (CONFIG.parent / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     # The laser's times and limits are lib-open-rigs' alone (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto).
     assert "OptoExperiment.Create(" in logic and not re.search(r"const double \w*Margin", logic)
     task_py = (CONFIG.parent / "src" / "ucl_open_coen_dome_decision_making" / "task.py").read_text(encoding="utf-8")
@@ -475,7 +475,7 @@ def test_a_response_window_opening_before_the_spouts_is_refused():
 
 def test_the_stimulus_rate_is_at_most_one_pulse_after_another():
     # 20 Hz is one 50 ms pulse after another: the C# pulse and the sound files' length.
-    cs = (CONFIG.parent / "src" / "Extensions" / "AuditoryStimulusSet.cs").read_text(encoding="utf-8-sig")
+    cs = (CONFIG.parent / "src" / "TaskLogic" / "AuditoryStimulusSet.cs").read_text(encoding="utf-8-sig")
     assert "public const double PulseSeconds = 0.05;" in cs
     with wave.open(str(CONFIG.parent / "src" / "sounds" / "filtered_pink_pulse_0.wav")) as w:
         assert w.getnframes() == 0.05 * w.getframerate()
@@ -694,7 +694,7 @@ def _property_names(node) -> set[str]:
 
 def test_the_generated_csharp_has_every_schema_field():
     # A field added to the model and schema but not regenerated into C# stops the workflow at Go: run regenerate-schemas.
-    generated = (CONFIG.parent / "src" / "Extensions" / "UclOpenCoenDomeDecisionMakingTask.Generated.cs").read_text(encoding="utf-8")
+    generated = (CONFIG.parent / "src" / "TaskLogic" / "UclOpenCoenDomeDecisionMakingTask.Generated.cs").read_text(encoding="utf-8")
     names = set(re.findall(r'JsonPropertyAttribute\("([^"]+)"', generated))
     assert names == _property_names(json.loads(SCHEMA.read_text(encoding="utf-8")))
 
@@ -851,7 +851,7 @@ def test_side_target_keeps_its_azimuth_read():
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
     # TrialDraw reads x-experiment-fields, x-max-combinations and the list fields from TaskSchema, generated with the schema.
-    assert (CONFIG.parent / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    assert (CONFIG.parent / "src" / "TaskLogic" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 @pytest.mark.parametrize("name", ["task-localization.yml", "task-discrimination-left-right.yml"])
