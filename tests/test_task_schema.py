@@ -1,6 +1,5 @@
 import json
 import re
-import warnings
 import wave
 from pathlib import Path
 
@@ -14,8 +13,6 @@ from pydantic import ValidationError
 from ucl_open_coen_dome_decision_making.task import (
     MAX_WEIGHT_SUM,
     BiasCorrection,
-    OLD_ZAPIT_ON_IGNORED,
-    OldZapitOnIgnored,
     REQUIRED_CONDITIONS,
     RULES,
     EXPERIMENT_FIELDS,
@@ -43,9 +40,9 @@ def test_committed_task_files_validate(path):
 
 @pytest.mark.parametrize("path", TASK_FILES, ids=lambda path: path.name)
 def test_committed_task_files_start_with_the_laser_off(path):
-    # The laser is off unless the experimenter turns it on: neither Zapit box ticked, and no old enabled.
+    # The laser is off unless the experimenter turns it on: no opto device.
     opto = yaml.safe_load(path.read_text())["taskParameters"]["optogenetics"]
-    assert opto["zapitBonsai"] is False and opto["zapitMatlab"] is False and "enabled" not in opto
+    assert opto["device"] == "none" and opto["laserEnd"] == 'duration'
 
 
 @pytest.mark.parametrize("path", TASK_FILES, ids=lambda path: path.name)
@@ -240,42 +237,6 @@ def test_rig_control_keeps_the_zapit_file(path):
     assert [k for k in opto if k.endswith("Path")] == ["zapitConditionsPath"]
 
 
-def test_laser_power_is_required_with_optogenetics_on():
-    # This workflow sends and logs laserPowerMw as coen-dome-navigation does, required when on.
-    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    on = {**data["optogenetics"], "zapitBonsai": True, "zapitConditionsPath": "C:\\zapit\\conditions.yml", "laserDurationSeconds": 0.8}
-    with pytest.raises(ValidationError, match="laser_power_mw is not set"):
-        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": on})
-    with pytest.raises(ValidationError):
-        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": {**on, "laserPowerMw": 0}})
-    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": {**on, "laserPowerMw": 2.0}})
-    # The same rule in the committed schema, which is what rig-control checks before Go.
-    import json
-    schema = json.loads((CONFIG.parent / "src" / "DataSchemas" / "ucl_open_coen_dome_decision_making_task.json").read_text(encoding="utf-8"))
-    rule = schema["$defs"]["Optogenetics"]
-    assert [branch["properties"] for branch in rule["if"]["anyOf"]] == [{"zapitBonsai": {"const": True}}, {"zapitMatlab": {"const": True}}]
-    assert rule["then"]["required"] == ["laserPowerMw"] and "enabled" not in rule["properties"]
-
-
-def test_zapit_needs_its_file_in_the_model_and_the_schema():
-    # An empty zapitConditionsPath with Zapit ticked must fail rig-control's schema check, not stop the experiment at its
-    # first trial; the form says to set it first, and coen-dome-navigation's schema refuses it too.
-    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    on = {**data["optogenetics"], "zapitBonsai": True, "laserPowerMw": 2.0, "zapitConditionsPath": ""}
-    with pytest.raises(ValidationError, match="zapit_conditions_path is empty"):
-        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": on})
-    jsonschema = pytest.importorskip("jsonschema")
-    import json
-    schema = json.loads((CONFIG.parent / "src" / "DataSchemas" / "ucl_open_coen_dome_decision_making_task.json").read_text(encoding="utf-8"))
-    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())
-    task["taskParameters"]["optogenetics"] = on
-    assert not jsonschema.Draft202012Validator(schema).is_valid(task)
-    task["taskParameters"]["optogenetics"] = {**on, "zapitConditionsPath": "C:\\zapit\\conditions.yml"}
-    assert jsonschema.Draft202012Validator(schema).is_valid(task)
-    task["taskParameters"]["optogenetics"] = {**on, "zapitBonsai": False}
-    assert jsonschema.Draft202012Validator(schema).is_valid(task)
-
-
 def _with(name="task-discrimination-left-right.yml", opto=None, structure=None, spouts=None, stimulus=None):
     data = yaml.safe_load((CONFIG / name).read_text())["taskParameters"]
     data["optogenetics"].update(opto or {})
@@ -285,103 +246,86 @@ def _with(name="task-discrimination-left-right.yml", opto=None, structure=None, 
     return UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
 
 
-@pytest.mark.parametrize("lead", [2.3, 0.5, 0.1, 0.0, -0.5, -2.5])
-def test_a_signed_lead_inside_the_interval_and_the_response_window_is_accepted(lead):
-    # Discrimination: itiMinSeconds 2.5 less the 0.2 s arm time; the response window 0.5 + 2.0 s.
-    assert _with(opto={"laserToStimulusSeconds": lead}).optogenetics.laser_to_stimulus_seconds == lead
+ZAPIT_ON = {"device": "zapitBonsai", "zapitConditionsPath": "C:/zapit/conditions.yml", "laserPowerMw": 3.0}
 
 
-@pytest.mark.parametrize("lead, words", [(2.31, "reply margin"),  # the shared block's words for the same 0.2 s (ZAPIT_REPLY_MARGIN_SECONDS)
-                                          (-2.51, "after the response window")])
-def test_a_lead_outside_them_is_refused(lead, words):
+def _schema():
+    return json.loads(SCHEMA.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
+def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema(device):
+    # The lab's block (open_rigs.rigs.opto Optogenetics): rig-control's schema check refuses them at launch, not Go.
+    on = {**ZAPIT_ON, "device": device}
+    assert _with(opto=on).optogenetics.on
+    with pytest.raises(ValidationError, match="laserPowerMw is not set"):
+        _with(opto={**on, "laserPowerMw": None})
+    with pytest.raises(ValidationError, match="zapitConditionsPath is empty"):
+        _with(opto={**on, "zapitConditionsPath": ""})
+    jsonschema = pytest.importorskip("jsonschema")
+    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())
+    for opto, valid in ((on, True), ({**on, "zapitConditionsPath": ""}, False), ({**on, "laserPowerMw": None}, False),
+                        ({**on, "device": "none", "zapitConditionsPath": "", "laserPowerMw": None}, True)):
+        task["taskParameters"]["optogenetics"].update(opto)
+        assert jsonschema.Draft202012Validator(_schema()).is_valid(task) == valid, opto
+
+
+def test_the_old_switches_are_unknown_keys():
+    # No backwards compatibility (Pip, 30 Nov 2026): enabled, zapitBonsai and zapitMatlab fail as any unknown key.
+    for old in ({"enabled": True}, {"zapitBonsai": False}, {"zapitMatlab": False}):
+        with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+            _with(opto=old)
+    assert set(_schema()["$defs"]["Optogenetics"]["properties"]) == {
+        "device", "zapitConditionsPath", "laserPowerMw", "laserOnProbability", "laserToStimulusSeconds", "trialsBeforeLaser", "laserEnd", "laserDurationSeconds"}
+
+
+def test_this_task_s_laser_ends_are_duration_and_stimulus_off():
+    # LASER_ENDS: the schema keeps the lab's three, so the generated C# enum is every task's; the model refuses outcome.
+    _with(opto={**ZAPIT_ON, "laserEnd": "stimulusOff"})
+    with pytest.raises(ValidationError, match="laserEnd outcome is not this task's: one of duration, stimulusOff"):
+        _with(opto={**ZAPIT_ON, "laserEnd": "outcome", "laserDurationSeconds": None})
+    assert _schema()["$defs"]["LaserEndMode"]["enum"] == ["duration", "stimulusOff", "outcome"]
+
+
+@pytest.mark.parametrize("lead, words", [(0.25, "must be at most 0.2 s"), (0.12, "whole number of 0.05 s steps"),
+                                          (-2.55, "after stimulus onset")])
+def test_the_lead_is_the_lab_s_steps_and_within_the_response_window(lead, words):
+    # Every device, none included, so timing never reveals the laser: 0.05 s steps, at most 0.2 s ahead, the trigger no later
+    # than the window's close (0.5 + 2.0 s).
+    for ok in (0.2, 0.1, 0.0, -2.5):
+        _with(opto={"laserToStimulusSeconds": ok})
     with pytest.raises(ValidationError, match=words):
         _with(opto={"laserToStimulusSeconds": lead})
 
 
-def test_a_laser_that_would_delay_the_next_arm_is_refused():
-    # TrialDraw.MaxLaserSeconds' rule: the trial's end (0.5 s stimulus to window + the 2.0 s window, which always runs in
-    # full) + 2.5 s interval - the ramp-down - 0.2 s margin. The ramp-down is the conditions file's, which only Go reads
-    # (TrialDraw.LaserProblems): here 4.8 s, the file's taken off at Go.
-    on = {"zapitBonsai": True, "zapitConditionsPath": "C:\\zapit\\conditions.yml", "laserPowerMw": 3.0}
-    _with(opto={**on, "laserDurationSeconds": 4.8})
-    with pytest.raises(ValidationError, match=r"laser_duration_seconds \(4.81 s\) must be at most 4.8 s"):
-        _with(opto={**on, "laserDurationSeconds": 4.81})
-    _with(opto={**on, "zapitBonsai": False, "laserDurationSeconds": 5.0})
-    # With laserEnd stimulusOff laserDurationSeconds is the laser's cap, its end then followed by the ramp-down: the same limit.
-    _with(opto={**on, "laserEnd": "stimulusOff", "laserDurationSeconds": 4.8})
-    with pytest.raises(ValidationError, match="laser_duration_seconds"):
-        _with(opto={**on, "laserEnd": "stimulusOff", "laserDurationSeconds": 4.81})
-    with pytest.raises(ValidationError, match="Input should be 'duration' or 'stimulusOff'"):
-        _with(opto={**on, "laserEnd": "outcome"})
-
-
-def test_with_laser_end_stimulus_off_the_cap_covers_the_stimulus_s_own_off():
-    # TrialDraw.CheckTask's same rule: the trigger 0.1 s before the stimulus, off 1.5 s after it, so a cap of at least 1.6 s.
-    on = {"zapitBonsai": True, "zapitConditionsPath": "C:\\zapit\\conditions.yml", "laserPowerMw": 3.0, "laserEnd": "stimulusOff"}
-    _with(opto={**on, "laserDurationSeconds": 1.6})
-    with pytest.raises(ValidationError, match=r"laserDurationSeconds \(1.5 s\) is the laser's cap .* goes off 1.6 s after the trigger"):
-        _with(opto={**on, "laserDurationSeconds": 1.5})
-    _with(opto={**on, "laserEnd": "duration", "laserDurationSeconds": 1.5})
-    _with(opto={**on, "zapitBonsai": False, "laserDurationSeconds": 1.5})
-    # An off that follows the answer is not known at Go: the cap may end the laser first.
-    _with(opto={**on, "laserDurationSeconds": 1.5}, stimulus={"durationSeconds": None, "responseToStimulusOffSeconds": 0.1})
-
-
-def test_with_laser_end_stimulus_off_a_trigger_after_the_stimulus_s_own_off_is_refused():
-    # TrialDraw.CheckTask's same rule: the stimulus off 1.5 s after its onset, so the trigger at most 1.5 s after it, exclusive.
-    on = {"zapitBonsai": True, "zapitConditionsPath": "C:\\zapit\\conditions.yml", "laserPowerMw": 3.0, "laserEnd": "stimulusOff"}
-    _with(opto={**on, "laserToStimulusSeconds": -1.4})
-    with pytest.raises(ValidationError, match=r"laserToStimulusSeconds \(-1.5 s\) triggers the laser 1.5 s after the stimulus onset, when the stimulus .* is already off"):
-        _with(opto={**on, "laserToStimulusSeconds": -1.5})
-    _with(opto={**on, "laserEnd": "duration", "laserToStimulusSeconds": -1.5})
-    _with(opto={**on, "laserToStimulusSeconds": -1.5}, stimulus={"durationSeconds": None, "responseToStimulusOffSeconds": 0.1})
-
-
-def test_the_conditions_file_s_ramp_down_given_as_context_shortens_the_laser_limit():
-    # On the rig app-rig-control's check_task reads the experiment's Zapit bank and passes its longest ramp-down (RAMP_DOWN_CONTEXT):
-    # the trial's end (0.5 + the 2.0 s window, always in full) + 2.5 - 0.5 - 0.2 = 4.3 s, so Gerion's 2.5 s passes there (2.3 s,
-    # refused, when the limit counted from the window's opening) and 4.4 s is refused; without the file (no context) 4.4 s
-    # passes, Go deciding.
+def test_the_laser_limit_is_the_lab_s_with_the_ramp_down_given_as_context():
+    # open_rigs.rigs.opto laser_limit, before Go (Go has the bank's): the trial's end (0.5 + the 2.0 s window, always in full) +
+    # 2.5 s interval - (ramp-down + 0.05 s margin + 0.2 s arm time) on Zapit-Bonsai: 4.25 s with a 0.5 s ramp-down, 4.75 s
+    # without one; stimulusOff 0.1 s less (ZapitDaq's early-stop lead).
     from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    data["optogenetics"].update({"zapitBonsai": True, "zapitConditionsPath": "C:\\zapit\\conditions.yml", "laserPowerMw": 3.0, "laserDurationSeconds": 2.5})
+    data["optogenetics"].update({**ZAPIT_ON, "laserDurationSeconds": 4.25})
     UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
-    data["optogenetics"]["laserDurationSeconds"] = 4.4
-    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
-    with pytest.raises(ValidationError, match="must be at most 4.3 s"):
-        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
-    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.1})
-    # A shorter window brings it in by as much (1.0 s: 3.3 s); a penalty timeout leaves it (a rewarded trial has none).
-    data["optogenetics"]["laserDurationSeconds"] = 3.3
-    data["trialStructure"]["responseWindowSeconds"] = 1.0
-    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
-    data["optogenetics"]["laserDurationSeconds"] = 3.4
-    with pytest.raises(ValidationError, match="must be at most 3.3 s"):
-        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
-    data["trialStructure"]["responseWindowSeconds"] = 2.0
     data["optogenetics"]["laserDurationSeconds"] = 4.3
-    data["penalty"]["incorrect"]["timeoutSeconds"] = 10.0
+    with pytest.raises(ValidationError, match="must be at most 4.25 s"):
+        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
+    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
+    data["optogenetics"]["laserEnd"] = "stimulusOff"
+    with pytest.raises(ValidationError, match="must be at most 4.15 s"):
+        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
+    data["optogenetics"]["device"] = "none"
+    data["optogenetics"]["laserDurationSeconds"] = 9.0
     UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
 
 
 def test_between_trials_counts_from_each_trial_s_end():
-    # _between_trials (TrialDraw.BetweenTrials): the window always runs in full, so the next trigger and stimulus count from
-    # the trial's end (0.5 + 2.0 s), not the window's opening. Across combinations: the shortest lead plus trial end, plus
-    # the shortest interval less the lead, less the ramp-down and the 0.2 s arm time: with leads 0.1 and 1.0 s and a 0.5 s
-    # ramp-down, 0.1 + 2.5 + (2.5 - 1.0) - 0.5 - 0.2 = 3.4 s (0.9 s from the opening).
+    # _between_trials (TrialDraw.BetweenTrials): the window always runs in full, so the next stimulus counts from the trial's
+    # end (0.5 + 2.0 s), not the window's opening: a stimulus may last to the window's close (5.5 s with a 5 s window).
     from ucl_open_coen_dome_decision_making.task import _between_trials
     task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    task["optogenetics"].update({"zapitBonsai": True, "laserDurationSeconds": 3.4})
-    other = {**task, "optogenetics": {**task["optogenetics"], "laserToStimulusSeconds": 1.0}}
-    _between_trials([task, other], 0.5)
-    task["optogenetics"]["laserDurationSeconds"] = 3.5
-    with pytest.raises(ValueError, match="must be at most 3.4 s across the combinations"):
-        _between_trials([task, other], 0.5)
-    # A stimulus may last to the window's close (5.5 s with a 5 s window): its end before the next stimulus counts from there.
-    task["optogenetics"]["zapitBonsai"] = False
     task["trialStructure"] = {**task["trialStructure"], "responseWindowSeconds": 5.0}
     task["stimulus"] = {**task["stimulus"], "durationSeconds": 5.5}
-    _between_trials([task], 0.5)
+    _between_trials([task])
     _localization(durationSeconds=None, responseToStimulusOffSeconds=2.5)   # from the outcome, a miss's at the window's end: at most itiMinSeconds
     with pytest.raises(ValidationError, match="response_to_stimulus_off_seconds"):
         _localization(durationSeconds=None, responseToStimulusOffSeconds=2.6)
@@ -455,14 +399,10 @@ def test_a_quiet_wait_above_its_maximum_is_refused(structure):
 def test_the_constants_are_the_c_sharp_s():
     import re
     logic = (CONFIG.parent / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
-    # ZapitDaq's arm time is lib-open-rigs' alone (ZapitDaqTrial.ArmSeconds, ZAPIT_ARM_SECONDS).
-    assert "ZapitDaqTrial.ArmSeconds" in logic and not re.search(r"const double \w*Margin", logic)
+    # The laser's times and limits are lib-open-rigs' alone (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto).
+    assert "OptoExperiment.Create(" in logic and not re.search(r"const double \w*Margin", logic)
     task_py = (CONFIG.parent / "src" / "ucl_open_coen_dome_decision_making" / "task.py").read_text(encoding="utf-8")
-    # The ramp-down and reward caps are lib-open-rigs' too, each tied there to its C# value.
-    assert "from open_rigs.components.zapit import ZAPIT_ARM_SECONDS" in task_py
-    # The ramp-down is the experiment's bank's at Go (TrialDraw.MaxRampDownSeconds, ZapitBank.LongestRampSeconds); before, the context's.
-    assert "RAMP_DOWN" not in task_py and "draw.MaxRampDownSeconds" in logic and "MaximumRampDownSeconds" not in logic
-    assert "check_zapit_free_in_time" in task_py
+    assert "RAMP_DOWN" not in task_py
     assert "    MAX_REWARD_UL,\n" in task_py and "class Reward(CoreReward)" in task_py
     # No constants of its own: the quiet waits' caps are lib-open-rigs' too (open_rigs.core.task LickQuietWait and
     # WheelQuietWait in task.py, OpenRigs.Core QuietWait.LickProblems and WheelProblems at Go).
@@ -822,7 +762,7 @@ def test_the_schema_marks_the_conditions_whole_and_names_the_experiment_fields()
 
 def test_a_condition_may_set_any_field_but_a_experiment_field():
     _conditions({"weight": 1, "set": {"trialStructure.itiMinSeconds": 2, "visualStimulus.initialOrientationDeg": [0, 90], "penalty.incorrect.timeoutSeconds": 2}})
-    for path in ["rngSeed", "taskType", "curriculum.code", "optogenetics.zapitConditionsPath", "optogenetics.zapitBonsai", "optogenetics.zapitMatlab", "optogenetics.laserEnd"]:
+    for path in ["rngSeed", "taskType", "curriculum.code", "optogenetics.zapitConditionsPath", "optogenetics.device", "optogenetics.laserEnd"]:
         field = ct.experiment_field(path, EXPERIMENT_FIELDS)
         with pytest.raises(ValidationError, match=rf"sets or pairs {re.escape(path)}, an experiment field \(x-experiment-fields: {re.escape(field)} "):
             _conditions({"weight": 1, "set": {path: 1}})
@@ -873,7 +813,7 @@ def test_an_oversized_condition_is_refused_before_its_combinations_are_built():
 
 def test_a_condition_pins_the_laser_with_optogenetics_on():
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    on = {**data["optogenetics"], "zapitBonsai": True, "laserPowerMw": 2.0, "laserDurationSeconds": 0.8, "zapitConditionsPath": "C:\\zapit\\conditions.yml"}
+    on = {**data["optogenetics"], **ZAPIT_ON, "laserDurationSeconds": 0.8}
     _conditions({"weight": 1, "set": {"optogenetics.laserOnProbability": 1}}, {"weight": 1, "set": {"optogenetics.laserOnProbability": 0}},
                 name="task-discrimination-left-right.yml", optogenetics=on)
 
@@ -922,79 +862,3 @@ def test_the_probe_conditions_default_to_no_reward_probes(name):
     assert "noReward" in targets and "random" not in targets
     for target in ("noReward", "random"):
         UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "trialConditions": [{"weight": 1, "set": {"target": target}}]})
-
-
-# The two Zapit boxes (Pip, 26 Nov 2026: "two boxes, mutually exclusive, Zapit-Bonsai and Zapit-MATLAB"). The MATLAB cases go
-# when MATLAB Zapit is retired.
-ZAPIT_ON = {"zapitConditionsPath": "C:/zapit/conditions.yml", "laserPowerMw": 3.0, "laserDurationSeconds": 0.8}
-
-
-def _schema():
-    return json.loads((CONFIG.parent / "src" / "DataSchemas" / "ucl_open_coen_dome_decision_making_task.json").read_text(encoding="utf-8"))
-
-
-def test_neither_zapit_box_is_no_optogenetics():
-    opto = _with().optogenetics
-    assert not opto.zapit_bonsai and not opto.zapit_matlab and not opto.enabled
-    # The lab's enabled is kept inside, never in the schema or the dump.
-    assert "enabled" not in _schema()["$defs"]["Optogenetics"]["properties"]
-    assert "enabled" not in opto.model_dump(by_alias=True)
-    labels = {name: field["title"] for name, field in _schema()["$defs"]["Optogenetics"]["properties"].items() if name.startswith("zapit") and name != "zapitConditionsPath"}
-    assert labels == {"zapitBonsai": "Zapit-Bonsai", "zapitMatlab": "Zapit-MATLAB"}
-
-
-@pytest.mark.parametrize("box, field", [("zapitBonsai", "zapit_bonsai"), ("zapitMatlab", "zapit_matlab")])
-def test_each_zapit_box_alone_is_an_optogenetics_experiment(box, field):
-    opto = _with(opto={**ZAPIT_ON, box: True}).optogenetics
-    assert getattr(opto, field) and opto.enabled
-    with pytest.raises(ValidationError, match=("Zapit-Bonsai" if box == "zapitBonsai" else "Zapit-MATLAB") + " is ticked but laser_power_mw is not set"):
-        _with(opto={**ZAPIT_ON, box: True, "laserPowerMw": None})
-
-
-def test_both_zapit_boxes_are_refused_by_the_model_and_the_schema():
-    with pytest.raises(ValidationError, match=r"optogenetics.zapitBonsai \(Zapit-Bonsai\) and optogenetics.zapitMatlab \(Zapit-MATLAB\) are both ticked"):
-        _with(opto={**ZAPIT_ON, "zapitBonsai": True, "zapitMatlab": True})
-    jsonschema = pytest.importorskip("jsonschema")
-    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())
-    for bonsai, matlab, valid in ((True, True, False), (True, False, True), (False, True, True), (False, False, True)):
-        task["taskParameters"]["optogenetics"].update({**ZAPIT_ON, "zapitBonsai": bonsai, "zapitMatlab": matlab})
-        assert jsonschema.Draft202012Validator(_schema()).is_valid(task) == valid, (bonsai, matlab)
-
-
-def test_an_old_files_enabled_is_ignored_with_a_warning():
-    # Pip, 26 Nov 2026: "Untick both + Go warns". An old file's Zapit On ticks neither box, and warns (never refuses).
-    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    old = {k: v for k, v in data["optogenetics"].items() if k not in ("zapitBonsai", "zapitMatlab")}
-    for value in (True, "true"):
-        with pytest.warns(OldZapitOnIgnored) as said:
-            on = UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": {**old, **ZAPIT_ON, "enabled": value}}).optogenetics
-        assert [str(w.message) for w in said] == [OLD_ZAPIT_ON_IGNORED]
-        assert not on.zapit_matlab and not on.zapit_bonsai and not on.enabled
-        dumped = on.model_dump(by_alias=True)
-        assert dumped["zapitMatlab"] is False and dumped["zapitBonsai"] is False and "enabled" not in dumped
-    assert "tick Zapit-Bonsai or Zapit-MATLAB" in OLD_ZAPIT_ON_IGNORED
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")  # enabled: false ignores nothing, so says nothing
-        off = UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": {**old, "enabled": False}}).optogenetics
-    assert not off.zapit_matlab and not off.zapit_bonsai and not off.enabled
-    # The C#'s warning (OldOptogeneticsSwitch.OldZapitOnIgnored, written by CheckTaskAtGo) is the same words.
-    cs = (Path(__file__).parent.parent / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8")
-    assert f'public const string OldZapitOnIgnored = "{OLD_ZAPIT_ON_IGNORED}";' in cs
-    for box in ("zapitBonsai", "zapitMatlab"):
-        with pytest.raises(ValidationError, match="enabled, the old switch, beside zapitBonsai or zapitMatlab"):
-            UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "optogenetics": {**old, **ZAPIT_ON, "enabled": True, box: False}})
-
-
-def test_between_trials_takes_each_zapits_margin():
-    # _between_trials: ZapitDaq's 0.2 s arm time with Zapit-Bonsai, MATLAB Zapit's 0.2 s reply margin with Zapit-MATLAB (the same
-    # length, named for each); none with neither.
-    from ucl_open_coen_dome_decision_making.task import _between_trials
-    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
-    for box, words in (("zapitBonsai", "arm time"), ("zapitMatlab", "reply margin")):
-        task["optogenetics"].update({"zapitBonsai": False, "zapitMatlab": False, box: True, "laserDurationSeconds": 4.56})
-        with pytest.raises(ValueError, match=words):
-            _between_trials([task], 0.25)
-        task["optogenetics"]["laserDurationSeconds"] = 4.55   # 0.1 s lead + 2.5 s trial end + (2.5 - 0.1) s interval - 0.25 s ramp-down - 0.2 s
-        _between_trials([task], 0.25)
-    task["optogenetics"].update({"zapitBonsai": False, "zapitMatlab": False, "laserDurationSeconds": 9.0})
-    _between_trials([task], 0.25)

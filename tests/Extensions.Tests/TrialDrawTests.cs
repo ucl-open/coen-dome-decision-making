@@ -197,7 +197,7 @@ static class Fixture
     // its choice noResponse after a noResponse, else a lick at the left.
     public static List<Trial> Draw(UclOpenCoenDomeDecisionMakingTaskParameters task, int count, Func<Trial, string> outcome = null)
     {
-        var draw = new TrialDraw(Text(task), Speakers(), Fixture.Bank());
+        var draw = new TrialDraw(Text(task), Speakers(), Opto());
         var trials = new List<Trial>();
         TrialRow last = null;
         for (int i = 0; i < count; i++)
@@ -245,6 +245,14 @@ static class Fixture
             "\"hashes\": {{\"bin\": \"{2}\", \"scanner_fit\": \"\", \"laser_curve\": \"\", \"sample\": \"\"}}, \"conditions_name\": \"decision-making_S1-V1-MOs.yml\", \"conditions_sha256\": \"\", \"conditions\": [{3}]}}",
             scanRows, laserRows, hash, string.Join(", ", conditions)));
         return OpenRigs.Zapit.ZapitBank.Load(json);
+    }
+
+    /// <summary>The lab's opto experiment (OpenRigs.Opto OptoExperiment.Create) on the tests' bank with this ramp-down: no rig,
+    /// ZapitDaq open exactly for zapitBonsai, and a ZapitTrigger pulse long enough for any test's laser.</summary>
+    public static Func<UclOpenCoenDomeDecisionMakingTaskParameters, IList<BuiltTrialCondition>, OpenRigs.Opto.OptoExperiment> Opto(double rampDownSeconds = RampDownSeconds)
+    {
+        var bank = Bank(rampDownSeconds);
+        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai, null, 60000);
     }
 
     public static string Refusal(Action action)
@@ -466,7 +474,7 @@ public class TrialDrawTests
         Fixture.Only(goNoGo, "noGo");
         goNoGo.Repeats.RepeatOn = RepeatOn.NoResponse;
         goNoGo.Repeats.MaxRepeats = 5;
-        var draw = new TrialDraw(Fixture.Text(goNoGo), Fixture.Speakers(), Fixture.Bank());
+        var draw = new TrialDraw(Fixture.Text(goNoGo), Fixture.Speakers(), Fixture.Opto());
         var first = draw.Next(null);
         Assert.AreEqual(0, draw.Next(TrialRow.Build(Choice.NoResponse, first, new TrialTimes { Now = 1 }, Penalties.Of(4, -35.0, 0, 10))).repeatCount);
     }
@@ -540,7 +548,8 @@ public class TrialDrawTests
     public void OptogeneticsSendsAConditionOnEveryTrial()
     {
         var task = Fixture.Task("task-localization.yml", 4);
-        task.Optogenetics.ZapitBonsai = true;
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.TrialsBeforeLaser = 20;
         task.Optogenetics.LaserOnProbability = 0.5;
         task.Optogenetics.LaserDurationSeconds = 4.15;   // the most the trial's end (0.5 + 2.0 s) and itiMinSeconds 2.5 allow with the test bank
@@ -557,7 +566,7 @@ public class TrialDrawTests
     [TestMethod]
     public void WithoutZapitNoConditionIsSent()
     {
-        Assert.IsTrue(Fixture.Draw(Fixture.Task("task-discrimination-left-right.yml", 3), 100).All(t => t.laserCondition == 0 && t.laserPointsMm == null && !t.laserOn && t.laserPowerMw == 0));
+        Assert.IsTrue(Fixture.Draw(Fixture.Task("task-discrimination-left-right.yml", 3), 100).All(t => t.laserCondition == 0 && t.laserPointsMm == "" && !t.laserOn && t.laserPowerMw == 0));
     }
 
     [TestMethod]
@@ -573,7 +582,7 @@ public class TrialDrawTests
     {
         var speakers = Fixture.Speakers();
         Func<UclOpenCoenDomeDecisionMakingTaskParameters, string> refusal = parameters =>
-            Fixture.Refusal(() => new TrialDraw(Fixture.Text(parameters), speakers, Fixture.Bank()));
+            Fixture.Refusal(() => new TrialDraw(Fixture.Text(parameters), speakers, Fixture.Opto()));
 
         var task = Fixture.Task("task-localization.yml", 4);
         task.VisualStimulus.InitialContrasts.Clear();
@@ -658,10 +667,11 @@ public class TrialDrawTests
         StringAssert.Contains(refusal(task), "is 'centre', not on the right");
 
         task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Optogenetics.ZapitBonsai = true;
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.LaserPowerMw = null;
         task.Optogenetics.LaserDurationSeconds = 0.8;
-        StringAssert.Contains(Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank())), "laserPowerMw");
+        StringAssert.Contains(Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())), "laserPowerMw");
     }
 
     [TestMethod]
@@ -720,88 +730,6 @@ public class TrialDrawTests
     }
 
     [TestMethod]
-    public void ALaserThatWouldDelayTheNextArmIsRefused()
-    {
-        // Discrimination: from a trigger to the next is at least the trial's end (0.5 s stimulus to window + the 2.0 s window,
-        // which always runs in full) + the 2.5 s interval; less what a ZapitDaq trial outlasts its laser (one scan cycle, here
-        // 0.1 s; the bank's longest ramp-down; ZapitDaqTrial.FreeMarginSeconds, 0.05 s) and the 0.2 s arm time: 4.15 s with a
-        // 0.5 s ramp-down, 4.55 s with a 0.1 s one (audit F F1: the next Arm waits for the whole trial).
-        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Optogenetics.ZapitBonsai = true;
-        task.Optogenetics.LaserPowerMw = 3;
-        Func<double, string> refusal = rampDown => Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(rampDown)));
-        Assert.AreEqual(2.5, task.Optogenetics.LaserDurationSeconds, "the task files' laser");
-        Assert.AreEqual("accepted", refusal(0.5), "the task files' 2.5 s laser passes Go natively");
-        Assert.AreEqual(0.65, ZapitDaqTrial.FreeAfterLaserSeconds(Fixture.Bank(0.5)), 1e-9);
-        Assert.AreEqual(4.15, TrialDraw.MaxLaserSeconds(task, 0.65), 1e-9);
-        Assert.AreEqual(4.55, TrialDraw.MaxLaserSeconds(task, 0.25), 1e-9);
-        task.Optogenetics.LaserDurationSeconds = 4.2;
-        StringAssert.Contains(refusal(0.5), "laserDurationSeconds (4.2 s) must be at most 4.15 s (stimulusToResponseWindowSeconds + responseWindowSeconds + itiMinSeconds");
-        StringAssert.Contains(refusal(0.5), "the 0.65 s a Zapit trial outlasts its laser");
-        task.Optogenetics.LaserDurationSeconds = 4.55;
-        Assert.AreEqual("accepted", refusal(0.1), "a 0.1 s ramp-down allows 4.55 s");
-        task.Optogenetics.LaserDurationSeconds = 4.6;
-        StringAssert.Contains(refusal(0.1), "laserDurationSeconds (4.6 s) must be at most 4.55 s");
-        task.Optogenetics.LaserDurationSeconds = 4.15;
-        Assert.AreEqual("accepted", refusal(0.5));
-        var rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(0.1));
-        Assert.AreEqual(0.1, rules.Laser.RampDownSeconds, "the next trial armed once the bank's own ramp-down has played");
-        task.Optogenetics.LaserDurationSeconds = 5;
-        task.Optogenetics.ZapitBonsai = false;
-        Assert.AreEqual("accepted", refusal(0.5));
-    }
-
-    [TestMethod]
-    public void TheLaserLimitCountsFromTheResponseWindowsEnd()
-    {
-        // The window always runs in full, so even a lick at its opening ends the trial at its close: the next trigger is at
-        // the soonest stimulusToResponseWindowSeconds + responseWindowSeconds + itiMinSeconds after this one (not from the
-        // opening, as before the window ran in full). With the task files' 0.5, 2.0 and 2.5 s and decision-making_S1-V1-MOs.yml's
-        // bank (a Zapit trial outlasting its laser 0.325 s: 2.475 s when the limit counted from the opening) 4.475 s; under
-        // laserEnd stimulusOff ZapitDaq.EarlyStopLeadSeconds (0.1 s) less, 4.375 s.
-        foreach (var file in new[] { "task-localization.yml", "task-discrimination-left-right.yml", "task-discrimination-go-no-go.yml" })
-        {
-            var shipped = Fixture.Task(file, 1);   // a stage sets no timing: the file's
-            Assert.AreEqual(5.0, TrialDraw.TrialEndSeconds(shipped.TrialStructure) + shipped.TrialStructure.ItiMinSeconds, 1e-12, file);
-            Assert.AreEqual(4.475, TrialDraw.MaxLaserSeconds(shipped, 0.325), 1e-9, file);
-            Assert.AreEqual(4.375, TrialDraw.MaxLaserSeconds(shipped, 0.325 + ZapitDaq.EarlyStopLeadSeconds), 1e-9, file + " stimulusOff");
-            Assert.IsTrue(shipped.Optogenetics.LaserDurationSeconds <= TrialDraw.MaxLaserSeconds(shipped, 0.325 + ZapitDaq.EarlyStopLeadSeconds), file + ": its 2.5 s laser fits either way");
-        }
-
-        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Optogenetics.ZapitBonsai = true;
-        task.Optogenetics.LaserPowerMw = 3;
-        Func<string> refusal = () => Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank(0.5)));
-        // A penalty timeout leaves it: a rewarded trial (its interval at once after its end) is the shortest to the next trigger.
-        task.Penalty.Incorrect.TimeoutSeconds = 10;
-        task.Penalty.NoResponse.TimeoutSeconds = 0;
-        Assert.AreEqual(4.15, TrialDraw.MaxLaserSeconds(task, 0.65), 1e-9);
-        task.Optogenetics.LaserDurationSeconds = 4.15;
-        Assert.AreEqual("accepted", refusal());
-        // A shorter window brings it in by as much: 1.0 s, 3.15 s.
-        task.TrialStructure.ResponseWindowSeconds = 1.0;
-        Assert.AreEqual(3.15, TrialDraw.MaxLaserSeconds(task, 0.65), 1e-9);
-        StringAssert.Contains(refusal(), "laserDurationSeconds (4.15 s) must be at most 3.15 s");
-        task.Optogenetics.LaserDurationSeconds = 3.15;
-        Assert.AreEqual("accepted", refusal());
-        // So does a later window opening move it out: 1.0 s to the window, 3.65 s.
-        task.TrialStructure.StimulusToResponseWindowSeconds = 1.0;
-        Assert.AreEqual(3.65, TrialDraw.MaxLaserSeconds(task, 0.65), 1e-9);
-
-        // Across the combinations: the shortest lead plus trial end, plus the shortest interval less the lead. A condition
-        // whose trigger comes 1 s before its stimulus, after one with the files' 0.1 s, has the next trigger 0.9 s sooner:
-        // 0.1 + 2.5 + (2.5 - 1.0) - 0.65 - 0.2 = 3.25 s, though each combination alone allows 4.15 s.
-        task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Optogenetics.ZapitBonsai = true;
-        task.Optogenetics.LaserPowerMw = 3;
-        task.TrialConditions = new List<TrialCondition> { Fixture.Condition(1, "target", "left"), Fixture.Condition(1, "target", "right", "optogenetics.laserToStimulusSeconds", 1.0) };
-        task.Optogenetics.LaserDurationSeconds = 3.25;
-        Assert.AreEqual("accepted", refusal());
-        task.Optogenetics.LaserDurationSeconds = 3.3;
-        StringAssert.Contains(refusal(), "optogenetics.laserDurationSeconds (3.3 s) must be at most 3.25 s across the combinations");
-    }
-
-    [TestMethod]
     public void ALargeRewardOverTheCapIsRefusedAtGo()
     {
         // A RewardValve piece refuses a reward over its MaxRewardUl (lib's MAX_REWARD_UL) mid-experiment; Go refuses it first.
@@ -816,20 +744,6 @@ public class TrialDrawTests
         task.Reward.SizeUl = 8;
         task.Reward.LargeProbability = 0;
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
-    }
-
-    [TestMethod]
-    public void TheSignedLeadIsRefusedOutsideTheIntervalAndTheResponseWindow()
-    {
-        Func<double, string> refusal = lead =>
-        {
-            var task = Fixture.Task("task-discrimination-left-right.yml", 4);   // itiMinSeconds 2.5, response window 0.5 + 2.0 s
-            task.Optogenetics.LaserToStimulusSeconds = lead;
-            return Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers()));
-        };
-        foreach (var ok in new[] { 2.3, 0.5, 0.1, 0.0, -0.5, -2.5 }) Assert.AreEqual("accepted", refusal(ok), ok.ToString());
-        StringAssert.Contains(refusal(2.31), "arm time must be at most trialStructure.itiMinSeconds");
-        StringAssert.Contains(refusal(-2.51), "after the response window");
     }
 
     [TestMethod]
@@ -870,10 +784,7 @@ public class TrialDrawTests
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.itiMaxSeconds is ");
         task = Fixture.Task("task-localization.yml", 4);
         task.Penalty.Incorrect.TimeoutSeconds = double.NaN;
-        task.Optogenetics.LaserToStimulusSeconds = double.NaN;
-        var refusal = Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers()));
-        StringAssert.Contains(refusal, "penalty.incorrect.timeoutSeconds must be a finite number, 0 or more");
-        StringAssert.Contains(refusal, "laserToStimulusSeconds must be a finite number");
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "penalty.incorrect.timeoutSeconds must be a finite number, 0 or more");
         task = Fixture.Task("task-localization.yml", 4);
         // The drink is inside the interval: the spouts go out rewardConsumptionSeconds into it, before the stimulus.
         task.Spouts.RewardConsumptionSeconds = 3.5;
@@ -1043,11 +954,11 @@ public class TrialConditionTests
     public void TheMaxSoundLevelIsTheHighestLevelAWeightedConditionDraws()
     {
         var rules = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", Fixture.List("mute", -46.0, -38.0)), Fixture.Condition(0, "auditoryStimulus.initialLevelDbfs", -10.0))),
-            Fixture.Speakers(), Fixture.Bank());
+            Fixture.Speakers(), Fixture.Opto());
         Assert.AreEqual(-38.0, rules.MaxStimulusLevel.LevelDbfs);
         StringAssert.StartsWith(rules.MaxStimulusLevel.Where, "trialConditions[0] (audiovisualCoherent) with ");
         StringAssert.Contains(rules.MaxStimulusLevel.Where, "auditoryStimulus.initialLevelDbfs -38, ");
-        var mute = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", "mute"))), Fixture.Speakers(), Fixture.Bank());
+        var mute = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", "mute"))), Fixture.Speakers(), Fixture.Opto());
         Assert.IsTrue(double.IsNaN(mute.MaxStimulusLevel.LevelDbfs), "all mute: none");
     }
 
@@ -1058,7 +969,7 @@ public class TrialConditionTests
         // MaxPenaltyLevelDbfs is the highest a weighted condition draws, for PlayPenaltySound's buffer at Go.
         var task = With(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", -50.0), Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", "mute"),
             Fixture.Condition(0, "penalty.incorrect.sound.levelDbfs", -20.0));
-        Assert.AreEqual(-50.0, new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank()).MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
+        Assert.AreEqual(-50.0, new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
         foreach (var t in Fixture.Draw(task, 100))
         {
             var wrong = TrialOutcome.At(t.target == Choice.Left ? Choice.Right : Choice.Left, t, new TrialTimes { Now = 1 });
@@ -1118,10 +1029,10 @@ public class TrialConditionTests
         Assert.IsTrue(wrong.PenaltyFlash.Plays && wrong.PenaltyFlash.Brightness == 0.5 && wrong.PenaltyFlash.RateHz == 5 && wrong.Row.Value.penaltyFlashBrightness == 0.5);
         Assert.IsTrue(miss.Penalised && !miss.PenaltyFlash.Plays && miss.Row.Value.penaltyFlashBrightness == 0, "penalty.noResponse's flash: brightness 0");
         Assert.IsTrue(correct.Rewarded && !correct.PenaltyFlash.Plays && correct.Row.Value.penaltyFlashBrightness == 0);
-        var flashes = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank()).PenaltyFlashes;
+        var flashes = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).PenaltyFlashes;
         Assert.IsTrue(flashes.Plays && flashes.ShortestTimeoutSeconds == 4 && flashes.Problems.Count == 0);
         // Go/no-go: penalty.noResponse null, so only penalty.incorrect's flash is drawn; none plays at brightness 0.
-        Assert.IsFalse(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-go-no-go.yml", 4)), Fixture.Speakers(), Fixture.Bank()).PenaltyFlashes.Plays);
+        Assert.IsFalse(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-go-no-go.yml", 4)), Fixture.Speakers(), Fixture.Opto()).PenaltyFlashes.Plays);
     }
 
     [TestMethod]
@@ -1129,21 +1040,21 @@ public class TrialConditionTests
     {
         // A condition sets penalty.noResponse.sound.levelDbfs: louder than every choice's, it is the buffer's level, named.
         var task = With(Fixture.Condition(1), Fixture.Condition(1, "penalty.noResponse.sound.levelDbfs", -30.0), Fixture.Condition(0, "penalty.noResponse.sound.levelDbfs", -20.0));
-        var rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank());
+        var rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
         Assert.AreEqual(-30.0, rules.MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
-        var draw = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank());
+        var draw = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
         StringAssert.StartsWith(draw.MaxPenaltyLevel().Where, "trialConditions[1]");
         foreach (var t in Fixture.Draw(task, 40).Where(x => x.trialConditionId == 1))
             Assert.AreEqual(-30.0, TrialOutcome.At(Choice.NoResponse, t, new TrialTimes { Now = 1 }).PenaltyLevelDbfs);
         // Left-right's file: both kinds at -35.
-        Assert.AreEqual(-35.0, new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), Fixture.Speakers(), Fixture.Bank()).MaxPenaltyLevelDbfs);
+        Assert.AreEqual(-35.0, new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), Fixture.Speakers(), Fixture.Opto()).MaxPenaltyLevelDbfs);
     }
 
     [TestMethod]
     public void GoNoGoRefusesAMissesCostAndTheOthersNeedOne()
     {
         Func<UclOpenCoenDomeDecisionMakingTaskParameters, string> refusal = parameters =>
-            Fixture.Refusal(() => new TrialDraw(Fixture.Text(parameters), Fixture.Speakers(), Fixture.Bank()));
+            Fixture.Refusal(() => new TrialDraw(Fixture.Text(parameters), Fixture.Speakers(), Fixture.Opto()));
         var goNoGo = Fixture.Task("task-discrimination-go-no-go.yml", 4);
         Assert.IsNull(goNoGo.Penalty.NoResponse);
         goNoGo.Penalty.NoResponse = Fixture.Task("task-discrimination-left-right.yml", 4).Penalty.NoResponse;
@@ -1272,7 +1183,8 @@ public class TrialConditionTests
     public void AConditionPinsTheLaser()
     {
         var task = With(Fixture.Condition(1, "optogenetics.laserOnProbability", 1.0), Fixture.Condition(1, "optogenetics.laserOnProbability", 0.0));
-        task.Optogenetics.ZapitBonsai = true;
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.LaserPowerMw = 3;
         task.Optogenetics.TrialsBeforeLaser = 0;
         task.Optogenetics.LaserDurationSeconds = 0.8;
@@ -1347,5 +1259,29 @@ public class TrialConditionTests
         // 2200 conditions of the cap's weight sum past int, which the draw cannot take.
         var heavy = Enumerable.Range(0, 2200).Select(i => Fixture.Condition(TrialConditions.MaxWeight)).ToArray();
         StringAssert.Contains(Refused(With(heavy)), "weights add to more than 2147483647");
+    }
+
+    [TestMethod]
+    public void TheOptogeneticsBlockIsTheLabsThroughTheGlue()
+    {
+        // TaskInterfaces.cs: the generated block read by OpenRigs.Opto, the bools ConnectOptoForTask and ConditionedTaskLogsOpto
+        // select, the task's timing as IOptoTask, and the rules as IOptoRules; none of it written to the task file.
+        var task = Fixture.Task("task-localization.yml", 4);
+        OpenRigs.Opto.IOptogenetics opto = task.Optogenetics;
+        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.None && !task.Optogenetics.On && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.Duration);
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        task.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
+        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.ZapitMatlab && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.StimulusOff);
+        Assert.IsTrue(task.Optogenetics.On && task.Optogenetics.ZapitMatlab && !task.Optogenetics.ZapitBonsai);
+        StringAssert.DoesNotMatch(Fixture.Text(task), new System.Text.RegularExpressions.Regex(@"(^|\s)(On|ZapitBonsai|ZapitMatlab|zapitBonsai|zapitMatlab):"));
+        var timing = (OpenRigs.Opto.IOptoTask)task;
+        Assert.IsTrue(timing.ItiMinSeconds == 2.5 && timing.StimulusToResponseWindowSeconds == 0.5 && timing.ResponseWindowSeconds == 2.0);
+        Assert.IsTrue(timing.StimulusDurationSeconds == task.Stimulus.DurationSeconds && timing.ResponseToStimulusOffSeconds == task.Stimulus.ResponseToStimulusOffSeconds);
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
+        task.Optogenetics.LaserEnd = LaserEndMode.Duration;
+        OpenRigs.Opto.IOptoRules rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
+        Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitBonsai, rules.OptoDevice);
+        Assert.AreEqual(LaserEnd.AfterDuration, rules.Laser.End);
     }
 }

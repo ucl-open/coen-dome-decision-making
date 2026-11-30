@@ -152,72 +152,97 @@
       "type": "object"
     },
     "LaserEndMode": {
-      "description": "When the laser ends: duration (laserDurationSeconds after the trigger) or stimulusOff (the trial's stimulus off).",
+      "description": "When each trial's laser ends.",
       "enum": [
         "duration",
-        "stimulusOff"
+        "stimulusOff",
+        "outcome"
       ],
       "title": "LaserEndMode",
       "type": "string"
     },
+    "OptoDevice": {
+      "description": "The opto system that runs an experiment's trials, or none.",
+      "enum": [
+        "none",
+        "zapitBonsai",
+        "zapitMatlab"
+      ],
+      "title": "OptoDevice",
+      "type": "string"
+    },
     "Optogenetics": {
-      "description": "Zapit optogenetic stimulation: the lab's block (open_rigs.core.task Optogenetics) and this task's laser timing;\nlaserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the most the\nlaser runs. A repeated trial never has the laser on.\n\nTwo boxes in place of the lab's enabled choose the experiment's Zapit: zapitBonsai (ZapitDaq, Bonsai's own, on the NI card)\nor zapitMatlab (MATLAB Zapit over TCP), never both; neither is no optogenetics. The lab's enabled is kept inside, out of the\nschema and the file, as either box, so its checks run. An old file's enabled is dropped, so it ticks neither box, and\nenabled: true warns that it was ignored (OldZapitOnIgnored); enabled beside either box is refused. zapitMatlab, and\nenabled's reading, go when MATLAB Zapit is retired.",
-      "if": {
-        "anyOf": [
-          {
-            "additionalProperties": true,
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
             "properties": {
-              "zapitBonsai": {
-                "const": true
+              "device": {
+                "enum": [
+                  "zapitBonsai",
+                  "zapitMatlab"
+                ]
               }
             },
             "required": [
-              "zapitBonsai"
+              "device"
             ]
           },
-          {
-            "additionalProperties": true,
+          "then": {
             "properties": {
-              "zapitMatlab": {
-                "const": true
+              "zapitConditionsPath": {
+                "minLength": 1
+              },
+              "laserPowerMw": {
+                "type": "number"
               }
             },
             "required": [
-              "zapitMatlab"
+              "laserPowerMw"
             ]
           }
-        ]
-      },
-      "not": {
-        "allOf": [
-          {
-            "additionalProperties": true,
+        },
+        {
+          "else": {
             "properties": {
-              "zapitBonsai": {
-                "const": true
+              "laserDurationSeconds": {
+                "type": "number"
               }
             },
             "required": [
-              "zapitBonsai"
+              "laserDurationSeconds"
             ]
           },
-          {
-            "additionalProperties": true,
+          "if": {
             "properties": {
-              "zapitMatlab": {
-                "const": true
+              "laserEnd": {
+                "const": "outcome"
               }
             },
             "required": [
-              "zapitMatlab"
+              "laserEnd"
             ]
+          },
+          "then": {
+            "properties": {
+              "laserDurationSeconds": {
+                "type": "null"
+              }
+            }
           }
-        ]
-      },
+        }
+      ],
+      "description": "Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or\nnone. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the\nmost the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.",
       "properties": {
+        "device": {
+          "$ref": "#/$defs/OptoDevice",
+          "default": "none",
+          "description": "The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)",
+          "title": "Device"
+        },
         "zapitConditionsPath": {
           "default": "",
-          "description": "Path to the Zapit conditions file loaded in Zapit. Its top-level stimLocations01, stimLocations02, ... entries are the conditions, numbered 1 to N with no gaps. The launching app keeps a copy beside the task file at Go",
+          "description": "Path to the Zapit conditions file. Its top-level stimLocations01, stimLocations02, ... entries are the conditions, numbered 1 to N with no gaps. Required with a device; the launching app keeps a copy beside the task file at Go",
           "title": "ZapitConditionsPath",
           "type": "string"
         },
@@ -232,51 +257,46 @@
             }
           ],
           "default": null,
-          "description": "Laser power on laser-on trials, in mW, the same for every condition: sent to Zapit with each StartStimulus (overriding the conditions file's power; Zapit's laser calibration turns it into volts) and logged as laserPowerMw (0 on laser-off trials). Required with optogenetics on",
+          "description": "Laser power on laser-on trials, in mW, the same for every condition, logged as laserPowerMw (0 on laser-off trials). Required with a device",
           "title": "LaserPowerMw"
         },
         "laserOnProbability": {
-          "description": "Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are laser-off trials, sent a condition with the laser off",
+          "description": "Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are sent a condition with the laser off",
           "maximum": 1,
           "minimum": 0,
           "title": "LaserOnProbability",
           "type": "number"
         },
         "laserToStimulusSeconds": {
-          "description": "Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before the stimulus; 0 with it; negative after it. The trial's start is the end of the interval less the lead, max(this, 0), once the quiet waits hold, and the stimulus comes the lead after the trial's start in every experiment, optogenetics on or off, so timing never reveals Zapit; the trigger only with optogenetics. Zapit is armed during the interval and adds no time. Refused above itiMinSeconds - 0.2 s (Zapit's reply margin); each task adds its own limits",
+          "description": "Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser",
           "title": "LaserToStimulusSeconds",
           "type": "number"
         },
         "trialsBeforeLaser": {
-          "description": "Trials at the experiment's start with no laser-on trial among them (each still sends Zapit a condition, at 0 mW); laserOnProbability applies from the next trial",
+          "description": "Trials at the experiment's start with no laser-on trial among them (each still sent a condition, at 0 mW); laserOnProbability applies from the next trial",
           "minimum": 0,
           "title": "TrialsBeforeLaser",
           "type": "integer"
         },
-        "zapitBonsai": {
-          "default": false,
-          "description": "Zapit-Bonsai: an optogenetics experiment on ZapitDaq, Bonsai's own Zapit on this rig's NI card (rig.yml's Zapit-Bonsai fields: zapit.device and its lines). Every trial is armed with a condition of the experiment's bank, built from the conditions file by Zapit's setup before Go (laser off at 0 mW on laser-off trials: the galvos move and the masking light shows). Tick it before launch: ZapitDaq, the Zapit camera and the setup phase open at launch only when the task file then ticks it. Not with Zapit-MATLAB",
-          "title": "Zapit-Bonsai",
-          "type": "boolean"
-        },
-        "zapitMatlab": {
-          "default": false,
-          "description": "Zapit-MATLAB: an optogenetics experiment on MATLAB Zapit, over TCP to rig.yml's zapit host and port, with the conditions file loaded in Zapit (laser off at 0 mW on laser-off trials). MATLAB Zapit holds the NI card and the camera, which the workflow leaves free unless Zapit-Bonsai is ticked at launch. Not with Zapit-Bonsai. Goes when MATLAB Zapit is retired",
-          "title": "Zapit-MATLAB",
-          "type": "boolean"
-        },
         "laserEnd": {
           "$ref": "#/$defs/LaserEndMode",
           "default": "duration",
-          "description": "duration: the laser and the masking light stay on laserDurationSeconds from the trigger, whatever the mouse does; stimulusOff: until the trial's stimulus goes off (stimulus.durationSeconds after its onset or stimulus.responseToStimulusOffSeconds after the outcome, whichever comes first; the outcome when the stimulus never came on), at most laserDurationSeconds from the trigger. One for the experiment (an experiment field)",
+          "description": "When the laser and the masking light end: duration, laserDurationSeconds after the trigger; stimulusOff, at the trial's stimulus off, at most laserDurationSeconds after the trigger; outcome, at the trial's outcome, at most the longest trigger to response window's close plus 0.25 s, derived at Go. One for the experiment (an experiment field)",
           "title": "LaserEnd"
         },
         "laserDurationSeconds": {
-          "default": 1.5,
-          "description": "How long the laser and the masking light stay on, in seconds from the trigger (with laserEnd stimulusOff, the most they stay on). With optogenetics on, at most stimulusToResponseWindowSeconds + responseWindowSeconds (the trial's end: the window always runs in full) + itiMinSeconds - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s: Zapit is armed for the next trial only once this laser's whole trial has played, and arming takes up to 0.2 s before the next trigger (checked against the experiment's bank at Go; before Go only the ramp-down is known)",
-          "exclusiveMinimum": 0,
-          "title": "LaserDurationSeconds",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the laser stays on from the trigger (laserEnd duration), or the most it stays on (stimulusOff); required unless laserEnd is outcome, and absent then",
+          "title": "LaserDurationSeconds"
         }
       },
       "required": [
@@ -284,20 +304,6 @@
         "laserToStimulusSeconds",
         "trialsBeforeLaser"
       ],
-      "then": {
-        "additionalProperties": true,
-        "properties": {
-          "zapitConditionsPath": {
-            "minLength": 1
-          },
-          "laserPowerMw": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "laserPowerMw"
-        ]
-      },
       "title": "Optogenetics",
       "type": "object"
     },
@@ -865,7 +871,7 @@
         },
         "optogenetics": {
           "$ref": "#/$defs/Optogenetics",
-          "description": "Zapit optogenetic stimulation"
+          "description": "Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser"
         },
         "taskType": {
           "$ref": "#/$defs/TaskType",
@@ -913,12 +919,11 @@
         "rngSeed",
         "curriculum",
         "trialConditions",
-        "optogenetics.zapitBonsai",
-        "optogenetics.zapitMatlab",
+        "optogenetics.device",
         "optogenetics.zapitConditionsPath",
+        "optogenetics.laserEnd",
         "spouts.biasCorrection",
-        "taskType",
-        "optogenetics.laserEnd"
+        "taskType"
       ],
       "x-max-combinations": 1024,
       "x-required-conditions": [

@@ -86,8 +86,7 @@ taskParameters:
         rateHz: 10
   penaliseRandomProbes: false
   optogenetics:
-    zapitBonsai: false
-    zapitMatlab: false
+    device: none
     zapitConditionsPath: ''
     laserPowerMw: 3.0
     laserOnProbability: 0.5

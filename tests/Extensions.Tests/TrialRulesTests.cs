@@ -105,12 +105,13 @@ static class Rules
             if (task.TaskType == TaskType.DiscriminationLeftRight) Fixture.Weight(task, "audiovisualCoherent", 0);
         }
         if (edit != null) edit(task);
-        return new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank());
+        return new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
     }
 
     public static void Optogenetics(UclOpenCoenDomeDecisionMakingTaskParameters task)
     {
-        task.Optogenetics.ZapitBonsai = true;
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.LaserPowerMw = 3;
         task.Optogenetics.LaserDurationSeconds = 0.8;
         task.Optogenetics.TrialsBeforeLaser = 0;
@@ -123,7 +124,7 @@ static class Rules
     {
         var task = Fixture.Task("task-localization.yml", 4);
         task.Spouts.AlwaysIn = alwaysIn;
-        var trial = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank()).Next(null);
+        var trial = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).Next(null);
         trial.target = target;
         trial.rewardOfferedUl = rewardOfferedUl;
         trial.autoReward = trial.probeHeads = trial.singleSpoutOffered = false;
@@ -248,7 +249,7 @@ public class ResponseRuleTests
     public void TheLoopRunsTheDrawsTrialsInOrder()
     {
         // The same seed draws the same trials through the loop as TrialDraw alone, every trial a miss.
-        var run = new Harness(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 3)), Fixture.Speakers(), Fixture.Bank()));
+        var run = new Harness(new TrialRules(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 3)), Fixture.Speakers(), Fixture.Opto()));
         run.RunTo(200);
         var looped = run.Of(TrialEventKind.Start).Select(e => e.Trial).ToList();
         var drawn = Fixture.Draw(Fixture.Task("task-discrimination-left-right.yml", 3), looped.Count, t => Choice.NoResponse);
@@ -798,29 +799,6 @@ public class LaserTests
     }
 
     [TestMethod]
-    public void WithLaserEndStimulusOffGoAddsTheEarlyStopLead()
-    {
-        // ZapitDaq.EarlyStopLeadSeconds (0.1 s) lengthens the hold and shortens the longest cap Go allows, under stimulusOff alone.
-        Action<UclOpenCoenDomeDecisionMakingTaskParameters> off = t =>
-        {
-            Rules.Optogenetics(t);
-            t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = 3.2;
-            t.Stimulus.DurationSeconds = 0.6;
-        };
-        var free = ZapitDaqTrial.FreeAfterLaserSeconds(Fixture.Bank());
-        Assert.AreEqual(free + ZapitDaq.EarlyStopLeadSeconds, Rules.Make(off).Laser.TriggerHoldSeconds, 1e-12);
-        // The limit is 0.5 s to the window + the 2 s window (always in full: the trial's end) + 2 s interval - free - lead - 0.2 s
-        // arm: 3.55 s under stimulusOff, 3.65 s with laserEnd duration (no early stop, no lead).
-        var limit = 0.5 + 2 + 2 - free - ZapitDaq.EarlyStopLeadSeconds - ZapitDaqTrial.ArmSeconds;
-        Assert.AreEqual(3.55, limit, 1e-9);
-        Action<UclOpenCoenDomeDecisionMakingTaskParameters> cap = t => { off(t); t.Optogenetics.LaserDurationSeconds = limit; };
-        Rules.Make(cap);
-        StringAssert.Contains(Fixture.Refusal(() => Rules.Make(t => { off(t); t.Optogenetics.LaserDurationSeconds = limit + 0.05; })), "optogenetics.laserDurationSeconds (3.6 s) must be at most 3.55 s");
-        Rules.Make(t => { off(t); t.Optogenetics.LaserEnd = LaserEndMode.Duration; t.Optogenetics.LaserDurationSeconds = limit + 0.05; });   // duration: no early stop, no lead
-    }
-
-    [TestMethod]
     public void WithLaserEndStimulusOffZapitDaqTrialsArmsEveryTrialStreamed()
     {
         // lib-open-rigs lib build .26 streams a trial only when its Arm says UntilStopped, so its early stop ramps within
@@ -905,40 +883,17 @@ public class LaserTests
             foreach (var end in new[] { LaserEndMode.Duration, LaserEndMode.StimulusOff })
             {
                 var task = Fixture.Task(file, 1);
-                task.Optogenetics.ZapitBonsai = true;
+                task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+                task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
                 task.Optogenetics.LaserPowerMw = task.Optogenetics.LaserPowerMw ?? 3;   // the discriminations' files leave it to the experimenter
                 task.Optogenetics.LaserEnd = end;
                 Assert.AreEqual(2.5, task.Optogenetics.LaserDurationSeconds);
-                Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank())), file + " " + end);
+                Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())), file + " " + end);
                 task.Optogenetics.LaserDurationSeconds = end == LaserEndMode.Duration ? 4.2 : 4.1;
-                StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Bank())),
+                StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())),
                     end == LaserEndMode.Duration ? "must be at most 4.15 s" : "must be at most 4.05 s", file + " " + end);
             }
         }
-    }
-
-    [TestMethod]
-    public void WithLaserEndStimulusOffGoRefusesACapOrTriggerTheStimulusOffMakesPointless()
-    {
-        // The trigger 0.5 s before a 1 s stimulus: its off 1.5 s after the trigger, past a 1.4 s cap.
-        StringAssert.Contains(Fixture.Refusal(() => Rules.Make(t =>
-        {
-            Rules.Optogenetics(t);
-            t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = 1.4;
-            t.Stimulus.DurationSeconds = 1.0;
-        })), "optogenetics.laserDurationSeconds (1.4 s) is the laser's cap with optogenetics.laserEnd stimulusOff, but the stimulus goes off 1.5 s after the trigger (optogenetics.laserToStimulusSeconds 0.5 s + stimulus.durationSeconds 1 s)");
-        // The trigger 1 s after the onset of a 1 s stimulus: already off.
-        StringAssert.Contains(Fixture.Refusal(() => Rules.Make(t =>
-        {
-            Rules.Optogenetics(t);
-            t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserToStimulusSeconds = -1.0;
-            t.Stimulus.DurationSeconds = 1.0;
-        })), "optogenetics.laserToStimulusSeconds (-1 s) triggers the laser 1 s after the stimulus onset, when the stimulus (stimulus.durationSeconds 1 s) is already off");
-        // The same with a laser for its duration: no such rule.
-        Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserDurationSeconds = 1.4; t.Stimulus.DurationSeconds = 1.0; });
-        Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserToStimulusSeconds = -1.0; t.Stimulus.DurationSeconds = 1.0; });
     }
 
     [TestMethod]

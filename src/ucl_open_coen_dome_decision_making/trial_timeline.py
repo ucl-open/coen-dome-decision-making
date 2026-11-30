@@ -105,7 +105,7 @@ def _timing(t: dict) -> dict:
         "lickQuiet": s["lickQuietSeconds"],
         "wheelQuiet": s["wheelQuietSeconds"],
         "laser": ({"p": opto["laserOnProbability"], "lead": opto["laserToStimulusSeconds"], "dur": opto["laserDurationSeconds"],
-                   "mw": opto["laserPowerMw"]} if opto["zapitBonsai"] or opto["zapitMatlab"] else None),
+                   "mw": opto["laserPowerMw"], "end": opto["laserEnd"]} if opto["device"] != "none" else None),
     }
 
 
@@ -305,8 +305,9 @@ def _phases(t: dict, base: dict) -> list[list[str]]:
     rows.append(["ITI, to the next stimulus onset, drawn per trial", f"{_num(timing['itiMin'])}–{_num(timing['itiMax'])} s", "trialStructure.itiMin/MaxSeconds"])
     rows.append([f"Drinking time, inside the ITI after a reward ({_reward_text(base)})", f"{_num(timing['consume'])} s", "spouts.rewardConsumptionSeconds"])
     if timing["laser"]:
+        cap = " at most, to the stimulus off" if timing["laser"]["end"] == "stimulusOff" else ""
         rows.append([f"Laser on {_pct(timing['laser']['p'])} of trials, from {_num(timing['laser']['lead'])} s before the stimulus",
-                     f"{_num(timing['laser']['dur'])} s", "optogenetics.laserDurationSeconds"])
+                     f"{_num(timing['laser']['dur'])} s{cap}", "optogenetics.laserDurationSeconds"])
     return rows
 
 
