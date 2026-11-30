@@ -1269,11 +1269,14 @@ public class TrialConditionTests
         var task = Fixture.Task("task-localization.yml", 4);
         OpenRigs.Opto.IOptogenetics opto = task.Optogenetics;
         Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.None && !task.Optogenetics.On && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.Duration);
-        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.ZapitMatlab && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.StimulusOff);
-        Assert.IsTrue(task.Optogenetics.On && task.Optogenetics.ZapitMatlab && !task.Optogenetics.ZapitBonsai);
-        StringAssert.DoesNotMatch(Fixture.Text(task), new System.Text.RegularExpressions.Regex(@"(^|\s)(On|ZapitBonsai|ZapitMatlab|zapitBonsai|zapitMatlab):"));
+        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.ZapitBonsai && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.StimulusOff);
+        Assert.IsTrue(task.Optogenetics.On && task.Optogenetics.ZapitBonsai);
+        StringAssert.DoesNotMatch(Fixture.Text(task), new System.Text.RegularExpressions.Regex(@"(^|\s)(On|ZapitBonsai|zapitBonsai):"));
+        // zapitMatlab is a record label only (MATLAB Zapit is retired): a record holding it still reads.
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        Assert.AreEqual(OptoDevice.ZapitMatlab, TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(Fixture.Text(task)).TaskParameters.Optogenetics.Device);
         var timing = (OpenRigs.Opto.IOptoTask)task;
         Assert.IsTrue(timing.ItiMinSeconds == 2.5 && timing.StimulusToResponseWindowSeconds == 0.5 && timing.ResponseWindowSeconds == 2.0);
         Assert.IsTrue(timing.StimulusDurationSeconds == task.Stimulus.DurationSeconds && timing.ResponseToStimulusOffSeconds == task.Stimulus.ResponseToStimulusOffSeconds);

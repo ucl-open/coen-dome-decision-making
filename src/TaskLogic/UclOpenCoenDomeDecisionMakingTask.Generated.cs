@@ -663,7 +663,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The opto system that runs an experiment's trials, or none.
+    /// The opto system that runs an experiment's trials: none; zapitBonsai, ZapitDaq on this rig's NI card; zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
@@ -734,11 +734,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)
+        /// The opto system: none, or zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai. zapitMatlab is a record label only (OptoDevice)
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("device")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="device")]
-        [System.ComponentModel.DescriptionAttribute(@"The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)")]
+        [System.ComponentModel.DescriptionAttribute("The opto system: none, or zapitBonsai, ZapitDaq on this rig\'s NI card (rig.yml\'s " +
+            "Zapit-Bonsai fields), opened at launch only when the task file then says zapitBo" +
+            "nsai. zapitMatlab is a record label only (OptoDevice)")]
         public OptoDevice Device
         {
             get
@@ -2799,13 +2801,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser
+        /// Optogenetic stimulation: the opto device (none or zapitBonsai) and its laser
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("optogenetics", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="optogenetics")]
-        [System.ComponentModel.DescriptionAttribute("Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and i" +
-            "ts laser")]
+        [System.ComponentModel.DescriptionAttribute("Optogenetic stimulation: the opto device (none or zapitBonsai) and its laser")]
         public Optogenetics Optogenetics
         {
             get

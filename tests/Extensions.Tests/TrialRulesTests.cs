@@ -731,8 +731,7 @@ public class LaserTests
     [TestMethod]
     public void WithLaserEndStimulusOffATimedStimulusEndsTheLaserPastTheOutcome()
     {
-        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (13.1 s; main's MATLAB test has a 1 s stimulus and a 1.6 s cap,
-        // over the 1.3 s ZapitDaq allows here): a lick at 12.6 s answers, and the laser runs on to the stimulus off at 12.7 s.
+        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (13.1 s; the most ZapitDaq allows here): a lick at 12.6 s answers, and the laser runs on to the stimulus off at 12.7 s.
         var rules = Rules.Make(t =>
         {
             Rules.Optogenetics(t);
@@ -1090,7 +1089,7 @@ public class CheckTaskAtGoTests
         var rules = new BehaviorSubject<TrialRules>(Rules.Make());
         var clock = new Subject<double>();
         var events = new List<Event>();
-        new RunTrials().Process(rules, clock, new Subject<double>(), new Subject<bool>(), new Subject<bool>(), new Subject<ZapitDaqEvent>(), new Subject<OpenRigs.Devices.Zapit.ZapitReply>()).Subscribe(events.Add);
+        new RunTrials().Process(rules, clock, new Subject<double>(), new Subject<bool>(), new Subject<bool>(), new Subject<ZapitDaqEvent>()).Subscribe(events.Add);
         for (int ms = 10000; ms <= 12000; ms++) clock.OnNext(ms / 1000.0);
         CollectionAssert.AreEqual(new[] { TrialEventKind.Iti, TrialEventKind.Start, TrialEventKind.Stimulus, TrialEventKind.Update },
                                   events.Select(e => e.Kind).Take(4).ToList());

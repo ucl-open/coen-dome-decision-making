@@ -253,10 +253,9 @@ def _schema():
     return json.loads(SCHEMA.read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
-def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema(device):
+def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema():
     # The lab's block (open_rigs.rigs.opto Optogenetics): rig-control's schema check refuses them at launch, not Go.
-    on = {**ZAPIT_ON, "device": device}
+    on = ZAPIT_ON
     assert _with(opto=on).optogenetics.on
     with pytest.raises(ValidationError, match="laserPowerMw is not set"):
         _with(opto={**on, "laserPowerMw": None})
@@ -269,6 +268,17 @@ def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schem
         task["taskParameters"]["optogenetics"].update(opto)
         assert jsonschema.Draft202012Validator(_schema()).is_valid(task) == valid, opto
 
+
+def test_zapit_matlab_is_a_record_label_only():
+    # MATLAB Zapit is retired (Pip, 30 Nov 2026): its value stays so old records (BLUE-OPTO-2's launches, converted av-dome
+    # runs) validate and load; lib-open-rigs and Rig Control refuse to launch it. Its meaning lives here, in the enum.
+    device = _schema()["$defs"]["OptoDevice"]
+    assert device["enum"] == ["none", "zapitBonsai", "zapitMatlab"]
+    assert device["description"].endswith("zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.")
+    jsonschema = pytest.importorskip("jsonschema")
+    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())
+    task["taskParameters"]["optogenetics"].update({**ZAPIT_ON, "device": "zapitMatlab"})
+    assert jsonschema.Draft202012Validator(_schema()).is_valid(task)
 
 def test_the_old_switches_are_unknown_keys():
     # No backwards compatibility (Pip, 30 Nov 2026): enabled, zapitBonsai and zapitMatlab fail as any unknown key.

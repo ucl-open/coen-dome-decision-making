@@ -4,7 +4,6 @@ using OpenRigs.Audio;
 using OpenRigs.Core;
 using OpenRigs.Devices;
 using OpenRigs.Devices.Rigs;
-using OpenRigs.Devices.Zapit;   // MATLAB Zapit's ZapitReply: goes when MATLAB Zapit is retired
 using OpenRigs.Opto;
 using OpenRigs.Trials;
 using OpenRigs.Zapit;
@@ -77,7 +76,7 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), and its optogenetics the lab's rules (OpenRigs.Opto OptoExperiment: optogenetics.device this experiment's, with Zapit-Bonsai the experiment's Zapit bank, with Zapit-MATLAB the Zapit conditions file, the lead, the laser's end and limit, the trigger line's pulse). Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectOptoForTask's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
+[Description("Checks the task at Go and gives the trials' rules (TrialRules, tested C#): curriculum is present and well formed, each trial condition builds and the draw's rules hold on rig.yml's speakers for the task and every condition (TrialDraw.CheckTask), and its optogenetics the lab's rules (OpenRigs.Opto OptoExperiment: optogenetics.device this experiment's, with Zapit-Bonsai the experiment's Zapit bank, the lead, the laser's end and limit, the trigger line's pulse). Inputs: the task file's text and rig.yml; Zapit.Bank (none on a rig without ZapitDaq or before the setup loads one); ZapitRig (ConnectOptoForTask's: a value when ZapitDaq opened at launch). Stops the workflow naming every problem.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
@@ -791,13 +790,13 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
 }
 
 [Combinator]
-[Description("Runs the trials (lib-open-rigs TrialLoop on TrialRules, on its device through OpenRigs.Opto ZapitOpto). Inputs: the rules, the Harp clock, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events) and MATLAB Zapit's replies (ZapitReplies): the loop takes the replies with optogenetics.device zapitMatlab, else the events.")]
+[Description("Runs the trials (lib-open-rigs TrialLoop on TrialRules, on its device through OpenRigs.Opto ZapitOpto). Inputs: the rules, the Harp clock, the wheel in cm, the left and right lick states and ZapitDaq's events (Zapit.Events).")]
 [WorkflowElementCategory(ElementCategory.Combinator)]
 public class RunTrials
 {
     public IObservable<TrialEvent<Trial, DecisionUpdate, TrialOutcome>> Process(IObservable<TrialRules> rules, IObservable<double> clock,
-        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents, IObservable<ZapitReply> zapitReplies)
+        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents)
     {
-        return ZapitOpto.Observe<Trial, DecisionUpdate, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, zapitReplies, wheelCm);
+        return ZapitOpto.Observe<Trial, DecisionUpdate, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, wheelCm);
     }
 }

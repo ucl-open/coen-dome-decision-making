@@ -162,7 +162,7 @@
       "type": "string"
     },
     "OptoDevice": {
-      "description": "The opto system that runs an experiment's trials, or none.",
+      "description": "The opto system that runs an experiment's trials: none; zapitBonsai, ZapitDaq on this rig's NI card; zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.",
       "enum": [
         "none",
         "zapitBonsai",
@@ -192,7 +192,7 @@
         "device": {
           "$ref": "#/$defs/OptoDevice",
           "default": "none",
-          "description": "The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)",
+          "description": "The opto system: none, or zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai. zapitMatlab is a record label only (OptoDevice)",
           "title": "Device"
         },
         "zapitConditionsPath": {
@@ -840,7 +840,7 @@
         },
         "optogenetics": {
           "$ref": "#/$defs/Optogenetics",
-          "description": "Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser"
+          "description": "Optogenetic stimulation: the opto device (none or zapitBonsai) and its laser"
         },
         "taskType": {
           "$ref": "#/$defs/TaskType",
