@@ -179,8 +179,7 @@
         "properties": {
           "device": {
             "enum": [
-              "zapitBonsai",
-              "zapitMatlab"
+              "zapitBonsai"
             ]
           }
         },
