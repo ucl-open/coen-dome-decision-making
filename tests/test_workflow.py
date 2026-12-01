@@ -343,3 +343,29 @@ def test_each_trial_s_sound_carries_its_sync_copy():
     assert into == {"Source1": "AuditoryTrial?", "Source2": "StimulusSoundBuffers"}
     assert not [n for n in _named("Audio").iter(W + "Expression") if n.get(XSI) in lint.PER_ELEMENT]
     assert "Broadcast" not in TEXT and "ChannelActivation" not in TEXT and "PinkNoiseSync" not in TEXT
+
+
+def test_the_zapit_view_brightens_the_camera_s_frames_before_the_live_view():
+    # Audit 1 Dec 2026: ZapitViewWhite takes the camera's raw Frame, View and Still (Camera-Zapit.Frames) as Source1 and the
+    # white margin (Camera-Zapit.ViewWhiteMargin) as Source2, its settings mapped from ZapitRig (ViewWhiteSettings), into
+    # Camera-Zapit.Data; the group comes after ConnectOptoForTask and before ExperimentRecords and LiveView, which find
+    # each device by the subjects published before them.
+    top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
+    assert top.index("OpenRigs.Opto:ConnectOptoForTask.bonsai") < top.index("ZapitView") < top.index(lint.EXPERIMENT_RECORDS) < top.index("LiveView")
+    (view,) = [n for n in MAIN.find(W + "Workflow").find(W + "Nodes") if n.findtext(W + "Name") == "ZapitView"]
+    nodes, edges = lint.scope(view)
+    (white,) = [i for i, n in enumerate(nodes) if lint.kind(n) == "ext:ZapitViewWhite"]
+
+    def source(i: int) -> str:
+        """The subject a node's input chain starts from."""
+        while nodes[i].get(XSI) != "SubscribeSubject":
+            (i,) = [a for a, b, _ in edges if b == i]
+        return nodes[i].findtext(W + "Name")
+
+    inputs = {label: a for a, b, label in edges if b == white}
+    assert {label: source(a) for label, a in inputs.items()} == {
+        "Source1": "Camera-Zapit.Frames", "Source2": "Camera-Zapit.ViewWhiteMargin", "Source3": "ZapitRig"}
+    assert nodes[inputs["Source1"]].findtext(W + "Selector") == "Value.Frame,Value.View,Value.Still"
+    assert nodes[inputs["Source3"]].get(XSI) == "PropertyMapping"
+    (out,) = [b for a, b, _ in edges if a == white]
+    assert nodes[out].get(XSI) == "MulticastSubject" and nodes[out].findtext(W + "Name") == "Camera-Zapit.Data"
