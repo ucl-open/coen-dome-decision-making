@@ -628,7 +628,7 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
     public static TrialRules Create(string taskText, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
         return new TrialRules(taskText, rig.SpeakerArray,
-            (task, conditions) => OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, null));
+            (task, conditions) => OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen));
     }
 
     /// <summary>The experiment's laser timing (OptoExperiment.Laser), null with no device.</summary>
