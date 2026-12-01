@@ -1068,6 +1068,21 @@ public class ConsequenceTests
 public class CheckTaskAtGoTests
 {
     [TestMethod]
+    public void ZapitMatlabIsARecordLabelNeverLaunched()
+    {
+        // zapitMatlab stays in the schema's device enum so old records load (MATLAB Zapit ran them, retired 2026); a task file
+        // that still says it is refused at Go with the lib's sentence (OpenRigs.Opto), never run as none.
+        var task = Fixture.Task("task-localization.yml", 4);
+        Rules.Optogenetics(task);
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        var text = Fixture.Text(task);
+        Assert.AreEqual(OptoDevice.ZapitMatlab, OpenRigs.Core.TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text).TaskParameters.Optogenetics.Device);
+        var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
+        StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(text, rig, Fixture.Bank(), true)), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
+        StringAssert.Contains(Fixture.Refusal(() => new TrialRules(text, Fixture.Speakers(), Fixture.Opto())), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
+    }
+
+    [TestMethod]
     public void TheTaskIsCheckedOnceAtGoOnTheRigsSpeakers()
     {
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
