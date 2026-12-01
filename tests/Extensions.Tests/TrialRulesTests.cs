@@ -731,8 +731,7 @@ public class LaserTests
     [TestMethod]
     public void WithLaserEndStimulusOffATimedStimulusEndsTheLaserPastTheOutcome()
     {
-        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (13.1 s; main's MATLAB test has a 1 s stimulus and a 1.6 s cap,
-        // over the 1.3 s ZapitDaq allows here): a lick at 12.6 s answers, and the laser runs on to the stimulus off at 12.7 s.
+        // The stimulus 0.7 s long (12 to 12.7 s), the cap 1.3 s (13.1 s; the most ZapitDaq allows here): a lick at 12.6 s answers, and the laser runs on to the stimulus off at 12.7 s.
         var rules = Rules.Make(t =>
         {
             Rules.Optogenetics(t);
@@ -1069,6 +1068,21 @@ public class ConsequenceTests
 public class CheckTaskAtGoTests
 {
     [TestMethod]
+    public void ZapitMatlabIsARecordLabelNeverLaunched()
+    {
+        // zapitMatlab stays in the schema's device enum so old records load (MATLAB Zapit ran them, retired 2026); a task file
+        // that still says it is refused at Go with the lib's sentence (OpenRigs.Opto), never run as none.
+        var task = Fixture.Task("task-localization.yml", 4);
+        Rules.Optogenetics(task);
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        var text = Fixture.Text(task);
+        Assert.AreEqual(OptoDevice.ZapitMatlab, OpenRigs.Core.TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text).TaskParameters.Optogenetics.Device);
+        var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
+        StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(text, rig, Fixture.Bank(), true)), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
+        StringAssert.Contains(Fixture.Refusal(() => new TrialRules(text, Fixture.Speakers(), Fixture.Opto())), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
+    }
+
+    [TestMethod]
     public void TheTaskIsCheckedOnceAtGoOnTheRigsSpeakers()
     {
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
@@ -1090,7 +1104,7 @@ public class CheckTaskAtGoTests
         var rules = new BehaviorSubject<TrialRules>(Rules.Make());
         var clock = new Subject<double>();
         var events = new List<Event>();
-        new RunTrials().Process(rules, clock, new Subject<double>(), new Subject<bool>(), new Subject<bool>(), new Subject<ZapitDaqEvent>(), new Subject<OpenRigs.Devices.Zapit.ZapitReply>()).Subscribe(events.Add);
+        new RunTrials().Process(rules, clock, new Subject<double>(), new Subject<bool>(), new Subject<bool>(), new Subject<ZapitDaqEvent>()).Subscribe(events.Add);
         for (int ms = 10000; ms <= 12000; ms++) clock.OnNext(ms / 1000.0);
         CollectionAssert.AreEqual(new[] { TrialEventKind.Iti, TrialEventKind.Start, TrialEventKind.Stimulus, TrialEventKind.Update },
                                   events.Select(e => e.Kind).Take(4).ToList());
