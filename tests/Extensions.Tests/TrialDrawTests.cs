@@ -252,7 +252,7 @@ static class Fixture
     public static Func<UclOpenCoenDomeDecisionMakingTaskParameters, IList<BuiltTrialCondition>, OpenRigs.Opto.OptoExperiment> Opto(double rampDownSeconds = RampDownSeconds)
     {
         var bank = Bank(rampDownSeconds);
-        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai, null);
+        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai);
     }
 
     public static string Refusal(Action action)
