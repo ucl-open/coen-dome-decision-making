@@ -6,12 +6,15 @@ from pathlib import Path
 import pydantic
 import pytest
 import yaml
+from open_rigs.rigs import check_task
 from open_rigs.rigs import conditioned_task as ct
+from open_rigs.rigs.opto import optogenetics_problems
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
 from pydantic import ValidationError
 
 from ucl_open_coen_dome_decision_making.task import (
     MAX_WEIGHT_SUM,
+    OptoDevice,
     BiasCorrection,
     REQUIRED_CONDITIONS,
     RULES,
@@ -253,10 +256,9 @@ def _schema():
     return json.loads(SCHEMA.read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
-def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema(device):
+def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema():
     # The lab's block (open_rigs.rigs.opto Optogenetics): rig-control's schema check refuses them at launch, not Go.
-    on = {**ZAPIT_ON, "device": device}
+    on = ZAPIT_ON
     assert _with(opto=on).optogenetics.on
     with pytest.raises(ValidationError, match="laserPowerMw is not set"):
         _with(opto={**on, "laserPowerMw": None})
@@ -268,6 +270,35 @@ def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schem
                         ({**on, "device": "none", "zapitConditionsPath": "", "laserPowerMw": None}, True)):
         task["taskParameters"]["optogenetics"].update(opto)
         assert jsonschema.Draft202012Validator(_schema()).is_valid(task) == valid, opto
+
+
+def test_zapit_matlab_is_a_record_label_only():
+    # MATLAB Zapit is retired (Pip, 30 Nov 2026): its value stays so old records (BLUE-OPTO-2's launches, converted av-dome
+    # runs) validate and load; lib-open-rigs and Rig Control refuse to launch it. Its meaning lives here, in the enum.
+    device = _schema()["$defs"]["OptoDevice"]
+    assert device["enum"] == ["none", "zapitBonsai", "zapitMatlab"]
+    assert device["description"].endswith("zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.")
+    jsonschema = pytest.importorskip("jsonschema")
+    task = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())
+    task["taskParameters"]["optogenetics"].update({**ZAPIT_ON, "device": "zapitMatlab"})
+    assert jsonschema.Draft202012Validator(_schema()).is_valid(task)
+
+
+RETIRED = "MATLAB Zapit is retired: set the device to zapitBonsai or none"
+
+
+def test_a_zapit_matlab_record_loads_through_the_task_model_as_it_ran():
+    # Old records read back through the model (summaries, the trial timeline) keep the device they ran with.
+    assert _with(opto={**ZAPIT_ON, "device": "zapitMatlab"}).optogenetics.device == OptoDevice.ZAPIT_MATLAB
+
+
+@pytest.mark.parametrize("path", TASK_FILES, ids=lambda p: p.stem)
+def test_a_zapit_matlab_task_file_is_never_launched(path):
+    # Rig Control's model check at each edit and Launch (open_rigs.rigs.check_task) and the opto rules refuse it in so many words.
+    params = yaml.safe_load(path.read_text())["taskParameters"]
+    params["optogenetics"].update({**ZAPIT_ON, "device": "zapitMatlab"})
+    assert check_task.problems(UclOpenCoenDomeDecisionMakingTaskParameters, params) == [RETIRED]
+    assert optogenetics_problems(params, []) == [RETIRED]
 
 
 def test_the_old_switches_are_unknown_keys():
@@ -398,7 +429,7 @@ def test_a_quiet_wait_above_its_maximum_is_refused(structure):
 
 def test_the_constants_are_the_c_sharp_s():
     import re
-    logic = (CONFIG.parent / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (CONFIG.parent / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     # The laser's times and limits are lib-open-rigs' alone (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto).
     assert "OptoExperiment.Create(" in logic and not re.search(r"const double \w*Margin", logic)
     task_py = (CONFIG.parent / "src" / "ucl_open_coen_dome_decision_making" / "task.py").read_text(encoding="utf-8")
@@ -475,7 +506,7 @@ def test_a_response_window_opening_before_the_spouts_is_refused():
 
 def test_the_stimulus_rate_is_at_most_one_pulse_after_another():
     # 20 Hz is one 50 ms pulse after another: the C# pulse and the sound files' length.
-    cs = (CONFIG.parent / "src" / "Extensions" / "AuditoryStimulusSet.cs").read_text(encoding="utf-8-sig")
+    cs = (CONFIG.parent / "src" / "TaskLogic" / "AuditoryStimulusSet.cs").read_text(encoding="utf-8-sig")
     assert "public const double PulseSeconds = 0.05;" in cs
     with wave.open(str(CONFIG.parent / "src" / "sounds" / "filtered_pink_pulse_0.wav")) as w:
         assert w.getnframes() == 0.05 * w.getframerate()
@@ -694,7 +725,7 @@ def _property_names(node) -> set[str]:
 
 def test_the_generated_csharp_has_every_schema_field():
     # A field added to the model and schema but not regenerated into C# stops the workflow at Go: run regenerate-schemas.
-    generated = (CONFIG.parent / "src" / "Extensions" / "UclOpenCoenDomeDecisionMakingTask.Generated.cs").read_text(encoding="utf-8")
+    generated = (CONFIG.parent / "src" / "TaskLogic" / "UclOpenCoenDomeDecisionMakingTask.Generated.cs").read_text(encoding="utf-8")
     names = set(re.findall(r'JsonPropertyAttribute\("([^"]+)"', generated))
     assert names == _property_names(json.loads(SCHEMA.read_text(encoding="utf-8")))
 
@@ -851,7 +882,7 @@ def test_side_target_keeps_its_azimuth_read():
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
     # TrialDraw reads x-experiment-fields, x-max-combinations and the list fields from TaskSchema, generated with the schema.
-    assert (CONFIG.parent / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    assert (CONFIG.parent / "src" / "TaskLogic" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 @pytest.mark.parametrize("name", ["task-localization.yml", "task-discrimination-left-right.yml"])

@@ -41,9 +41,6 @@ namespace UclOpenCoenDomeDecisionMakingTask
         [Newtonsoft.Json.JsonIgnore, YamlDotNet.Serialization.YamlIgnore]
         public bool ZapitBonsai { get { return Device == OptoDevice.ZapitBonsai; } }
 
-        [Newtonsoft.Json.JsonIgnore, YamlDotNet.Serialization.YamlIgnore]
-        public bool ZapitMatlab { get { return Device == OptoDevice.ZapitMatlab; } }
-
         OpenRigs.Opto.OptoDevice IOptogenetics.Device { get { return OptoChoices.Parse<OpenRigs.Opto.OptoDevice>(Device); } }
         OpenRigs.Opto.LaserEndMode IOptogenetics.LaserEnd { get { return OptoChoices.Parse<OpenRigs.Opto.LaserEndMode>(LaserEnd); } }
     }

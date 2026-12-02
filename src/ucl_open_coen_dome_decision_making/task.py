@@ -57,7 +57,7 @@ class TrialStructure(Iti, ResponseWindow, ResponseWindowAlwaysFull, LickQuietWai
 
 
 class BiasCorrection(TaskBlock):
-    """The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of
+    """The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of
     right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
     counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
     toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
@@ -327,12 +327,25 @@ class Repeats(TaskBlock):
     )
 
 
+class OptoDevice(StrEnum):
+    """The opto system that runs an experiment's trials: none; zapitBonsai, ZapitDaq on this rig's NI card; zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched."""
+
+    NONE = "none"
+    ZAPIT_BONSAI = "zapitBonsai"
+    ZAPIT_MATLAB = "zapitMatlab"  # kept so old records validate and load; nothing runs it
+
+
 class Optogenetics(LabOptogenetics):
     """Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or
     none. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the
     most the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on."""
 
     LASER_ENDS: ClassVar[tuple[LaserEndMode, ...]] = (LaserEndMode.DURATION, LaserEndMode.STIMULUS_OFF)
+
+    device: OptoDevice = Field(
+        default=OptoDevice.NONE,
+        description="The opto system: none, or zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai. zapitMatlab is a record label only (OptoDevice)",
+    )
 
 
 class Curriculum(ct.Curriculum):
@@ -387,7 +400,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
             "no timeout, sound or flash, and a miss costs nothing"
         ),
     )
-    optogenetics: Optogenetics = Field(description="Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser")
+    optogenetics: Optogenetics = Field(description="Optogenetic stimulation: the opto device (none or zapitBonsai) and its laser")
     task_type: TaskType = Field(
         description=(
             "localization: the answer is a side, at that side's spout. "

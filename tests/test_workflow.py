@@ -148,23 +148,25 @@ def test_every_spout_move_is_spout_commands_over_the_trial_events():
 
 
 def test_the_opto_device_is_the_lab_s_three_includes():
-    # OpenRigs.Opto (Pip, 30 Nov 2026): ConnectOptoForTask at the top level (both Zapits, opened by optogenetics.device, and
+    # OpenRigs.Opto (Pip, 30 Nov 2026): ConnectOptoForTask at the top level (ZapitDaq, opened by optogenetics.device, and
     # OptogeneticsExperiment), OptoTrials in TaskLogic (the rules to the device's trials, by TrialRules.OptoDevice) and
     # ConditionedTaskLogsOpto in Logging; none of the pieces they carry, and no switch of the task's own.
     for path, group in ((lint.CONNECT_OPTO_FOR_TASK, None), (lint.OPTO_TRIALS, "TaskLogic"), (lint.CONDITIONED_TASK_LOGS_OPTO, "Logging")):
         assert TEXT.count(f'Path="{path}"') == 1
         if group:
             assert [n for n in _scope(_named(group))[0] if n.get("Path") == path]
-    for piece in (lint.ZAPIT_DAQ_FOR_TASK, lint.ZAPIT_FOR_TASK, lint.ZAPIT_DAQ_TRIALS, lint.ZAPIT_TRIALS, lint.CONDITIONED_TASK_LOGS_ZAPIT_DAQ,
+    for piece in (lint.ZAPIT_DAQ_FOR_TASK, lint.ZAPIT_DAQ_TRIALS, lint.CONDITIONED_TASK_LOGS_ZAPIT_DAQ,
                   "OpenRigs.Devices:ZapitLogs.bonsai", "OptogeneticsSwitch", "<scr:Name>Zapit"):
         assert piece not in TEXT, piece
+    # MATLAB Zapit is retired (2026): nothing of it is left, its includes, replies and switch included.
+    assert "matlab" not in TEXT.lower() and "ZapitReplies" not in TEXT
     assert not [n for n in MAIN.iter(W + "Expression") if n.findtext(W + "Name") in lint.OPTO_SWITCHES and "Subject" in (n.get(XSI) or "")]
     nodes, edges = _scope(_named("TaskLogic"))
     (trials,) = [i for i, n in enumerate(nodes) if n.get("Path") == lint.OPTO_TRIALS]
     assert not [e for e in edges if trials in e[:2]], "OptoTrials subscribes TrialRules itself"
-    # The loop reads both Zapits' answers; RunTrials (ZapitOpto) takes MATLAB Zapit's replies with zapitMatlab, else ZapitDaq's events.
+    # The loop reads ZapitDaq's events (Source6, test_task_logic_runs_the_trial_loop) and nothing more.
     (run,) = [i for i, n in enumerate(nodes) if _kind(n) == "ext:RunTrials"]
-    assert [nodes[a].findtext(W + "Name") for a, b, label in edges if b == run and label == "Source7"] == ["ZapitReplies"]
+    assert sorted(label for a, b, label in edges if b == run) == [f"Source{k}" for k in range(1, 7)]
     assert lint.OPTO_EXPECTED_FILES in TEXT and "ZapitDaqTrialCommand" not in TEXT and "SetZapitTriggerLine" not in TEXT
 
 
@@ -189,7 +191,7 @@ def test_the_shared_blocks_replace_the_local_copies():
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert lint.SPEAKER_MIXER not in TEXT and lint.PROJECTOR_DISPLAY not in TEXT
     assert not re.search(r'Path="Extensions\\', TEXT)
-    assert not list((ROOT / "src" / "Extensions").glob("*.bonsai"))
+    assert not list((ROOT / "src" / "TaskLogic").glob("*.bonsai"))
 
 
 def test_the_launch_properties():
@@ -341,3 +343,29 @@ def test_each_trial_s_sound_carries_its_sync_copy():
     assert into == {"Source1": "AuditoryTrial?", "Source2": "StimulusSoundBuffers"}
     assert not [n for n in _named("Audio").iter(W + "Expression") if n.get(XSI) in lint.PER_ELEMENT]
     assert "Broadcast" not in TEXT and "ChannelActivation" not in TEXT and "PinkNoiseSync" not in TEXT
+
+
+def test_the_zapit_view_puts_the_camera_s_frames_on_the_recording_s_scale_before_the_live_view():
+    # ZapitViewWhite takes the camera's raw View and Still (Camera-Zapit.Frames) as Source1 and the view's white margin
+    # (Camera-Zapit.ViewWhiteMargin) as Source2, its recording white mapped from ZapitRig (RecordingWhite), into
+    # Camera-Zapit.Data; the group comes after ConnectOptoForTask and before ExperimentRecords and LiveView, which find
+    # each device by the subjects published before them.
+    top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
+    assert top.index("OpenRigs.Opto:ConnectOptoForTask.bonsai") < top.index("ZapitView") < top.index(lint.EXPERIMENT_RECORDS) < top.index("LiveView")
+    (view,) = [n for n in MAIN.find(W + "Workflow").find(W + "Nodes") if n.findtext(W + "Name") == "ZapitView"]
+    nodes, edges = lint.scope(view)
+    (white,) = [i for i, n in enumerate(nodes) if lint.kind(n) == "ext:ZapitViewWhite"]
+
+    def source(i: int) -> str:
+        """The subject a node's input chain starts from."""
+        while nodes[i].get(XSI) != "SubscribeSubject":
+            (i,) = [a for a, b, _ in edges if b == i]
+        return nodes[i].findtext(W + "Name")
+
+    inputs = {label: a for a, b, label in edges if b == white}
+    assert {label: source(a) for label, a in inputs.items()} == {
+        "Source1": "Camera-Zapit.Frames", "Source2": "Camera-Zapit.ViewWhiteMargin", "Source3": "ZapitRig"}
+    assert nodes[inputs["Source1"]].findtext(W + "Selector") == "Value.View,Value.Still"
+    assert nodes[inputs["Source3"]].get(XSI) == "PropertyMapping"
+    (out,) = [b for a, b, _ in edges if a == white]
+    assert nodes[out].get(XSI) == "MulticastSubject" and nodes[out].findtext(W + "Name") == "Camera-Zapit.Data"

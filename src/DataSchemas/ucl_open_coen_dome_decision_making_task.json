@@ -53,7 +53,7 @@
       "type": "object"
     },
     "BiasCorrection": {
-      "description": "The spouts' bias correction (TrialRules, src/Extensions): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment\n(EXPERIMENT_FIELDS).",
+      "description": "The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment\n(EXPERIMENT_FIELDS).",
       "properties": {
         "enabled": {
           "default": false,
@@ -162,7 +162,7 @@
       "type": "string"
     },
     "OptoDevice": {
-      "description": "The opto system that runs an experiment's trials, or none.",
+      "description": "The opto system that runs an experiment's trials: none; zapitBonsai, ZapitDaq on this rig's NI card; zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.",
       "enum": [
         "none",
         "zapitBonsai",
@@ -179,8 +179,7 @@
         "properties": {
           "device": {
             "enum": [
-              "zapitBonsai",
-              "zapitMatlab"
+              "zapitBonsai"
             ]
           }
         },
@@ -192,7 +191,7 @@
         "device": {
           "$ref": "#/$defs/OptoDevice",
           "default": "none",
-          "description": "The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)",
+          "description": "The opto system: none, or zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai. zapitMatlab is a record label only (OptoDevice)",
           "title": "Device"
         },
         "zapitConditionsPath": {
@@ -840,7 +839,7 @@
         },
         "optogenetics": {
           "$ref": "#/$defs/Optogenetics",
-          "description": "Optogenetic stimulation: the opto device (none, zapitBonsai or zapitMatlab) and its laser"
+          "description": "Optogenetic stimulation: the opto device (none or zapitBonsai) and its laser"
         },
         "taskType": {
           "$ref": "#/$defs/TaskType",
