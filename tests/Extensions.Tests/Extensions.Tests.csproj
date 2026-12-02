@@ -16,7 +16,7 @@
     <!-- ZapitViewSettingsTests: main.bonsai's RecordingWhite built as Bonsai builds it -->
     <PackageReference Include="Bonsai.Scripting.Expressions" Version="2.10.0" />
     <!-- ZapitViewWhiteTests: the frame lib-open-rigs' camera records, the same package the workflow runs -->
-    <PackageReference Include="OpenRigs.Zapit" Version="0.1.1-coen-lab.28" />
+    <PackageReference Include="OpenRigs.Zapit" Version="0.1.1-coen-lab.29" />
   </ItemGroup>
 
   <ItemGroup>
