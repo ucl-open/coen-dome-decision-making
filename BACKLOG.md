@@ -10,8 +10,6 @@ What is still to do, then what has been decided and why. Closed work, audit roun
 - On a rig, with the `test` mouse (BLUE-OPTO-2 first; Pip at the rig):
   - The background noise heard from Ready; every sound at the same loudness as before.
   - `config\main.layout` saved in the editor on a machine with the Spinnaker SDK, then committed (`.bonsai\Setup.ps1` copies it).
-  - The ZapitTrigger line (DO3) on the scope or in the Behavior board and Zapit logs: rises at the trigger, falls `laserDurationSeconds` later, the masking light lit throughout and Zapit started on the rising edge; the laser-off Zapit command untried against Zapit.
-  - A rare hang at Stop (1 of 9 sweep runs, 14 Nov 2026; not caught in 31 cycles since): one camera's thread in SpinnakerNET's `ManagedCamera.Dispose` while the finalizer disposes another. Re-check on the next runs.
   - No experiment ends `completed`: nothing reports `Finished`, so every manifest says `stopped`. Needs an experiment end (a trial count or duration in the task file).
 - The photodiode square never reached the Behavior board's DIPort0 on GREEN-DOME-1 (4-6 Nov 2026: DIPort0 pulses at 120 Hz, the projector's own frames), so `stimulusOnsetTime` is Bonsai's render time. Needs a person at the rig: cover the sensor 5 s during a test run and decode DIPort0; report before changing wiring, mesh or workflow.
 - After a lick ends a trial the next interval starts 0 to 14 ms late (mean 3 ms; `itiStartTime` records the real start); trial 1's consequence comes 8 to 20 ms after its outcome (.NET's first-run compile). Fix only if it matters.
