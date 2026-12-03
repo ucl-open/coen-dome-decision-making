@@ -247,7 +247,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
     /// <summary>
     /// The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of
-    ///right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
+    ///right-target trials (a side target, so never a probe; both spouts offered, a choice, laser off; repeats count). Once both are full, after each
     ///counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
     ///toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
     ///buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
@@ -257,7 +257,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of
-    right-target trials (a side target, both spouts offered, a choice, not a repeat, laser off). Once both are full, after each
+    right-target trials (a side target, so never a probe; both spouts offered, a choice, laser off; repeats count). Once both are full, after each
     counted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps
     toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
     buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move

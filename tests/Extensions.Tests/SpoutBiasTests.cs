@@ -303,13 +303,15 @@ public class SpoutBiasTests
     }
 
     [TestMethod]
-    public void TheRuleCountsOnlySideTrialsAnsweredWithBothSpoutsUnrepeatedAndLaserOff()
+    public void TheRuleCountsOnlySideTrialsAnsweredWithBothSpoutsAndLaserOffRepeatsIncluded()
     {
         Assert.IsTrue(TrialRules.CountsForBias(Row(TargetWords.Left, Choice.Right)));
         Assert.IsFalse(TrialRules.CountsForBias(Row(TargetWords.NoReward, Choice.Right)), "a probe");
         Assert.IsFalse(TrialRules.CountsForBias(Row(TargetWords.Left, Choice.NoResponse)), "a miss");
         Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Left, choice = Choice.Left, singleSpoutOffered = true }), "one spout");
-        Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Left, choice = Choice.Left, repeatCount = 1 }), "a repeat");
+        Assert.IsTrue(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Left, choice = Choice.Left, repeatCount = 1 }), "a repeat has a right answer");
+        Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Random, choice = Choice.Left }), "a random probe");
+        Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.NoReward, choice = Choice.Left, repeatCount = 1 }), "a repeated probe");
         Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Left, choice = Choice.Left, laserPowerMw = 3 }), "the laser on");
     }
 
