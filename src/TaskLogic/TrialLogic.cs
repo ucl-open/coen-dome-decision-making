@@ -746,13 +746,13 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
         return outcome;
     }
 
-    /// <summary>Whether the bias correction counts a finished trial: a left or right target, both spouts offered, a left or right choice, not a repeat, the laser off.</summary>
+    /// <summary>Whether the bias correction counts a finished trial: a left or right target (a right answer to give, so never a
+    /// probe), both spouts offered, a left or right choice, the laser off. A repeat counts as a new draw does.</summary>
     internal static bool CountsForBias(TrialRow row)
     {
         return (row.target == TargetWords.Left || row.target == TargetWords.Right)
             && !row.singleSpoutOffered
             && (row.choice == Choice.Left || row.choice == Choice.Right)
-            && row.repeatCount == 0
             && row.laserPowerMw == 0;
     }
 
