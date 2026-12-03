@@ -2,23 +2,23 @@
 taskParameters:
   rngSeed: null
   curriculum:
-    id: 4
-    code: S04A
-    version: 55zp
-    path: A
-    label: Wide Contrasts
+    id: 8
+    code: S02B
+    version: 3jz7
+    path: B
+    label: Probes Added
     sha256: handover
   trialConditions:
-  - weight: 10
+  - weight: 375
     set:
       target: go
-      auditoryStimulus.initialLevelDbfs: mute
-  - weight: 10
-    set:
-      target: noGo
       visualStimulus.initialContrasts:
       - 0
-  - weight: 5
+  - weight: 375
+    set:
+      target: noGo
+      auditoryStimulus.initialLevelDbfs: mute
+  - weight: 125
     pairs:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
@@ -30,7 +30,7 @@ taskParameters:
       auditoryStimulus.initialAzimuthsDeg:
       - -90
       - 90
-  - weight: 5
+  - weight: 125
     pairs:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
@@ -42,7 +42,7 @@ taskParameters:
       auditoryStimulus.initialAzimuthsDeg:
       - 90
       - -90
-  - weight: 1
+  - weight: 30
     set:
       target: noReward
       visualStimulus.initialContrasts:
@@ -76,8 +76,6 @@ taskParameters:
     initialContrasts:
     - 0.5
     - 1.0
-    - 2.0
-    - 3.0
     initialAzimuthsDeg:
     - -60
     - 60

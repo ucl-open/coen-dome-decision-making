@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 3
     code: S03A
-    version: z3e3
+    version: zsxx
     path: A
     label: Conflict Added
     sha256: handover
@@ -23,7 +23,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60
@@ -35,7 +35,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60
@@ -44,7 +44,7 @@ taskParameters:
       - -90
   - weight: 1
     set:
-      target: random
+      target: noReward
       visualStimulus.initialContrasts:
       - 0
       auditoryStimulus.initialLevelDbfs: mute

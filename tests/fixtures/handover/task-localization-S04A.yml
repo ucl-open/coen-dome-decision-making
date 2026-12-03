@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 4
     code: S04A
-    version: v6jz
+    version: tmwz
     path: A
     label: Conflict Added
     sha256: handover
@@ -36,7 +36,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60
@@ -47,7 +47,7 @@ taskParameters:
       repeats.maxRepeats: 0
   - weight: 1
     set:
-      target: random
+      target: noReward
       visualStimulus.initialContrasts:
       - 0
       auditoryStimulus.initialAzimuthsDeg:

@@ -7,7 +7,6 @@
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": -60.0
       }
@@ -19,7 +18,6 @@
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": -60.0
       }
@@ -31,7 +29,6 @@
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": 60.0
       }
@@ -43,7 +40,6 @@
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": 60.0
       }

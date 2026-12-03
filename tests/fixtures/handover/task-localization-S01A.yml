@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 1
     code: S01A
-    version: gz9a
+    version: sh77
     path: A
     label: Coherent Only
     sha256: handover
@@ -47,7 +47,7 @@ taskParameters:
     responseToStimulusOffSeconds: null
   visualStimulus:
     initialContrasts:
-    - 3.0
+    - 1
     initialAzimuthsDeg:
     - -60
     - 60

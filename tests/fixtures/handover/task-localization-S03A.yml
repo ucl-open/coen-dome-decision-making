@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 3
     code: S03A
-    version: b86b
+    version: kn8s
     path: A
     label: Visual Added
     sha256: handover

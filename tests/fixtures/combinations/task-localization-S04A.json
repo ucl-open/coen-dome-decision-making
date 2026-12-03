@@ -233,7 +233,7 @@
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.25
       }
@@ -247,7 +247,7 @@
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.25
       }
@@ -261,7 +261,7 @@
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -275,7 +275,7 @@
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -289,7 +289,7 @@
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -303,7 +303,7 @@
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -317,7 +317,7 @@
         "auditoryStimulus.initialAzimuthsDeg": 0,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.0
       }
@@ -331,7 +331,7 @@
         "auditoryStimulus.initialAzimuthsDeg": 0,
         "repeats.maxRepeats": 0,
         "repeats.repeatOn": "never",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.0
       }

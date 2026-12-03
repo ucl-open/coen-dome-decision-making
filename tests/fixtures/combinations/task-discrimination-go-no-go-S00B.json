@@ -1,0 +1,48 @@
+{
+  "rows": [
+    {
+      "trialCombinationId": 0,
+      "trialConditionId": 0,
+      "trialType": "go",
+      "conditionWeight": 10,
+      "values": {
+        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "target": "go",
+        "visualStimulus.initialAzimuthsDeg": -60.0
+      }
+    },
+    {
+      "trialCombinationId": 1,
+      "trialConditionId": 0,
+      "trialType": "go",
+      "conditionWeight": 10,
+      "values": {
+        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "target": "go",
+        "visualStimulus.initialAzimuthsDeg": -60.0
+      }
+    },
+    {
+      "trialCombinationId": 2,
+      "trialConditionId": 0,
+      "trialType": "go",
+      "conditionWeight": 10,
+      "values": {
+        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "target": "go",
+        "visualStimulus.initialAzimuthsDeg": 60.0
+      }
+    },
+    {
+      "trialCombinationId": 3,
+      "trialConditionId": 0,
+      "trialType": "go",
+      "conditionWeight": 10,
+      "values": {
+        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "target": "go",
+        "visualStimulus.initialAzimuthsDeg": 60.0
+      }
+    }
+  ]
+}

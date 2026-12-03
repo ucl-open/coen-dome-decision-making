@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 4
     code: S04A
-    version: 3wgt
+    version: qvx4
     path: A
     label: Wide Contrasts
     sha256: handover
@@ -23,7 +23,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60
@@ -35,7 +35,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60
@@ -44,7 +44,7 @@ taskParameters:
       - -90
   - weight: 1
     set:
-      target: random
+      target: noReward
       visualStimulus.initialContrasts:
       - 0
       auditoryStimulus.initialLevelDbfs: mute
