@@ -66,7 +66,7 @@ class BiasCorrection(TaskBlock):
     moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
     (EXPERIMENT_FIELDS)."""
 
-    enabled: Bool = Field(default=False, description="Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files")
+    enabled: Bool = Field(default=False, description="Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; off by default (discriminationGoNoGo has one spout), on in the two-spout task files")
     trials_per_side: int = Field(default=10, ge=1, description="Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many")
     trials_dropped_after_move: int = Field(
         default=3,
@@ -113,7 +113,7 @@ class Spouts(LabSpouts):
     )
     bias_correction: BiasCorrection = Field(
         default=BiasCorrection(),
-        description="Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo",
+        description="Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo",
     )
 
 

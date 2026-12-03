@@ -57,7 +57,7 @@
       "properties": {
         "enabled": {
           "default": false,
-          "description": "Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files",
+          "description": "Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; off by default (discriminationGoNoGo has one spout), on in the two-spout task files",
           "title": "Enabled",
           "type": "boolean"
         },
@@ -548,7 +548,7 @@
             "threshold": 0.3,
             "maxOffsetSteps": 10000
           },
-          "description": "Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo"
+          "description": "Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo"
         }
       },
       "title": "Spouts",

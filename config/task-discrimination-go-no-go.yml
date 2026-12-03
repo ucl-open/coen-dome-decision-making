@@ -41,7 +41,7 @@ taskParameters:
     stimulusToSpoutsInSeconds: 0.5     # s, signed: from stimulus onset to spouts in; negative, before it (the trial starts that much earlier)
     rewardConsumptionSeconds: 1.5      # s to drink, inside the ITI: the spouts drawn out this long into it; at most itiMinSeconds, less any lead of the spouts before the stimulus
     singleSpoutProbability: 0.0        # chance only the target's spout comes in, on a scored trial with the spouts moving; unread in discriminationGoNoGo (the left spout alone)
-    biasCorrection:                    # spouts shifted sideways, a step at a time, toward the side the mouse neglects; one value per experiment
+    biasCorrection:                    # spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; one value per experiment
       enabled: false                   # off: discriminationGoNoGo uses the left spout alone, so refuses it; on by default in the two-spout task files
       trialsPerSide: 10                # counted trials of each target side the bias is worked out from
       trialsDroppedAfterMove: 3        # oldest results each side drops after a move, 0 to trialsPerSide: 0 slides on (the next counted trial can move again), trialsPerSide starts both again

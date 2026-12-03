@@ -302,13 +302,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse neglects; off by default (discriminationGoNoGo has one spout), on in the two-spout task files
+        /// Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; off by default (discriminationGoNoGo has one spout), on in the two-spout task files
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("enabled")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="enabled")]
         [System.ComponentModel.DescriptionAttribute("Bias correction on: the spouts move sideways, a step at a time, toward the side t" +
-            "he mouse neglects; off by default (discriminationGoNoGo has one spout), on in th" +
-            "e two-spout task files")]
+            "he mouse favours, so the neglected side\'s spout comes nearer its mouth; off by d" +
+            "efault (discriminationGoNoGo has one spout), on in the two-spout task files")]
         public bool Enabled
         {
             get
@@ -1870,14 +1870,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse neglects; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo
+        /// Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("biasCorrection")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="biasCorrection")]
-        [System.ComponentModel.DescriptionAttribute("Bias correction: the spouts shifted sideways, a step at a time, toward the side t" +
-            "he mouse neglects; each move sent as the next inter-trial interval begins. One v" +
-            "alue per experiment, off by default; refused on discriminationGoNoGo")]
+        [System.ComponentModel.DescriptionAttribute(@"Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo")]
         public BiasCorrection BiasCorrection
         {
             get
