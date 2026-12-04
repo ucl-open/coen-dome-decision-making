@@ -49,7 +49,7 @@ taskParameters:
       threshold: 0.3                   # fraction correct left less right above which the spouts move toward the mouse's left (below minus it, right)
       maxOffsetSteps: 10000            # furthest all moves together take the spouts' base, each way, in steps, 1 to 10000
   stimulus:
-    durationSeconds: 1.5       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
+    durationSeconds: 1.0       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
     rateHz: 8                  # pulses a second, sound and grating together, each 50 ms; at most 20
     responseToStimulusOffSeconds: null      # s from the response (a miss: the response window's end) to both off; 0 at the response; null: the response does not end them
   visualStimulus:
