@@ -117,7 +117,7 @@ var DATA = {
    "blurb": "One spout, the left: lick on a go trial, withhold on a noGo trial. A miss is never penalised.",
    "base": {
     "lead": 0.1,
-    "stim": 1.5,
+    "stim": 0.5,
     "rate": 8.0,
     "pulse": 0.05,
     "offAfterResponse": null,
@@ -142,8 +142,8 @@ var DATA = {
      "optogenetics.laserToStimulusSeconds"
     ],
     [
-     "Stimulus: 50 ms pulses at 8 Hz, grating and sound together (12 pulses)",
-     "1.5 s",
+     "Stimulus: 50 ms pulses at 8 Hz, grating and sound together (4 pulses)",
+     "0.5 s",
      "stimulus.durationSeconds, rateHz"
     ],
     [
@@ -174,7 +174,7 @@ var DATA = {
    ],
    "notes": [
     "The response window always runs in full (trialStructure.responseWindowAlwaysFull, fixed true): a lick gives the outcome (reward, or penalty sound and flash) at once, but the trial ends at the window's end, so it lasts the same whatever the mouse does.",
-    "The stimulus does not stop at the response (responseToStimulusOffSeconds null), so it always runs its full 1.5 s, after an early lick too.",
+    "The stimulus does not stop at the response (responseToStimulusOffSeconds null), so it always runs its full 0.5 s, after an early lick too.",
     "Every target trial's miss is auto-rewarded (autoRewardProbability 1), so no scored miss is penalised.",
     "A probe (target noReward) gets neither reward nor penalty, whatever the mouse does; its trial still runs to the window's end.",
     "The spouts stay in throughout (spouts.alwaysIn true): no spout moves within or between trials.",
@@ -195,7 +195,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -247,7 +247,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -304,7 +304,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -356,7 +356,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -408,7 +408,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -458,7 +458,7 @@ var DATA = {
    "blurb": "Two spouts. The answer is the modality, not the side: each condition's target names the spout.",
    "base": {
     "lead": 0.1,
-    "stim": 1.5,
+    "stim": 0.5,
     "rate": 8.0,
     "pulse": 0.05,
     "offAfterResponse": null,
@@ -483,8 +483,8 @@ var DATA = {
      "optogenetics.laserToStimulusSeconds"
     ],
     [
-     "Stimulus: 50 ms pulses at 8 Hz, grating and sound together (12 pulses)",
-     "1.5 s",
+     "Stimulus: 50 ms pulses at 8 Hz, grating and sound together (4 pulses)",
+     "0.5 s",
      "stimulus.durationSeconds, rateHz"
     ],
     [
@@ -520,7 +520,7 @@ var DATA = {
    ],
    "notes": [
     "The response window always runs in full (trialStructure.responseWindowAlwaysFull, fixed true): a lick gives the outcome (reward, or penalty sound and flash) at once, but the trial ends at the window's end, so it lasts the same whatever the mouse does.",
-    "The stimulus does not stop at the response (responseToStimulusOffSeconds null), so it always runs its full 1.5 s, after an early lick too.",
+    "The stimulus does not stop at the response (responseToStimulusOffSeconds null), so it always runs its full 0.5 s, after an early lick too.",
     "Every target trial's miss is auto-rewarded (autoRewardProbability 1), so no scored miss is penalised. The noResponse penalty only applies once a stage lowers that probability.",
     "A probe (target noReward) gets neither reward nor penalty, whatever the mouse does; its trial still runs to the window's end.",
     "The spouts stay in throughout (spouts.alwaysIn true): no spout moves within or between trials.",
@@ -541,7 +541,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -605,7 +605,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -669,7 +669,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -721,7 +721,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,
@@ -773,7 +773,7 @@ var DATA = {
       {
        "timing": {
         "lead": 0.1,
-        "stim": 1.5,
+        "stim": 0.5,
         "rate": 8.0,
         "pulse": 0.05,
         "offAfterResponse": null,

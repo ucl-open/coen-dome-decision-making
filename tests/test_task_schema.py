@@ -517,10 +517,14 @@ def test_the_stimulus_rate_is_at_most_one_pulse_after_another():
 
 def test_every_task_file_shares_one_stimulus_block():
     # Pip's rule: what the grating and the sound share is the stimulus's, not the trial structure's.
+    # Each task keeps its own duration (discrimination 0.5 s, localization 1.5 s, 4 Dec 2026).
     for path in TASK_FILES:
         task = yaml.safe_load(path.read_text())["taskParameters"]
         assert "visualStimulusSeconds" not in task["trialStructure"]
-        assert task["stimulus"] == {"durationSeconds": 1.5, "rateHz": 8, "responseToStimulusOffSeconds": None}
+        stimulus = dict(task["stimulus"])
+        duration = stimulus.pop("durationSeconds")
+        assert duration is None or (isinstance(duration, (int, float)) and duration > 0), path.name
+        assert stimulus == {"rateHz": 8, "responseToStimulusOffSeconds": None}, path.name
 
 
 def test_each_committed_condition_s_trial_type_is_derived_and_logged_and_never_stored():
