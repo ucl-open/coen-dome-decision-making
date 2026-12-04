@@ -345,27 +345,10 @@ def test_each_trial_s_sound_carries_its_sync_copy():
     assert "Broadcast" not in TEXT and "ChannelActivation" not in TEXT and "PinkNoiseSync" not in TEXT
 
 
-def test_the_zapit_view_puts_the_camera_s_frames_on_the_recording_s_scale_before_the_live_view():
-    # ZapitViewWhite takes the camera's raw View and Still (Camera-Zapit.Frames) as Source1 and the view's white margin
-    # (Camera-Zapit.ViewWhiteMargin) as Source2, its recording white mapped from ZapitRig (RecordingWhite), into
-    # Camera-Zapit.Data; the group comes after ConnectOptoForTask and before ExperimentRecords and LiveView, which find
-    # each device by the subjects published before them.
-    top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
-    assert top.index("OpenRigs.Opto:ConnectOptoForTask.bonsai") < top.index("ZapitView") < top.index(lint.EXPERIMENT_RECORDS) < top.index("LiveView")
-    (view,) = [n for n in MAIN.find(W + "Workflow").find(W + "Nodes") if n.findtext(W + "Name") == "ZapitView"]
-    nodes, edges = lint.scope(view)
-    (white,) = [i for i, n in enumerate(nodes) if lint.kind(n) == "ext:ZapitViewWhite"]
-
-    def source(i: int) -> str:
-        """The subject a node's input chain starts from."""
-        while nodes[i].get(XSI) != "SubscribeSubject":
-            (i,) = [a for a, b, _ in edges if b == i]
-        return nodes[i].findtext(W + "Name")
-
-    inputs = {label: a for a, b, label in edges if b == white}
-    assert {label: source(a) for label, a in inputs.items()} == {
-        "Source1": "Camera-Zapit.Frames", "Source2": "Camera-Zapit.ViewWhiteMargin", "Source3": "ZapitRig"}
-    assert nodes[inputs["Source1"]].findtext(W + "Selector") == "Value.View,Value.Still"
-    assert nodes[inputs["Source3"]].get(XSI) == "PropertyMapping"
-    (out,) = [b for a, b, _ in edges if a == white]
-    assert nodes[out].get(XSI) == "MulticastSubject" and nodes[out].findtext(W + "Name") == "Camera-Zapit.Data"
+def test_the_zapit_camera_s_view_is_connect_for_task_zapit_daq_s():
+    # lib-open-rigs' ConnectForTaskZapitDaq (inside ConnectOptoForTask) publishes Camera-Zapit.Data on the recording's
+    # scale, its one writer; the task neither declares nor multicasts it and has no view of its own.
+    writers = [e for e in MAIN.iter(W + "Expression") if e.get(XSI) in {"rx:PublishSubject", "rx:BehaviorSubject", "rx:ReplaySubject", "rx:AsyncSubject", "MulticastSubject"}
+               and "Camera-Zapit.Data" in {c.text for c in e}]
+    assert writers == []
+    assert "ZapitView" not in TEXT and "ZapitShownFrame" not in TEXT
