@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 2
     code: S02A
-    version: ptth
+    version: 46jj
     path: A
     label: Right Added
     sha256: handover
@@ -23,7 +23,7 @@ taskParameters:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
     set:
-      target: random
+      target: noReward
       visualStimulus.initialAzimuthsDeg:
       - -60
       - 60

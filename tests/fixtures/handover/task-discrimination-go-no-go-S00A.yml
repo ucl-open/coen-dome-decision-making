@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 0
     code: S00A
-    version: 3jgt
+    version: p4v4
     path: A
     label: Habituation
     sha256: handover
@@ -12,7 +12,6 @@ taskParameters:
   - weight: 10
     set:
       target: go
-      auditoryStimulus.initialLevelDbfs: mute
   trialStructure:
     itiMinSeconds: 2.5
     itiMaxSeconds: 3.5
@@ -49,7 +48,7 @@ taskParameters:
     initialSpatialFrequencyCpd: 0.066666667
     initialTemporalFrequencyHz: 0
   auditoryStimulus:
-    initialLevelDbfs: -40
+    initialLevelDbfs: mute
     initialElevationDeg: 15
     initialAzimuthsDeg:
     - -90

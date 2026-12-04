@@ -164,7 +164,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -177,7 +177,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -190,7 +190,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -203,7 +203,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -216,7 +216,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -229,7 +229,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.5
       }
@@ -242,7 +242,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -255,7 +255,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 1.0
       }
@@ -268,7 +268,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.0
       }
@@ -281,7 +281,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": -60.0,
         "visualStimulus.initialContrasts": 0.0
       }
@@ -294,7 +294,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.0
       }
@@ -307,7 +307,7 @@
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "random",
+        "target": "noReward",
         "visualStimulus.initialAzimuthsDeg": 60.0,
         "visualStimulus.initialContrasts": 0.0
       }

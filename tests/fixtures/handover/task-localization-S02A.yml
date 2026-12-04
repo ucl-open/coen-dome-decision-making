@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 2
     code: S02A
-    version: zxj8
+    version: gm2x
     path: A
     label: Auditory Added
     sha256: handover

@@ -2,23 +2,23 @@
 taskParameters:
   rngSeed: null
   curriculum:
-    id: 2
+    id: 3
     code: S02A
-    version: u9vr
+    version: prm7
     path: A
-    label: No-Go Added
+    label: Probes Added
     sha256: handover
   trialConditions:
-  - weight: 10
+  - weight: 375
     set:
       target: go
       auditoryStimulus.initialLevelDbfs: mute
-  - weight: 10
+  - weight: 375
     set:
       target: noGo
       visualStimulus.initialContrasts:
       - 0
-  - weight: 10
+  - weight: 125
     pairs:
     - - visualStimulus.initialAzimuthsDeg
       - auditoryStimulus.initialAzimuthsDeg
@@ -30,6 +30,24 @@ taskParameters:
       auditoryStimulus.initialAzimuthsDeg:
       - -90
       - 90
+  - weight: 125
+    pairs:
+    - - visualStimulus.initialAzimuthsDeg
+      - auditoryStimulus.initialAzimuthsDeg
+    set:
+      target: noReward
+      visualStimulus.initialAzimuthsDeg:
+      - -60
+      - 60
+      auditoryStimulus.initialAzimuthsDeg:
+      - 90
+      - -90
+  - weight: 30
+    set:
+      target: noReward
+      visualStimulus.initialContrasts:
+      - 0
+      auditoryStimulus.initialLevelDbfs: mute
   trialStructure:
     itiMinSeconds: 2.5
     itiMaxSeconds: 3.5

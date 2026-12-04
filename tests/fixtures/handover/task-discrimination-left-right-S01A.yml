@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 1
     code: S01A
-    version: 73s6
+    version: aqv8
     path: A
     label: Left Only
     sha256: handover
