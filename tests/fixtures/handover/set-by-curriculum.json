@@ -1,0 +1,115 @@
+{
+  "task-discrimination-go-no-go-S00A.yml": [
+    "auditoryStimulus.initialLevelDbfs",
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-go-no-go-S00B.yml": [
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-go-no-go-S01A.yml": [
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-go-no-go-S01B.yml": [
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-go-no-go-S02A.yml": [
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-go-no-go-S02B.yml": [
+    "autoRewardProbability",
+    "penalty.incorrect.timeoutSeconds",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-left-right-S00A.yml": [
+    "autoRewardProbability",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-left-right-S01A.yml": [
+    "autoRewardProbability",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-left-right-S02A.yml": [
+    "autoRewardProbability",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-left-right-S03A.yml": [
+    "autoRewardProbability",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-discrimination-left-right-S04A.yml": [
+    "autoRewardProbability",
+    "spouts.alwaysIn",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-localization-S00A.yml": [
+    "autoRewardProbability",
+    "repeats.maxRepeats",
+    "repeats.repeatOn",
+    "spouts.singleSpoutProbability",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-localization-S01A.yml": [
+    "autoRewardProbability",
+    "repeats.maxRepeats",
+    "repeats.repeatOn",
+    "spouts.singleSpoutProbability",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-localization-S02A.yml": [
+    "autoRewardProbability",
+    "repeats.maxRepeats",
+    "repeats.repeatOn",
+    "spouts.singleSpoutProbability",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-localization-S03A.yml": [
+    "autoRewardProbability",
+    "repeats.maxRepeats",
+    "repeats.repeatOn",
+    "spouts.singleSpoutProbability",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ],
+  "task-localization-S04A.yml": [
+    "autoRewardProbability",
+    "repeats.maxRepeats",
+    "repeats.repeatOn",
+    "spouts.singleSpoutProbability",
+    "trialConditions",
+    "visualStimulus.initialContrasts"
+  ]
+}

@@ -69,7 +69,7 @@ taskParameters:
       threshold: 0.3
       maxOffsetSteps: 10000
   stimulus:
-    durationSeconds: 1.5
+    durationSeconds: 0.5
     rateHz: 8
     responseToStimulusOffSeconds: null
   visualStimulus:

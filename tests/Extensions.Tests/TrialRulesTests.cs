@@ -389,8 +389,8 @@ public class CueTests
     [TestMethod]
     public void TheStimulusOffComesFromTheStimulusSpoutsInFromTheStimulusAndSpoutsOutFromTheNextIti()
     {
-        // stimulus.durationSeconds 1.5 (responseToStimulusOffSeconds null), spouts.stimulusToSpoutsInSeconds 0.5, spouts.rewardConsumptionSeconds 1.5; a correct lick at 12.5 s, as the spouts arrive, no timeout.
-        var run = new Harness(Rules.Make());
+        // stimulus.durationSeconds 1.5 (set here, to end after the outcome; responseToStimulusOffSeconds null), spouts.stimulusToSpoutsInSeconds 0.5, spouts.rewardConsumptionSeconds 1.5; a correct lick at 12.5 s, as the spouts arrive, no timeout.
+        var run = new Harness(Rules.Make(t => { t.Stimulus.DurationSeconds = 1.5; t.Stimulus.ResponseToStimulusOffSeconds = null; }));
         run.RunTo(12.05);
         var right = run.Spout(true);
         run.At(12.5, h => h.Lick(right)).RunTo(16.5);
@@ -1089,13 +1089,18 @@ public class CheckTaskAtGoTests
         var unfilled = Fixture.Task("task-localization.yml", 4);
         unfilled.Curriculum = null;
         StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(Fixture.Text(unfilled), rig, null, false)), "The task file's curriculum is empty");
-        var rules = TrialRules.Create(Fixture.Text(Fixture.Task("task-discrimination-left-right.yml", 4)), rig, null, false);
+        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
+        var rules = TrialRules.Create(Fixture.Text(task), rig, null, false);
         Assert.IsNull(rules.Laser, "no optogenetics");
         Assert.AreEqual("S04A-k7f2", rules.CurriculumStage);
         var timing = rules.Timing(rules.Draw(null));
-        Assert.IsTrue(timing.LaserToStimulusSeconds == 0.1 && !timing.Laser && timing.ResponseDelaySeconds == 0.5 && timing.ResponseWindowSeconds == 2.0);
+        Assert.IsFalse(timing.Laser);
+        Assert.AreEqual(task.Optogenetics.LaserToStimulusSeconds, timing.LaserToStimulusSeconds, "optogenetics.laserToStimulusSeconds");
+        Assert.AreEqual(task.TrialStructure.StimulusToResponseWindowSeconds, timing.ResponseDelaySeconds, "trialStructure.stimulusToResponseWindowSeconds");
+        Assert.AreEqual(task.TrialStructure.ResponseWindowSeconds, timing.ResponseWindowSeconds, "trialStructure.responseWindowSeconds");
         CollectionAssert.AreEqual(new[] { OpenRigs.Trials.Spouts.InCue, OpenRigs.Trials.Spouts.OutCue }, timing.Cues.Select(c => c.Name).ToList());
-        Assert.IsTrue(timing.StimulusDurationSeconds == 1.5 && timing.ResponseToStimulusOffSeconds == null, "stimulus.durationSeconds and responseToStimulusOffSeconds");
+        Assert.AreEqual(task.Stimulus.DurationSeconds, timing.StimulusDurationSeconds, "stimulus.durationSeconds");
+        Assert.AreEqual(task.Stimulus.ResponseToStimulusOffSeconds, timing.ResponseToStimulusOffSeconds, "stimulus.responseToStimulusOffSeconds");
     }
 
     [TestMethod]

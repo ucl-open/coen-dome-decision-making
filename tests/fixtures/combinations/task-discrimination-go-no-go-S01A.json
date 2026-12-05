@@ -10,7 +10,7 @@
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.5
+        "visualStimulus.initialContrasts": 1.0
       }
     },
     {
@@ -23,7 +23,7 @@
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.5
+        "visualStimulus.initialContrasts": 1.0
       }
     },
     {
@@ -36,7 +36,7 @@
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.5
+        "visualStimulus.initialContrasts": 1.0
       }
     },
     {
@@ -49,141 +49,63 @@
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "go",
         "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.5
+        "visualStimulus.initialContrasts": 1.0
       }
     },
     {
       "trialCombinationId": 4,
-      "trialConditionId": 0,
-      "trialType": "go",
+      "trialConditionId": 1,
+      "trialType": "noGo",
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "go",
+        "auditoryStimulus.initialLevelDbfs": -40,
+        "target": "noGo",
         "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialContrasts": 0.0
       }
     },
     {
       "trialCombinationId": 5,
-      "trialConditionId": 0,
-      "trialType": "go",
+      "trialConditionId": 1,
+      "trialType": "noGo",
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "go",
+        "auditoryStimulus.initialLevelDbfs": -40,
+        "target": "noGo",
         "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialContrasts": 0.0
       }
     },
     {
       "trialCombinationId": 6,
-      "trialConditionId": 0,
-      "trialType": "go",
+      "trialConditionId": 1,
+      "trialType": "noGo",
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "go",
+        "auditoryStimulus.initialLevelDbfs": -40,
+        "target": "noGo",
         "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialContrasts": 0.0
       }
     },
     {
       "trialCombinationId": 7,
-      "trialConditionId": 0,
-      "trialType": "go",
+      "trialConditionId": 1,
+      "trialType": "noGo",
       "conditionWeight": 10,
       "values": {
         "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": "mute",
-        "target": "go",
+        "auditoryStimulus.initialLevelDbfs": -40,
+        "target": "noGo",
         "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialContrasts": 0.0
       }
     },
     {
       "trialCombinationId": 8,
-      "trialConditionId": 1,
-      "trialType": "noGo",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
-      }
-    },
-    {
-      "trialCombinationId": 9,
-      "trialConditionId": 1,
-      "trialType": "noGo",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
-      }
-    },
-    {
-      "trialCombinationId": 10,
-      "trialConditionId": 1,
-      "trialType": "noGo",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
-      }
-    },
-    {
-      "trialCombinationId": 11,
-      "trialConditionId": 1,
-      "trialType": "noGo",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
-      }
-    },
-    {
-      "trialCombinationId": 12,
-      "trialConditionId": 2,
-      "trialType": "audiovisualCoherent",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.5
-      }
-    },
-    {
-      "trialCombinationId": 13,
-      "trialConditionId": 2,
-      "trialType": "audiovisualCoherent",
-      "conditionWeight": 10,
-      "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
-        "auditoryStimulus.initialLevelDbfs": -40,
-        "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.5
-      }
-    },
-    {
-      "trialCombinationId": 14,
       "trialConditionId": 2,
       "trialType": "audiovisualCoherent",
       "conditionWeight": 10,
@@ -196,7 +118,7 @@
       }
     },
     {
-      "trialCombinationId": 15,
+      "trialCombinationId": 9,
       "trialConditionId": 2,
       "trialType": "audiovisualCoherent",
       "conditionWeight": 10,
