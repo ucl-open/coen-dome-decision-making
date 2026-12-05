@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 3
     code: S02A
-    version: prm7
+    version: tct5
     path: A
     label: Probes Added
     sha256: handover
@@ -13,6 +13,8 @@ taskParameters:
     set:
       target: go
       auditoryStimulus.initialLevelDbfs: mute
+      visualStimulus.initialContrasts:
+      - 1.0
   - weight: 375
     set:
       target: noGo
@@ -30,6 +32,8 @@ taskParameters:
       auditoryStimulus.initialAzimuthsDeg:
       - -90
       - 90
+      visualStimulus.initialContrasts:
+      - 1.0
   - weight: 125
     pairs:
     - - visualStimulus.initialAzimuthsDeg
@@ -42,6 +46,8 @@ taskParameters:
       auditoryStimulus.initialAzimuthsDeg:
       - 90
       - -90
+      visualStimulus.initialContrasts:
+      - 1.0
   - weight: 30
     set:
       target: noReward
@@ -57,7 +63,7 @@ taskParameters:
     stimulusToResponseWindowSeconds: 0.5
     responseWindowSeconds: 2.0
   spouts:
-    alwaysIn: false
+    alwaysIn: true
     stimulusToSpoutsInSeconds: 0.5
     rewardConsumptionSeconds: 1.5
     singleSpoutProbability: 0.0
@@ -69,7 +75,7 @@ taskParameters:
       threshold: 0.3
       maxOffsetSteps: 10000
   stimulus:
-    durationSeconds: 1.5
+    durationSeconds: 0.5
     rateHz: 8
     responseToStimulusOffSeconds: null
   visualStimulus:
@@ -99,7 +105,7 @@ taskParameters:
   autoRewardProbability: 0.0
   penalty:
     incorrect:
-      timeoutSeconds: 4.0
+      timeoutSeconds: 8.0
       sound:
         levelDbfs: -35
       flash:

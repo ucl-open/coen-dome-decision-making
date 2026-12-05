@@ -4,7 +4,7 @@ taskParameters:
   curriculum:
     id: 0
     code: S00A
-    version: p4v4
+    version: bsfn
     path: A
     label: Habituation
     sha256: handover
@@ -33,7 +33,7 @@ taskParameters:
       threshold: 0.3
       maxOffsetSteps: 10000
   stimulus:
-    durationSeconds: 1.5
+    durationSeconds: 0.5
     rateHz: 8
     responseToStimulusOffSeconds: null
   visualStimulus:
@@ -62,7 +62,7 @@ taskParameters:
   autoRewardProbability: 1.0
   penalty:
     incorrect:
-      timeoutSeconds: 4.0
+      timeoutSeconds: 8.0
       sound:
         levelDbfs: -35
       flash:
