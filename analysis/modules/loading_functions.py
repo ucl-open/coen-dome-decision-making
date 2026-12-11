@@ -1,12 +1,11 @@
 """Load coen-dome-decision-making experiments and score them from WorkflowData_Trials (schemas/trial-columns.yml).
 
-Nothing here runs on import. Finding and loading experiments, and their stage and conditions, are lib-open-rigs'
-open_rigs.experiments (an experiment is `<root>/sub-<mouse>/ses-<id>_<DateTime>`, as the lab's ingest puts them on jacuzzi,
-Live-Data; its columns from the experiment's own manifest.json); this module scores them."""
+Nothing here runs on import. Finding and loading experiments, and their stage and conditions, are experiments.py (an experiment is
+`<root>/sub-<mouse>/ses-<id>_<DateTime>`, as the lab's ingest puts them on jacuzzi, Live-Data; its columns from the experiment's own manifest.json); this module scores them."""
 
 import pandas as pd
-from open_rigs import experiments
-from open_rigs.experiments import curriculum_stage, trial_conditions, trial_weights  # noqa: F401 (this module's API)
+from modules import experiments
+from modules.experiments import curriculum_stage, trial_conditions, trial_weights  # noqa: F401 (this module's API)
 
 REPO = "coen-dome-decision-making"   # the repository whose experiments count, by name alone (any owner, fork or branch)
 SCORED = ("correct", "incorrect")   # outcome probe has no right answer, noResponse and auto are no choice: none is counted
