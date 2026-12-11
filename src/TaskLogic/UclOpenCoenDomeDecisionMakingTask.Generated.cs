@@ -252,8 +252,9 @@ namespace UclOpenCoenDomeDecisionMakingTask
     ///toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
     ///buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
     ///again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
-    ///moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
-    ///(EXPERIMENT_FIELDS).
+    ///moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. startOffsetSteps, the offset
+    ///carried from the mouse's previous bias-corrected run (app-rig-control's, at Go), is moved once before the first trial and
+    ///the moves add to it, maxOffsetSteps capping the total. One value per experiment (EXPERIMENT_FIELDS).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of
@@ -262,8 +263,9 @@ namespace UclOpenCoenDomeDecisionMakingTask
     toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
     buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
     again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
-    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
-    (EXPERIMENT_FIELDS).")]
+    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. startOffsetSteps, the offset
+    carried from the mouse's previous bias-corrected run (app-rig-control's, at Go), is moved once before the first trial and
+    the moves add to it, maxOffsetSteps capping the total. One value per experiment (EXPERIMENT_FIELDS).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class BiasCorrection
@@ -281,6 +283,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private int _maxOffsetSteps;
     
+        private int _startOffsetSteps;
+    
         public BiasCorrection()
         {
             _enabled = false;
@@ -289,6 +293,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _stepSize = 300;
             _threshold = 0.3D;
             _maxOffsetSteps = 10000;
+            _startOffsetSteps = 0;
         }
     
         protected BiasCorrection(BiasCorrection other)
@@ -299,6 +304,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _stepSize = other._stepSize;
             _threshold = other._threshold;
             _maxOffsetSteps = other._maxOffsetSteps;
+            _startOffsetSteps = other._startOffsetSteps;
         }
     
         /// <summary>
@@ -400,12 +406,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps
+        /// The furthest the carried offset and all moves together take the spouts' base, each way, in motor steps
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("maxOffsetSteps")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="maxOffsetSteps")]
-        [System.ComponentModel.DescriptionAttribute("The furthest all moves together take the spouts\' base from where the experiment s" +
-            "tarted, each way, in motor steps")]
+        [System.ComponentModel.DescriptionAttribute("The furthest the carried offset and all moves together take the spouts\' base, eac" +
+            "h way, in motor steps")]
         public int MaxOffsetSteps
         {
             get
@@ -415,6 +421,24 @@ namespace UclOpenCoenDomeDecisionMakingTask
             set
             {
                 _maxOffsetSteps = value;
+            }
+        }
+    
+        /// <summary>
+        /// The bias offset carried from the mouse's previous bias-corrected run, in motor steps (+ toward the mouse's left): moved once before the first trial, and this run's moves add to it. Written by app-rig-control at Go, never by a person; within maxOffsetSteps either way, 0 when bias correction is off
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("startOffsetSteps")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="startOffsetSteps")]
+        [System.ComponentModel.DescriptionAttribute(@"The bias offset carried from the mouse's previous bias-corrected run, in motor steps (+ toward the mouse's left): moved once before the first trial, and this run's moves add to it. Written by app-rig-control at Go, never by a person; within maxOffsetSteps either way, 0 when bias correction is off")]
+        public int StartOffsetSteps
+        {
+            get
+            {
+                return _startOffsetSteps;
+            }
+            set
+            {
+                _startOffsetSteps = value;
             }
         }
     
@@ -435,7 +459,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
             stringBuilder.Append("TrialsDroppedAfterMove = " + _trialsDroppedAfterMove + ", ");
             stringBuilder.Append("StepSize = " + _stepSize + ", ");
             stringBuilder.Append("Threshold = " + _threshold + ", ");
-            stringBuilder.Append("MaxOffsetSteps = " + _maxOffsetSteps);
+            stringBuilder.Append("MaxOffsetSteps = " + _maxOffsetSteps + ", ");
+            stringBuilder.Append("StartOffsetSteps = " + _startOffsetSteps);
             return true;
         }
     

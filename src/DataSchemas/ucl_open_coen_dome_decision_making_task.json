@@ -53,7 +53,7 @@
       "type": "object"
     },
     "BiasCorrection": {
-      "description": "The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, so never a probe; both spouts offered, a choice, laser off; repeats count). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment\n(EXPERIMENT_FIELDS).",
+      "description": "The spouts' bias correction (TrialRules, src/TaskLogic): the last trialsPerSide counted results of left-target and of\nright-target trials (a side target, so never a probe; both spouts offered, a choice, laser off; repeats count). Once both are full, after each\ncounted response, the left fraction correct less the right's above threshold moves the spouts' base stepSize motor steps\ntoward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each\nbuffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move\nagain; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing\nmoves and nothing is dropped. Each move is sent as the next inter-trial interval begins. startOffsetSteps, the offset\ncarried from the mouse's previous bias-corrected run (app-rig-control's, at Go), is moved once before the first trial and\nthe moves add to it, maxOffsetSteps capping the total. One value per experiment (EXPERIMENT_FIELDS).",
       "properties": {
         "enabled": {
           "default": false,
@@ -92,10 +92,16 @@
         },
         "maxOffsetSteps": {
           "default": 10000,
-          "description": "The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps",
+          "description": "The furthest the carried offset and all moves together take the spouts' base, each way, in motor steps",
           "maximum": 10000,
           "minimum": 1,
           "title": "MaxOffsetSteps",
+          "type": "integer"
+        },
+        "startOffsetSteps": {
+          "default": 0,
+          "description": "The bias offset carried from the mouse's previous bias-corrected run, in motor steps (+ toward the mouse's left): moved once before the first trial, and this run's moves add to it. Written by app-rig-control at Go, never by a person; within maxOffsetSteps either way, 0 when bias correction is off",
+          "title": "StartOffsetSteps",
           "type": "integer"
         }
       },
@@ -546,7 +552,8 @@
             "trialsDroppedAfterMove": 3,
             "stepSize": 300,
             "threshold": 0.3,
-            "maxOffsetSteps": 10000
+            "maxOffsetSteps": 10000,
+            "startOffsetSteps": 0
           },
           "description": "Bias correction: the spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; each move sent as the next inter-trial interval begins. One value per experiment, off by default; refused on discriminationGoNoGo"
         }

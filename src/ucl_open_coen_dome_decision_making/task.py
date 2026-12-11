@@ -63,8 +63,9 @@ class BiasCorrection(TaskBlock):
     toward the mouse's left, below minus threshold toward its right, never past maxOffsetSteps either way; after a move each
     buffer drops its trialsDroppedAfterMove oldest results (0: none, the buffers slide on and the next counted response can move
     again; trialsPerSide: both empty), so the next move needs that many new counted results a side; at maxOffsetSteps nothing
-    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. One value per experiment
-    (EXPERIMENT_FIELDS)."""
+    moves and nothing is dropped. Each move is sent as the next inter-trial interval begins. startOffsetSteps, the offset
+    carried from the mouse's previous bias-corrected run (app-rig-control's, at Go), is moved once before the first trial and
+    the moves add to it, maxOffsetSteps capping the total. One value per experiment (EXPERIMENT_FIELDS)."""
 
     enabled: Bool = Field(default=False, description="Bias correction on: the spouts move sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; off by default (discriminationGoNoGo has one spout), on in the two-spout task files")
     trials_per_side: int = Field(default=10, ge=1, description="Counted trials of each target side the bias is worked out from; nothing moves until both sides have this many")
@@ -78,7 +79,15 @@ class BiasCorrection(TaskBlock):
     )
     step_size: int = Field(default=300, ge=1, description="Motor steps one move shifts the spouts' base, 1 to maxOffsetSteps; the last move toward maxOffsetSteps stops there")
     threshold: Double = Field(default=0.3, gt=0, le=1, description="Fraction correct on the left less on the right above which the spouts move toward the mouse's left (below minus this, toward its right)")
-    max_offset_steps: int = Field(default=10000, ge=1, le=10000, description="The furthest all moves together take the spouts' base from where the experiment started, each way, in motor steps")
+    max_offset_steps: int = Field(default=10000, ge=1, le=10000, description="The furthest the carried offset and all moves together take the spouts' base, each way, in motor steps")
+    start_offset_steps: int = Field(
+        default=0,
+        description=(
+            "The bias offset carried from the mouse's previous bias-corrected run, in motor steps (+ toward the mouse's left): "
+            "moved once before the first trial, and this run's moves add to it. Written by app-rig-control at Go, never by a person; "
+            "within maxOffsetSteps either way, 0 when bias correction is off"
+        ),
+    )
 
     @model_validator(mode="after")
     def _within_bounds(self) -> "BiasCorrection":
@@ -94,6 +103,14 @@ class BiasCorrection(TaskBlock):
                 f"spouts.biasCorrection.stepSize ({self.step_size}) must be 1 to "
                 f"spouts.biasCorrection.maxOffsetSteps ({self.max_offset_steps})"
             )
+        # TrialDraw.CheckTask's same rules: the carried offset is within the cap, and only carried with the correction on.
+        if abs(self.start_offset_steps) > self.max_offset_steps:
+            raise ValueError(
+                f"spouts.biasCorrection.startOffsetSteps ({self.start_offset_steps}) must be within "
+                f"spouts.biasCorrection.maxOffsetSteps ({self.max_offset_steps}) either way"
+            )
+        if self.start_offset_steps != 0 and not self.enabled:
+            raise ValueError(f"spouts.biasCorrection.startOffsetSteps ({self.start_offset_steps}) must be 0 with spouts.biasCorrection.enabled off")
         return self
 
 
