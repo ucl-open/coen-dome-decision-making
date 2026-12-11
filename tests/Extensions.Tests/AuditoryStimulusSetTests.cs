@@ -62,7 +62,7 @@ public class AuditoryStimulusSetTests
         }
         var path = Path.Combine(rig, "rig.yml");
         File.WriteAllText(path, "speakerArray:\n  device:\n    sampleRate: 48000\n    channelCount: 32\n  speakers:\n" + speakers +
-            (sync ? "  syncChannel: 31\n" : "") + "  penaltySoundChannel: 2\n  backgroundNoise: ../shared/sounds/background_noise.wav\n  penaltySound: ../shared/sounds/penalty_tone.wav\n");
+            (sync ? "  syncChannel: 31\n" : "") + "  penaltySoundChannel: 2\n  backgroundNoise: ../shared/sounds/background_noise.wav\n  backgroundNoiseLevelDbfs: -50\n  penaltySound: ../shared/sounds/penalty_tone.wav\n");
         return SpeakerSet.Load(path, "THIS-RIG");
     }
 
