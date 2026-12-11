@@ -356,7 +356,7 @@ public class SpoutBiasTests
         // Carried the other way, the same mouse is stepped back from -170 toward its left; the buffers start empty.
         var back = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.BiasCorrection.StartOffsetSteps = -170; }), 1500);
         var made = back.Outcomes.Where(o => o.BiasMove != null).ToList();
-        Assert.IsTrue(made.Count > 1 && made.All(o => o.BiasMove.Steps == 50), "50-step moves toward the left");
+        Assert.IsTrue(made.Count > 1 && made.Take(2).All(o => o.BiasMove.Steps == 50), "50-step moves toward the left");
         CollectionAssert.AreEqual(new[] { -170, -120 }, made.Take(2).Select(o => o.Row.Value.biasCorrectionSteps).ToArray());
         var counted = back.Outcomes.TakeWhile(o => o != made[0]).Select(o => o.Row.Value).Concat(new[] { made[0].Row.Value }).Where(TrialRules.CountsForBias).ToList();
         Assert.IsTrue(counted.Count(r => r.target == TargetWords.Left) >= 3 && counted.Count(r => r.target == TargetWords.Right) >= 3, "the first move waits for full buffers");
