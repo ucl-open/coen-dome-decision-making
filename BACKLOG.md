@@ -89,7 +89,7 @@ Not changed, do not raise again without new information:
 - `LickSpoutStage.Moves` is not gated on homing like `Commands`: the stage starts at home, so an early move shifts only the in position.
 - The Virtual Rig keeps its own copy of the rule and the 50-step move (it cannot read main.bonsai; Pip kept the biased mouse).
 - `Moves` is an rx:BehaviorSubject like `Commands`: one subscriber, subscribed at start.
-- `biasCorrectionSteps` is the sum of the task's moves, not the stage's position (the events carry that).
+- `biasCorrectionSteps` is the carried offset plus the task's moves, not the stage's position (the events carry that).
 - An absolute `SpoutMove.Position` ignores `reversed`: it is the raw count the positions file stores.
 - The `open-rigs` pin differs from navigation's on the branch: update-workflows moves both at the release.
 - jacuzzi-ingest's dome converter needs a `biasCorrectionSteps` rule (0 for old sessions) only when its pinned columns move; it refuses loudly until then.

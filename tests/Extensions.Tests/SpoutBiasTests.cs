@@ -360,6 +360,10 @@ public class SpoutBiasTests
         CollectionAssert.AreEqual(new[] { -170, -120 }, made.Take(2).Select(o => o.Row.Value.biasCorrectionSteps).ToArray());
         var counted = back.Outcomes.TakeWhile(o => o != made[0]).Select(o => o.Row.Value).Concat(new[] { made[0].Row.Value }).Where(TrialRules.CountsForBias).ToList();
         Assert.IsTrue(counted.Count(r => r.target == TargetWords.Left) >= 3 && counted.Count(r => r.target == TargetWords.Right) >= 3, "the first move waits for full buffers");
+        // Carried to the cap on the mouse's side: it pushes further into it, so nothing moves and every row stays at 170.
+        var capped = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.BiasCorrection.StartOffsetSteps = 170; }), 1500);
+        Assert.IsFalse(capped.Outcomes.Any(o => o.BiasMove != null), "no move past the cap");
+        Assert.IsTrue(capped.Outcomes.All(o => o.Row.Value.biasCorrectionSteps == 170));
     }
 
     [TestMethod]
