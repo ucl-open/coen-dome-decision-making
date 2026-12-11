@@ -1,5 +1,5 @@
-using OpenRigs.Devices;
-using OpenRigs.Trials;
+using CoenRigs.Devices;
+using CoenRigs.Trials;
 using UclOpenCoenDomeDecisionMakingTask;
 
 // One row of WorkflowData_Trials. Each field is a column, named and typed as the Data Dictionary
@@ -96,7 +96,7 @@ public class TrialRow
         return !trial.autoReward;
     }
 
-    // What a penalised trial of a kind costs (lib-open-rigs Penalties.For): a miss (no choice, a probe's too)
+    // What a penalised trial of a kind costs (lib-coen-rigs Penalties.For): a miss (no choice, a probe's too)
     // penalty.noResponse's, a choice penalty.incorrect's, each its timeout, sound level and flash: a combination's, each
     // list field its one entry.
     public static ResolvedPenalty Cost(PenaltyKind kind, UclOpenCoenDomeDecisionMakingTaskParameters task)
@@ -117,7 +117,7 @@ public class TrialRow
         var penalised = Penalised(outcome, choice, trial);
         if (penalised && cost == null) throw new System.ArgumentNullException("cost", "A penalised trial's row needs its cost.");
         // The shared core (trial number, the loop's times, the offer on every trial, rewarded, the penalty, the laser: 0 mW
-        // when answered before its trigger) is lib-open-rigs' SharedTrialColumns.Fill; the conditions, stimulus and
+        // when answered before its trigger) is lib-coen-rigs' SharedTrialColumns.Fill; the conditions, stimulus and
         // autoReward blocks are the trial's (ConditionedTrial).
         var row = new TrialRow
         {

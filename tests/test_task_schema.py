@@ -6,10 +6,10 @@ from pathlib import Path
 import pydantic
 import pytest
 import yaml
-from open_rigs.rigs import check_task
-from open_rigs.rigs import conditioned_task as ct
-from open_rigs.rigs.opto import optogenetics_problems
-from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
+from coen_rigs.trials import check_task
+from coen_rigs.trials import conditioned_task as ct
+from coen_rigs.opto import optogenetics_problems
+from coen_rigs.core.conditions import MAX_COMBINATIONS, flatten, unused_paths
 from pydantic import ValidationError
 
 from ucl_open_coen_dome_decision_making.task import (
@@ -115,7 +115,7 @@ def test_single_spouts_and_spouts_staying_in_need_no_other_setting(name):
 
 
 def test_spouts_staying_in_is_condition_level():
-    # P19: a condition may set it; the C# reads each trial's (lib-open-rigs SpoutCommands, the trial's SpoutsAlwaysIn).
+    # P19: a condition may set it; the C# reads each trial's (lib-coen-rigs SpoutCommands, the trial's SpoutsAlwaysIn).
     assert ct.experiment_field("spouts.alwaysIn", EXPERIMENT_FIELDS) is None
     _conditions({"weight": 1, "set": {"spouts.alwaysIn": [True], "spouts.singleSpoutProbability": [1]}})
 
@@ -276,7 +276,7 @@ def _schema():
 
 
 def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schema():
-    # The lab's block (open_rigs.rigs.opto Optogenetics): rig-control's schema check refuses them at launch, not Go.
+    # The lab's block (coen_rigs.opto Optogenetics): rig-control's schema check refuses them at launch, not Go.
     on = ZAPIT_ON
     assert _with(opto=on).optogenetics.on
     with pytest.raises(ValidationError, match="laserPowerMw is not set"):
@@ -293,7 +293,7 @@ def test_a_device_needs_its_power_and_conditions_file_in_the_model_and_the_schem
 
 def test_zapit_matlab_is_a_record_label_only():
     # MATLAB Zapit is retired (Pip, 30 Nov 2026): its value stays so old records (BLUE-OPTO-2's launches, converted av-dome
-    # runs) validate and load; lib-open-rigs and Rig Control refuse to launch it. Its meaning lives here, in the enum.
+    # runs) validate and load; lib-coen-rigs and Rig Control refuse to launch it. Its meaning lives here, in the enum.
     device = _schema()["$defs"]["OptoDevice"]
     assert device["enum"] == ["none", "zapitBonsai", "zapitMatlab"]
     assert device["description"].endswith("zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.")
@@ -313,7 +313,7 @@ def test_a_zapit_matlab_record_loads_through_the_task_model_as_it_ran():
 
 @pytest.mark.parametrize("path", TASK_FILES, ids=lambda p: p.stem)
 def test_a_zapit_matlab_task_file_is_never_launched(path):
-    # Rig Control's model check at each edit and Launch (open_rigs.rigs.check_task) and the opto rules refuse it in so many words.
+    # Rig Control's model check at each edit and Launch (coen_rigs.trials.check_task) and the opto rules refuse it in so many words.
     params = yaml.safe_load(path.read_text())["taskParameters"]
     params["optogenetics"].update({**ZAPIT_ON, "device": "zapitMatlab"})
     assert check_task.problems(UclOpenCoenDomeDecisionMakingTaskParameters, params) == [RETIRED]
@@ -349,10 +349,10 @@ def test_the_lead_is_the_lab_s_steps_and_within_the_response_window(lead, words)
 
 
 def test_the_laser_limit_is_the_lab_s_with_the_ramp_down_given_as_context():
-    # open_rigs.rigs.opto laser_limit, before Go (Go has the bank's): the trial's end (0.5 + the 2.0 s window, always in full) +
+    # coen_rigs.opto laser_limit, before Go (Go has the bank's): the trial's end (0.5 + the 2.0 s window, always in full) +
     # 2.5 s interval - (ramp-down + 0.05 s margin + 0.2 s arm time) on Zapit-Bonsai: 4.25 s with a 0.5 s ramp-down, 4.75 s
     # without one; stimulusOff 0.1 s less (ZapitDaq's early-stop lead).
-    from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
+    from coen_rigs.components.zapit import RAMP_DOWN_CONTEXT
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
     data["optogenetics"].update({**ZAPIT_ON, "laserDurationSeconds": [4.25]})
     UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data, context={RAMP_DOWN_CONTEXT: 0.5})
@@ -387,7 +387,7 @@ def test_between_trials_counts_from_each_trial_s_end():
      ("response", "azimuthShiftPerLickDeg", [float("nan")])],
 )
 def test_the_task_s_own_blocks_refuse_inf_and_nan(block, key, value):
-    # Each is a lib-open-rigs TaskBlock (allow_inf_nan off), as the lab's blocks are.
+    # Each is a lib-coen-rigs TaskBlock (allow_inf_nan off), as the lab's blocks are.
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
     data[block][key] = value
     with pytest.raises(ValidationError, match="finite number"):
@@ -449,21 +449,21 @@ def test_a_quiet_wait_above_its_maximum_is_refused(structure):
 def test_the_constants_are_the_c_sharp_s():
     import re
     logic = (CONFIG.parent / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
-    # The laser's times and limits are lib-open-rigs' alone (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto).
+    # The laser's times and limits are lib-coen-rigs' alone (CoenRigs.Opto OptoExperiment, coen_rigs.opto).
     assert "OptoExperiment.Create(" in logic and not re.search(r"const double \w*Margin", logic)
     task_py = (CONFIG.parent / "src" / "ucl_open_coen_dome_decision_making" / "task.py").read_text(encoding="utf-8")
     assert "RAMP_DOWN" not in task_py
     assert "    MAX_REWARD_UL,\n" in task_py and "class Reward(CoreReward)" in task_py
-    # No constants of its own: the quiet waits' caps are lib-open-rigs' too (open_rigs.core.task LickQuietWait and
-    # WheelQuietWait in task.py, OpenRigs.Core QuietWait.LickProblems and WheelProblems at Go).
-    # MAX_COMBINATIONS and MAX_WEIGHT_SUM (the int.MaxValue the draw refuses a weight sum above) are open_rigs.rigs'.
+    # No constants of its own: the quiet waits' caps are lib-coen-rigs' too (coen_rigs.core.task LickQuietWait and
+    # WheelQuietWait in task.py, CoenRigs.Core QuietWait.LickProblems and WheelProblems at Go).
+    # MAX_COMBINATIONS and MAX_WEIGHT_SUM (the int.MaxValue the draw refuses a weight sum above) are coen_rigs.rigs'.
     assert re.findall(r"(?m)^([A-Z_]+) = [0-9.]+", task_py) == []
     assert MAX_WEIGHT_SUM == 2**31 - 1 and "TrialConditions.Build(" in logic   # lib's build refuses a sum above int.MaxValue
     assert "TaskSchema.MaxCombinations" in logic and "QuietWait.LickProblems" in logic and "QuietWait.WheelProblems" in logic
 
 
 def test_a_reward_over_the_cap_is_refused():
-    from open_rigs.core.task import MAX_REWARD_UL
+    from coen_rigs.core.task import MAX_REWARD_UL
 
     data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
     data["reward"]["sizeUl"] = [MAX_REWARD_UL]
@@ -657,7 +657,7 @@ def test_pairs_zip_their_lists_and_the_rest_combine():
     visual, sound = "visualStimulus.initialAzimuthDeg", "auditoryStimulus.initialAzimuthDeg"
     combos = ct.condition_combinations(base, {sound: [60, -60], "visualStimulus.initialContrast": [0.5, 1], "auditoryStimulus.initialLevelDbfs": [-45, -40]}, [[visual, sound], ["visualStimulus.initialContrast", "auditoryStimulus.initialLevelDbfs"]], LIST_FIELDS)
     # Every list field is one entry per combination (shown: the set's and the pair's); the first cell's pick changes fastest
-    # (OpenRigs.Trials TrialConditions.Build' order, Settings_Combinations' rows).
+    # (CoenRigs.Trials TrialConditions.Build' order, Settings_Combinations' rows).
     shown = (visual, sound, "visualStimulus.initialContrast", "auditoryStimulus.initialLevelDbfs")
     assert all(len(v) == 1 for c in combos for k, v in c.items() if k in LIST_FIELDS)
     assert [{k: c[k] for k in shown} for c in combos] == [
@@ -711,7 +711,7 @@ def test_a_go_no_go_miss_s_cost_is_refused():
 
 
 def test_a_task_that_penalises_a_miss_needs_its_cost():
-    # Localization penalises a miss (lib-open-rigs Penalty.check_misses), unless every trial is auto-rewarded.
+    # Localization penalises a miss (lib-coen-rigs Penalty.check_misses), unless every trial is auto-rewarded.
     data = yaml.safe_load((CONFIG / "task-localization.yml").read_text())["taskParameters"]
     data["penalty"]["noResponse"] = None
     with pytest.raises(ValidationError, match="penalty.no_response is null, but this task penalises a miss"):
@@ -785,7 +785,7 @@ def test_the_curriculum_is_the_stage_s_only_record_and_checks_its_patterns():
 @pytest.mark.parametrize("where, key, value", [
     (("response",), "thresholdLicks", [0]), (("repeats",), "maxRepeats", -1), (("reward",), "sizeUl", [0])])
 def test_the_bounds_hold_with_the_lab_s_types(where, key, value):
-    # Open_rigs' Int carried its own range, which dropped thresholdLicks' ge=1 and maxRepeats' ge=0; a reward
+    # Coen_rigs' Int carried its own range, which dropped thresholdLicks' ge=1 and maxRepeats' ge=0; a reward
     # is above 0, as navigation's.
     data = yaml.safe_load((CONFIG / "task-localization.yml").read_text())["taskParameters"]
     block = data
@@ -873,7 +873,7 @@ def test_a_condition_may_expand_into_at_most_the_cap():
 
 
 def test_an_oversized_condition_is_refused_before_its_combinations_are_built():
-    # Counted first, as OpenRigs.Trials TrialConditions.Build does: 2 x 1000^3 combinations would take hours and all memory to build.
+    # Counted first, as CoenRigs.Trials TrialConditions.Build does: 2 x 1000^3 combinations would take hours and all memory to build.
     many = [i / 1000 for i in range(1000)]
     cells = {"visualStimulus.initialContrast": [1], "visualStimulus.initialAzimuthDeg": [60], "reward.sizeUl": [1 + x for x in many], "autoRewardProbability": many, "spouts.singleSpoutProbability": [1 - x for x in many]}
     with pytest.raises(ValidationError, match="expands into 2000000000 combinations"):

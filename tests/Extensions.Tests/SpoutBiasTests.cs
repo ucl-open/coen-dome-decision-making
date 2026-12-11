@@ -1,11 +1,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Devices;
-using OpenRigs.Trials;
+using CoenRigs.Devices;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using UclOpenCoenDomeDecisionMakingTask;
-using Event = OpenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
+using Event = CoenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
 
 /// <summary>The spouts' bias correction (spouts.biasCorrection, TrialRules): refused where it cannot run, inert when off,
 /// and when on each outcome's move, each row's biasCorrectionSteps and when main.bonsai sends the move (the next Iti event).</summary>

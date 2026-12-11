@@ -3,7 +3,7 @@
 `uv run trial-timeline` rewrites the page from config/task-*.yml; `uv run trial-timeline --check` exits 1
 when the committed page no longer matches them (tests/test_trial_timeline.py runs the same check). Each task file is
 validated by the task model and each condition built into its combinations as the launch check builds them
-(open_rigs.rigs.conditioned_task), so a condition's own set (a timeout, an interval, a level) shows on its card. What each
+(coen_rigs.trials.conditioned_task), so a condition's own set (a timeout, an interval, a level) shows on its card. What each
 choice earns is TrialRow.cs's rules (Outcome, Rewarded, Penalised) and TrialDraw's auto-reward targets, copied here; the
 C# is the rule the rig runs. tests/fixtures/outcomes.json is the C#'s answers (OutcomeTableTests.cs writes it and fails when
 the C# changes); tests/test_trial_timeline.py holds this copy to it.
@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from open_rigs.core.task import one
-from open_rigs.rigs import conditioned_task as ct
+from coen_rigs.core.task import one
+from coen_rigs.trials import conditioned_task as ct
 
 from ucl_open_coen_dome_decision_making.task import UclOpenCoenDomeDecisionMakingTaskParameters as Parameters
 

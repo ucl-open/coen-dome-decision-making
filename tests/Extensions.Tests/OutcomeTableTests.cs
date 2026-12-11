@@ -1,6 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Zapit;
-using OpenRigs.Trials;
+using CoenRigs.Zapit;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.IO;

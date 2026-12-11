@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from open_rigs import trial_log
+from coen_rigs import trial_log
 
 
 def _manifest(experiment: Path) -> dict[str, Any]:

@@ -26,6 +26,34 @@ wheels = [
 ]
 
 [[package]]
+name = "coen-rigs"
+version = "1.0.0"
+source = { url = "https://github.com/Coen-Lab/lib-coen-rigs/releases/download/v1.0.0/coen_rigs-1.0.0-py3-none-any.whl" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "pydantic" },
+    { name = "pydantic-yaml" },
+    { name = "pyyaml" },
+    { name = "swc-aeon" },
+]
+wheels = [
+    { url = "https://github.com/Coen-Lab/lib-coen-rigs/releases/download/v1.0.0/coen_rigs-1.0.0-py3-none-any.whl", hash = "sha256:ea11b068ebc27fcffef49b9c12add42b5e79aeef5f750abc37ff0bc011da4001" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jsonschema", specifier = ">=4.26.0" },
+    { name = "numpy", marker = "extra == 'zapit'", specifier = ">=1.26" },
+    { name = "opencv-python", marker = "extra == 'zapit'", specifier = ">=4.9" },
+    { name = "pydantic", specifier = ">=2.12.3" },
+    { name = "pydantic-yaml", specifier = ">=1.6.0" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "scipy", marker = "extra == 'zapit'", specifier = ">=1.11" },
+    { name = "swc-aeon", specifier = ">=0.2.0" },
+]
+provides-extras = ["zapit"]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -245,18 +273,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/80/e9/aff53abbdd41b0ecca94285f325aff42357c6b5abc482a3fcb4994290b18/numpy-2.3.5-cp313-cp313t-win32.whl", hash = "sha256:70b37199913c1bd300ff6e2693316c6f869c7ee16378faf10e4f5e3275b299c3", size = 6405940, upload-time = "2025-11-16T22:51:11.541Z" },
     { url = "https://files.pythonhosted.org/packages/d5/81/50613fec9d4de5480de18d4f8ef59ad7e344d497edbef3cfd80f24f98461/numpy-2.3.5-cp313-cp313t-win_amd64.whl", hash = "sha256:b501b5fa195cc9e24fe102f21ec0a44dffc231d2af79950b451e0d99cea02234", size = 12920341, upload-time = "2025-11-16T22:51:14.312Z" },
     { url = "https://files.pythonhosted.org/packages/bb/ab/08fd63b9a74303947f34f0bd7c5903b9c5532c2d287bead5bdf4c556c486/numpy-2.3.5-cp313-cp313t-win_arm64.whl", hash = "sha256:a80afd79f45f3c4a7d341f13acbe058d1ca8ac017c165d3fa0d3de6bc1a079d7", size = 10262507, upload-time = "2025-11-16T22:51:16.846Z" },
-]
-
-[[package]]
-name = "open-rigs"
-version = "0.0.0"
-source = { git = "https://github.com/Coen-Lab/lib-open-rigs?rev=11dd53e20230bba9aa91a10d3ad92a4f49957e02#11dd53e20230bba9aa91a10d3ad92a4f49957e02" }
-dependencies = [
-    { name = "jsonschema" },
-    { name = "pydantic" },
-    { name = "pydantic-yaml" },
-    { name = "pyyaml" },
-    { name = "swc-aeon" },
 ]
 
 [[package]]
@@ -610,7 +626,7 @@ name = "ucl-open-coen-dome-decision-making"
 version = "0.0.0rc1"
 source = { editable = "." }
 dependencies = [
-    { name = "open-rigs" },
+    { name = "coen-rigs" },
 ]
 
 [package.dev-dependencies]
@@ -621,7 +637,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "open-rigs", git = "https://github.com/Coen-Lab/lib-open-rigs?rev=11dd53e20230bba9aa91a10d3ad92a4f49957e02" }]
+requires-dist = [{ name = "coen-rigs", url = "https://github.com/Coen-Lab/lib-coen-rigs/releases/download/v1.0.0/coen_rigs-1.0.0-py3-none-any.whl" }]
 
 [package.metadata.requires-dev]
 dev = [

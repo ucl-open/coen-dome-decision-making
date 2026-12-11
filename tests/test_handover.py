@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import yaml
-from open_rigs.rigs import conditioned_task as ct
+from coen_rigs.trials import conditioned_task as ct
 
 from ucl_open_coen_dome_decision_making.task import UclOpenCoenDomeDecisionMakingTaskParameters
 

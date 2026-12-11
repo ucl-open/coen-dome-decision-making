@@ -1,19 +1,20 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Core;
+using CoenRigs.Core;
+using CoenRigs.Devices;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using OpenRigs.Devices;
-using OpenRigs.Devices.Rigs;
-using OpenRigs.Zapit;
-using OpenRigs.Opto.ZapitBonsai;
-using OpenRigs.Trials;
+using CoenRigs.Rigs;
+using CoenRigs.Zapit;
+using CoenRigs.Trials;
+using LaserEndMode = UclOpenCoenDomeDecisionMakingTask.LaserEndMode;
+using OptoDevice = UclOpenCoenDomeDecisionMakingTask.OptoDevice;
 using UclOpenCoenDomeDecisionMakingTask;
 using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
-using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters>;
+using BuiltTrialCondition = CoenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters>;
 
 static class Fixture
 {
@@ -117,7 +118,7 @@ static class Fixture
     }
 
     /// <summary>A condition's trialType, derived from its set over the task's values as the draw derives it at Go (the text read
-    /// back, so its set's values are typed; OpenRigs.Trials TrialTypes).</summary>
+    /// back, so its set's values are typed; CoenRigs.Trials TrialTypes).</summary>
     public static string Name(UclOpenCoenDomeDecisionMakingTaskParameters task, TrialCondition c)
     {
         var typed = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(Text(task)).TaskParameters;
@@ -184,7 +185,7 @@ static class Fixture
 
     public static Speaker Speaker(double azimuth, double elevation, int channel)
     {
-        var position = new OpenRigs.Devices.Rigs.SphericalPosition();
+        var position = new CoenRigs.Rigs.SphericalPosition();
         position.Azimuth = azimuth;
         position.Elevation = elevation;
         var speaker = new Speaker();
@@ -214,10 +215,10 @@ static class Fixture
     /// <summary>The ramp-down the tests' bank has unless a test asks for another, in seconds.</summary>
     public const double RampDownSeconds = 0.5;
 
-    /// <summary>A Zapit bank (index version 2, read by OpenRigs.Zapit ZapitBank.Load) with two conditions, at -0.7 1.5;-0.7 -1.5
+    /// <summary>A Zapit bank (index version 2, read by CoenRigs.Zapit ZapitBank.Load) with two conditions, at -0.7 1.5;-0.7 -1.5
     /// and 1.5 1;1.5 -1 (AP ML), laser off and on at 3 mW, every sample 0 V, and a ramp-down of rampDownSeconds: 10-row
     /// cycles at 100 samples/s, so 0.1 s a cycle.</summary>
-    public static OpenRigs.Zapit.ZapitBank Bank(double rampDownSeconds = RampDownSeconds)
+    public static CoenRigs.Zapit.ZapitBank Bank(double rampDownSeconds = RampDownSeconds)
     {
         const int cycle = 10;
         var tail = (int)Math.Round(rampDownSeconds * 100 / cycle);
@@ -244,15 +245,15 @@ static class Fixture
         File.WriteAllText(json, string.Format("{{\"version\": 2, \"bin\": \"Settings_ZapitBank_T.bin\", \"sample_rate\": 100.0, \"ceiling_mw\": 1e9, \"scan_channels\": [\"galvo_x\", \"galvo_y\", \"led\"], \"scan_rows\": {0}, \"laser_rows\": {1}, " +
             "\"hashes\": {{\"bin\": \"{2}\", \"scanner_fit\": \"\", \"laser_curve\": \"\", \"sample\": \"\"}}, \"conditions_name\": \"decision-making_S1-V1-MOs.yml\", \"conditions_sha256\": \"\", \"conditions\": [{3}]}}",
             scanRows, laserRows, hash, string.Join(", ", conditions)));
-        return OpenRigs.Zapit.ZapitBank.Load(json);
+        return CoenRigs.Zapit.ZapitBank.Load(json);
     }
 
-    /// <summary>The lab's opto experiment (OpenRigs.Opto OptoExperiment.Create) on the tests' bank with this ramp-down: no rig,
+    /// <summary>The lab's opto experiment (CoenRigs.Opto OptoExperiment.Create) on the tests' bank with this ramp-down: no rig,
     /// ZapitDaq open exactly for zapitBonsai.</summary>
-    public static Func<UclOpenCoenDomeDecisionMakingTaskParameters, IList<BuiltTrialCondition>, OpenRigs.Opto.OptoExperiment> Opto(double rampDownSeconds = RampDownSeconds)
+    public static Func<UclOpenCoenDomeDecisionMakingTaskParameters, IList<BuiltTrialCondition>, CoenRigs.Opto.OptoExperiment> Opto(double rampDownSeconds = RampDownSeconds)
     {
         var bank = Bank(rampDownSeconds);
-        return (task, conditions) => OpenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai);
+        return (task, conditions) => CoenRigs.Opto.OptoExperiment.Create(task, conditions, null, bank, task.Optogenetics.ZapitBonsai);
     }
 
     public static string Refusal(Action action)
@@ -739,7 +740,7 @@ public class TrialDrawTests
         task.Reward.SizeUl = new List<double> { 8 };
         var refusal = Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers()));
         StringAssert.Contains(refusal, "reward.sizeUl (8 ul) x largeMultiplier (3) is 24 ul, more than 20 ul");
-        task.Reward.SizeUl = new List<double> { OpenRigs.Core.LoadRewardLine.DefaultMaxRewardUl / 3 };
+        task.Reward.SizeUl = new List<double> { CoenRigs.Devices.LoadRewardLine.DefaultMaxRewardUl / 3 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
         task.Reward.SizeUl = new List<double> { 8 };
         task.Reward.LargeProbability = new List<double> { 0 };
@@ -1017,7 +1018,7 @@ public class TrialConditionTests
     [TestMethod]
     public void APenalisedTrialFlashesItsKindsFlashAndLogsItsBrightness()
     {
-        // penalty.<kind>.flash (lib-open-rigs PenaltyFlash): the outcome carries its kind's flash for PlayPenaltyFlash, the
+        // penalty.<kind>.flash (lib-coen-rigs PenaltyFlash): the outcome carries its kind's flash for PlayPenaltyFlash, the
         // row its brightness (0 when none plays or not penalised).
         var task = With(Fixture.Condition(1));
         task.Penalty.Incorrect.Flash.Brightness = new List<double> { 0.5 };
@@ -1059,7 +1060,7 @@ public class TrialConditionTests
         Assert.IsNull(goNoGo.Penalty.NoResponse);
         goNoGo.Penalty.NoResponse = Fixture.Task("task-discrimination-left-right.yml", 4).Penalty.NoResponse;
         StringAssert.Contains(refusal(goNoGo), "penalty.noResponse must be null in discriminationGoNoGo");
-        // A task that penalises a miss needs penalty.noResponse (lib-open-rigs Penalties.Problems).
+        // A task that penalises a miss needs penalty.noResponse (lib-coen-rigs Penalties.Problems).
         var missing = Fixture.Task("task-localization.yml", 4);
         missing.Penalty.NoResponse = null;
         StringAssert.Contains(refusal(missing), "penalty.noResponse is null, but this task penalises a miss");
@@ -1264,28 +1265,28 @@ public class TrialConditionTests
     [TestMethod]
     public void TheOptogeneticsBlockIsTheLabsThroughTheGlue()
     {
-        // TaskInterfaces.cs: the generated block read by OpenRigs.Opto, the bools ConnectOptoForTask and ConditionedTaskLogsOpto
+        // TaskInterfaces.cs: the generated block read by CoenRigs.Opto, the bools ConnectOptoForTask and ConditionedTaskLogsOpto
         // select, the task's timing as IOptoTask, and the rules as IOptoRules; none of it written to the task file.
         var task = Fixture.Task("task-localization.yml", 4);
-        OpenRigs.Opto.IOptogenetics opto = task.Optogenetics;
-        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.None && !task.Optogenetics.On && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.Duration);
+        CoenRigs.Trials.IOptogenetics opto = task.Optogenetics;
+        Assert.IsTrue(opto.Device == CoenRigs.Trials.OptoDevice.None && !task.Optogenetics.On && opto.LaserEnd == CoenRigs.Trials.LaserEndMode.Duration);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-        Assert.IsTrue(opto.Device == OpenRigs.Opto.OptoDevice.ZapitBonsai && opto.LaserEnd == OpenRigs.Opto.LaserEndMode.StimulusOff);
+        Assert.IsTrue(opto.Device == CoenRigs.Trials.OptoDevice.ZapitBonsai && opto.LaserEnd == CoenRigs.Trials.LaserEndMode.StimulusOff);
         Assert.IsTrue(task.Optogenetics.On && task.Optogenetics.ZapitBonsai);
         StringAssert.DoesNotMatch(Fixture.Text(task), new System.Text.RegularExpressions.Regex(@"(^|\s)(On|ZapitBonsai|zapitBonsai):"));
         // zapitMatlab is a record label only (MATLAB Zapit is retired): a record holding it still reads.
         task.Optogenetics.Device = OptoDevice.ZapitMatlab;
         Assert.AreEqual(OptoDevice.ZapitMatlab, TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(Fixture.Text(task)).TaskParameters.Optogenetics.Device);
-        var timing = (OpenRigs.Opto.IOptoTask)task;
+        var timing = (CoenRigs.Trials.IOptoTask)task;
         Assert.IsTrue(timing.ItiMinSeconds == 2.5 && timing.StimulusToResponseWindowSeconds == 0.5 && timing.ResponseWindowSeconds == 2.0);
         Assert.IsTrue(timing.StimulusDurationSeconds == task.Stimulus.DurationSeconds[0] && timing.ResponseToStimulusOffSeconds == task.Stimulus.ResponseToStimulusOffSeconds[0]);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.LaserEnd = LaserEndMode.Duration;
-        OpenRigs.Opto.IOptoRules rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
-        Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitBonsai, rules.OptoDevice);
-        Assert.AreEqual(LaserEnd.AfterDuration, rules.Laser.End);
+        CoenRigs.Trials.IOptoRules rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
+        Assert.AreEqual(CoenRigs.Trials.OptoDevice.ZapitBonsai, rules.OptoDevice);
+        Assert.AreEqual(LaserTimingEnd.AfterDuration, rules.Laser.End);
     }
 
     [TestMethod]
@@ -1315,7 +1316,7 @@ public class TrialConditionTests
     [TestMethod]
     public void GoNoGosNullMissCostDrawsNoListUnderIt()
     {
-        // penalty.noResponse null: its list fields are not drawn (lib-open-rigs' null-parent skip), so the task builds.
+        // penalty.noResponse null: its list fields are not drawn (lib-coen-rigs' null-parent skip), so the task builds.
         var task = Fixture.Task("task-discrimination-go-no-go.yml", 2);
         Assert.IsNull(task.Penalty.NoResponse);
         var built = Fixture.Check(task, Fixture.Speakers());

@@ -1,7 +1,7 @@
 using Bonsai;
 using OpenCV.Net;
-using OpenRigs.Audio;
-using OpenRigs.Trials;
+using CoenRigs.Audio;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -11,7 +11,7 @@ using System.Reactive.Linq;
 
 /// <summary>
 /// The auditory stimuli of an experiment: the task's set of pulses, each one file of one 50 ms pulse of noise, already
-/// equalised for every speaker with its filter (OpenRigs.Audio's SpeakerSet, from rig.yml) with room for the filter's
+/// equalised for every speaker with its filter (CoenRigs.Audio's SpeakerSet, from rig.yml) with room for the filter's
 /// ringing either side; a trial's sound is one period, its pulse then silence to 1/stimulus.rateHz seconds (Period), which
 /// the mixer loops from the stimulus until it stops it (the GratingOff cue, or the response with stimulus.endsAtResponse).
 /// </summary>
@@ -88,7 +88,7 @@ public class AuditoryStimulusSet
     }
 
     /// <summary>
-    /// One period of a trial's sound on a channel before its level, which the mixer loops (OpenRigs.Audio SpeakerMixer's
+    /// One period of a trial's sound on a channel before its level, which the mixer loops (CoenRigs.Audio SpeakerMixer's
     /// LoopStimulusSounds) until the stimulus ends: its pulse, equalised for that speaker, at the period's start, then silence
     /// to 1/rateHz seconds, the filter's ringing either side wrapped round the period's ends, so the loop is the filtered
     /// train with no seam.
@@ -104,7 +104,7 @@ public class AuditoryStimulusSet
         return mat;
     }
 
-    /// <summary>The set's level as stored, in dBFS RMS (OpenRigs.Audio SoundLevel's rule, silent stretches left out): the
+    /// <summary>The set's level as stored, in dBFS RMS (CoenRigs.Audio SoundLevel's rule, silent stretches left out): the
     /// power mean of its waveforms' levels, which agree within 0.01 dB (-43.22). A trial's auditoryStimulus.initialLevelDbfs is
     /// one gain over the whole set: every waveform keeps its place relative to the others.</summary>
     public double LevelDbfs { get; private set; }
@@ -240,7 +240,7 @@ public class AuditoryStimulusSet
 }
 
 [Combinator]
-[Description("Loads the auditory stimulus set at Start: the 100 waveforms in <Folder>, the task's own and the same on every rig (src\\sounds), each equalised for every rig.yml speaker (OpenRigs.Audio LoadSpeakers, which checks the filters). Stops the workflow, naming each file, if rig.yml has no syncChannel or any waveform is missing or not mono 16-bit PCM at the audio device's rate. Input: the speakers.")]
+[Description("Loads the auditory stimulus set at Start: the 100 waveforms in <Folder>, the task's own and the same on every rig (src\\sounds), each equalised for every rig.yml speaker (CoenRigs.Audio LoadSpeakers, which checks the filters). Stops the workflow, naming each file, if rig.yml has no syncChannel or any waveform is missing or not mono 16-bit PCM at the audio device's rate. Input: the speakers.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class LoadAuditoryStimulusSet
 {
@@ -274,7 +274,7 @@ public class LevelAuditoryStimulusSet
 }
 
 [Combinator]
-[Description("The mixer's looped buffer for a trial's sound: the stimulus set's pulse at the trial's auditorySoundFileIndex, equalised for its speaker, then silence to 1/stimulus.rateHz seconds (AuditoryStimulusSet.Period), on that speaker's channel (a trial at \"all\": every speaker's, each its own copy), at its auditoryInitialLevelDbfs (one gain for the set), with its sync copy on rig.yml's syncChannel at syncGain (OpenRigs.Audio SpeakerSet.Layout). Input is the trial and the set at its level (LevelAuditoryStimulusSet), as WithLatestFrom pairs them.")]
+[Description("The mixer's looped buffer for a trial's sound: the stimulus set's pulse at the trial's auditorySoundFileIndex, equalised for its speaker, then silence to 1/stimulus.rateHz seconds (AuditoryStimulusSet.Period), on that speaker's channel (a trial at \"all\": every speaker's, each its own copy), at its auditoryInitialLevelDbfs (one gain for the set), with its sync copy on rig.yml's syncChannel at syncGain (CoenRigs.Audio SpeakerSet.Layout). Input is the trial and the set at its level (LevelAuditoryStimulusSet), as WithLatestFrom pairs them.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class SelectAuditoryStimulus
 {

@@ -1,6 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Audio;
-using OpenRigs.Trials;
+using CoenRigs.Audio;
+using CoenRigs.Trials;
 using System;
 using System.Globalization;
 using System.IO;
@@ -8,7 +8,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-// The speakers' filters are loaded and checked by OpenRigs.Audio (its own tests); these cover the stimulus set.
+// The speakers' filters are loaded and checked by CoenRigs.Audio (its own tests); these cover the stimulus set.
 [TestClass]
 public class AuditoryStimulusSetTests
 {
@@ -173,17 +173,17 @@ public class AuditoryStimulusSetTests
     {
         // The set's level as stored is the power mean of its waveforms' levels (SoundLevel's rule); a trial's levelDbfs is one
         // gain on every stored sample, so the set as played sits at it. The repo's own 100 files measure -43.22 dBFS, their
-        // silent gaps left out (OpenRigs.Audio Wave.Read reads a 16-bit 0 as exactly 0), so levelDbfs -40 is 3.22 dB louder.
+        // silent gaps left out (CoenRigs.Audio Wave.Read reads a 16-bit 0 as exactly 0), so levelDbfs -40 is 3.22 dB louder.
         var set = Load(Speakers());
         var level = set.LevelDbfs;
         var gain = set.Gain(-40);
         Assert.AreEqual(Math.Pow(10, (-40 - level) / 20), gain, 1e-12);
-        var raw = Enumerable.Range(0, AuditoryStimulusSet.WaveformCount).Select(i => OpenRigs.Audio.Wave.Read(Path.Combine(rig, "sounds", "filtered_pink_pulse_" + i + ".wav"), 48000)).ToList();
+        var raw = Enumerable.Range(0, AuditoryStimulusSet.WaveformCount).Select(i => CoenRigs.Audio.Wave.Read(Path.Combine(rig, "sounds", "filtered_pink_pulse_" + i + ".wav"), 48000)).ToList();
         var scaled = raw.Select(w => { var m = new OpenCV.Net.Mat(1, w.Cols, OpenCV.Net.Depth.F32, 1); OpenCV.Net.CV.ConvertScale(w, m, gain, 0); return m; }).ToList();
         Assert.AreEqual(-40, AuditoryStimulusSet.SetLevelDbfs(scaled, 48000), 1e-6, "the set as played is at its levelDbfs");
         Assert.AreEqual(0, set.Gain(double.NaN), "mute");
         var repo = Path.Combine(Fixture.Repo(), "src", "sounds");
-        var files = Enumerable.Range(0, AuditoryStimulusSet.WaveformCount).Select(i => OpenRigs.Audio.Wave.Read(Path.Combine(repo, "filtered_pink_pulse_" + i + ".wav"), 48000)).ToList();
+        var files = Enumerable.Range(0, AuditoryStimulusSet.WaveformCount).Select(i => CoenRigs.Audio.Wave.Read(Path.Combine(repo, "filtered_pink_pulse_" + i + ".wav"), 48000)).ToList();
         Assert.AreEqual(-43.22, AuditoryStimulusSet.SetLevelDbfs(files, 48000), 0.005, "the repo's set as stored, silent gaps left out");
     }
 

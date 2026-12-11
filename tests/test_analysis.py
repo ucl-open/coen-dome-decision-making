@@ -92,7 +92,7 @@ def test_new_draw_accuracy_counts_choices_on_new_draws_only():
 
 
 def test_the_notebook_names_new_draw_accuracy_and_uses_every_import():
-    # "performance" is lib-open-rigs' (summarise-experiment); trial_weights was imported only for a comment.
+    # "performance" is lib-coen-rigs' (summarise-experiment); trial_weights was imported only for a comment.
     cells = json.loads((ANALYSIS / "analysis.ipynb").read_text(encoding="utf-8"))["cells"]
     code = ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
     assert not hasattr(lf, "performance") and not any(".performance" in c for c in code)

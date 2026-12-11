@@ -1,9 +1,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Devices;
-using OpenRigs.Devices.Rigs;
-using OpenRigs.Zapit;
-using OpenRigs.Opto.ZapitBonsai;
-using OpenRigs.Trials;
+using CoenRigs.Devices;
+using CoenRigs.Rigs;
+using CoenRigs.Zapit;
+using CoenRigs.Opto;
+using CoenRigs.Trials;
+using LaserEndMode = UclOpenCoenDomeDecisionMakingTask.LaserEndMode;
+using OptoDevice = UclOpenCoenDomeDecisionMakingTask.OptoDevice;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,9 +13,9 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using UclOpenCoenDomeDecisionMakingTask;
-using Event = OpenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
+using Event = CoenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
 
-/// <summary>TrialRules run by lib-open-rigs' TrialLoop on a stand-in Harp clock of 1 ms ticks from 10 s.</summary>
+/// <summary>TrialRules run by lib-coen-rigs' TrialLoop on a stand-in Harp clock of 1 ms ticks from 10 s.</summary>
 class Harness
 {
     public readonly TrialLoop<Trial, DecisionUpdate, TrialOutcome> Loop;
@@ -23,7 +25,7 @@ class Harness
 
     public Harness(TrialRules rules)
     {
-        Loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(rules, true, ZapitBonsaiOptoSystem.Instance);   // ZapitDaq arms the laser trials
+        Loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(rules, true, ZapitDaqOptoSystem.Instance);   // ZapitDaq arms the laser trials
         Loop.OnWheel(0);
         Events.AddRange(Loop.OnClock(Now));
     }
@@ -395,9 +397,9 @@ public class CueTests
         var right = run.Spout(true);
         run.At(12.5, h => h.Lick(right)).RunTo(16.5);
         var cues = run.Of(TrialEventKind.Cue).Where(e => e.Trial.trialNumber == 1).ToDictionary(e => e.Cue, e => e.Seconds);
-        Assert.AreEqual(12.5, cues[OpenRigs.Trials.Spouts.InCue], 1e-12, "the window opens as the spouts arrive, so no outcome can come before SpoutsIn: nothing to drop (the Go check refuses a window before the spouts)");
+        Assert.AreEqual(12.5, cues[CoenRigs.Trials.Spouts.InCue], 1e-12, "the window opens as the spouts arrive, so no outcome can come before SpoutsIn: nothing to drop (the Go check refuses a window before the spouts)");
         Assert.AreEqual(13.5, run.Of(TrialEventKind.StimulusOff).Single(e => e.Trial.trialNumber == 1).Seconds, 0.0011, "after the outcome: the stimulus stays its durationSeconds");
-        Assert.AreEqual(16.0, cues[OpenRigs.Trials.Spouts.OutCue], 1e-9, "spouts.rewardConsumptionSeconds into the interval, which starts at the trial's end, the window's (14.5 s)");
+        Assert.AreEqual(16.0, cues[CoenRigs.Trials.Spouts.OutCue], 1e-9, "spouts.rewardConsumptionSeconds into the interval, which starts at the trial's end, the window's (14.5 s)");
         Assert.AreEqual(12.0, run.Of(TrialEventKind.Stimulus)[0].Seconds, 1e-12);
     }
 
@@ -405,7 +407,7 @@ public class CueTests
     public void TheStimulusGoesOffOnceAtTheEarlierOfItsDurationAndTheResponsePlusResponseToStimulusOffSeconds()
     {
         // The stimulus from 12.0 s; a correct lick at 12.6 s. The loop's one StimulusOff event a trial (the grating hidden and
-        // the sound stopped) comes at the row's stimulusOffTime (OpenRigs.Trials StimulusTiming).
+        // the sound stopped) comes at the row's stimulusOffTime (CoenRigs.Trials StimulusTiming).
         Func<double?, double?, Tuple<int, double, double>> ended = (after, duration) =>
         {
             var run = new Harness(Rules.Make(t => { t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { after }; t.Stimulus.DurationSeconds = new List<double?> { duration }; }));
@@ -443,7 +445,7 @@ public class CueTests
         var right = run.Spout(true);
         run.At(12.7, h => h.Lick(right)).RunTo(16);
         var cues = run.Of(TrialEventKind.Cue).Where(e => e.Trial.trialNumber == 1).ToDictionary(e => e.Cue, e => e.Seconds);
-        Assert.AreEqual(12.5, cues[OpenRigs.Trials.Spouts.InCue], 1e-12);
+        Assert.AreEqual(12.5, cues[CoenRigs.Trials.Spouts.InCue], 1e-12);
     }
 
     [TestMethod]
@@ -455,7 +457,7 @@ public class CueTests
         run.RunTo(12.05);
         var wrong = run.Spout(false);
         run.At(12.6, h => h.Lick(wrong)).RunTo(21);
-        Assert.AreEqual(20.0, run.Of(TrialEventKind.Cue).Single(e => e.Cue == OpenRigs.Trials.Spouts.OutCue).Seconds, 1e-9);
+        Assert.AreEqual(20.0, run.Of(TrialEventKind.Cue).Single(e => e.Cue == CoenRigs.Trials.Spouts.OutCue).Seconds, 1e-9);
     }
 
     [TestMethod]
@@ -464,7 +466,7 @@ public class CueTests
         // The cue is the loop's, every trial; whether the spouts go out is SpoutCommands' (the coming trial's spouts.alwaysIn).
         var run = new Harness(Rules.Make(stage: 0)).RunTo(25);
         Assert.IsTrue(run.Outcomes.Count >= 2);
-        Assert.IsTrue(run.Of(TrialEventKind.Cue).Any(e => e.Cue == OpenRigs.Trials.Spouts.OutCue));
+        Assert.IsTrue(run.Of(TrialEventKind.Cue).Any(e => e.Cue == CoenRigs.Trials.Spouts.OutCue));
         Assert.IsTrue(run.Of(TrialEventKind.Outcome).All(e => e.Trial.SpoutsAlwaysIn));
     }
 
@@ -479,7 +481,7 @@ public class CueTests
             run.RunTo(12.05);
             var spout = run.Spout(correct);
             run.At(12.6, h => h.Lick(spout)).RunTo(20);
-            var cue = run.Events.FindIndex(e => e.Kind == TrialEventKind.Cue && e.Cue == OpenRigs.Trials.Spouts.OutCue && e.Trial.trialNumber == 1);
+            var cue = run.Events.FindIndex(e => e.Kind == TrialEventKind.Cue && e.Cue == CoenRigs.Trials.Spouts.OutCue && e.Trial.trialNumber == 1);
             var iti = run.Events.FindIndex(e => e.Kind == TrialEventKind.Iti && e.Trial.trialNumber == 2);
             Assert.IsTrue(iti >= 0 && cue > iti, correct ? "no timeout" : "after a timeout");
             Assert.AreEqual(run.Events[iti].Seconds, run.Events[cue].Seconds, 0.0011, "on the tick that starts the interval or the next");
@@ -487,7 +489,7 @@ public class CueTests
     }
 }
 
-/// <summary>lib-open-rigs' SpoutCommands on this task's trials: every spout move from the trial events, as LickSpoutStage.Commands takes them.</summary>
+/// <summary>lib-coen-rigs' SpoutCommands on this task's trials: every spout move from the trial events, as LickSpoutStage.Commands takes them.</summary>
 [TestClass]
 public class SpoutCommandsTests
 {
@@ -509,7 +511,7 @@ public class SpoutCommandsTests
         Assert.IsTrue(run.Of(TrialEventKind.Iti).Count >= 2);
         CollectionAssert.AreEqual(new[] { LickSpoutCommand.SpoutsOut, run.First.SpoutsInCommand,
             right == 0 ? LickSpoutCommand.LeftOnly : LickSpoutCommand.RightOnly, LickSpoutCommand.SpoutsOut }, commands.Take(4).ToArray());
-        var outs = run.Of(TrialEventKind.Cue).Count(e => e.Cue == OpenRigs.Trials.Spouts.OutCue);
+        var outs = run.Of(TrialEventKind.Cue).Count(e => e.Cue == CoenRigs.Trials.Spouts.OutCue);
         Assert.AreEqual(1 + outs, commands.Count(c => c == LickSpoutCommand.SpoutsOut));
         CollectionAssert.AreEqual(commands.ToArray(), Commands(run).ToArray(), "each subscription starts at its own trial 1");
     }
@@ -519,7 +521,7 @@ public class SpoutCommandsTests
     {
         // Habituation (stage 0): both spouts every trial, sent in at each SpoutsIn cue and never drawn out.
         var run = new Harness(Rules.Make(stage: 0)).RunTo(25);
-        var spoutsIn = run.Of(TrialEventKind.Cue).Where(e => e.Cue == OpenRigs.Trials.Spouts.InCue).ToList();
+        var spoutsIn = run.Of(TrialEventKind.Cue).Where(e => e.Cue == CoenRigs.Trials.Spouts.InCue).ToList();
         Assert.IsTrue(spoutsIn.Count >= 2);
         CollectionAssert.AreEqual(spoutsIn.Select(e => e.Trial.SpoutsInCommand).ToArray(), Commands(run).ToArray());
         Assert.IsTrue(spoutsIn.All(e => e.Trial.SpoutsInCommand == LickSpoutCommand.SpoutsIn));
@@ -545,7 +547,7 @@ public class SpoutCommandsTests
             var made = moves.Where(m => m.Item1 == e).Select(m => m.Item2).ToList();
             CollectionAssert.AreEqual(e.Trial.SpoutsAlwaysIn ? new LickSpoutCommand[0] : new[] { LickSpoutCommand.SpoutsOut }, made, "trial " + e.Trial.trialNumber);
         }
-        foreach (var e in run.Of(TrialEventKind.Cue).Where(e => e.Cue == OpenRigs.Trials.Spouts.InCue))
+        foreach (var e in run.Of(TrialEventKind.Cue).Where(e => e.Cue == CoenRigs.Trials.Spouts.InCue))
         {
             CollectionAssert.AreEqual(new[] { e.Trial.SpoutsAlwaysIn ? LickSpoutCommand.SpoutsIn : e.Trial.SpoutsInCommand }, moves.Where(m => m.Item1 == e).Select(m => m.Item2).ToList());
         }
@@ -553,7 +555,7 @@ public class SpoutCommandsTests
         foreach (var e in run.Events)
         {
             if (e.Kind == TrialEventKind.Iti) coming = e.Trial;
-            if (e.Kind == TrialEventKind.Cue && e.Cue == OpenRigs.Trials.Spouts.OutCue)
+            if (e.Kind == TrialEventKind.Cue && e.Cue == CoenRigs.Trials.Spouts.OutCue)
                 Assert.AreEqual(!coming.SpoutsAlwaysIn, moves.Any(m => m.Item1 == e && m.Item2 == LickSpoutCommand.SpoutsOut), "SpoutsOut before trial " + coming.trialNumber);
         }
         Assert.AreEqual(trials[0].SpoutsAlwaysIn ? 0 : 1, moves.Count(m => m.Item1.Kind == TrialEventKind.Iti), "trial 1's interval start alone, unless it stays in");
@@ -563,7 +565,7 @@ public class SpoutCommandsTests
     public void GoNoGoSendsTheLeftSpoutInEveryTrial()
     {
         var run = new Harness(Rules.Make(file: "task-discrimination-go-no-go.yml")).RunTo(25);
-        var spoutsIn = run.Of(TrialEventKind.Cue).Where(e => e.Cue == OpenRigs.Trials.Spouts.InCue).ToList();
+        var spoutsIn = run.Of(TrialEventKind.Cue).Where(e => e.Cue == CoenRigs.Trials.Spouts.InCue).ToList();
         Assert.IsTrue(spoutsIn.Count >= 2 && spoutsIn.All(e => e.Trial.SpoutsInCommand == LickSpoutCommand.LeftOnly));
         Assert.IsFalse(Commands(run).Any(c => c == LickSpoutCommand.SpoutsIn || c == LickSpoutCommand.RightOnly));
     }
@@ -673,7 +675,7 @@ public class LaserTests
         // before the line falls; a 0.2 s window (the stimulus 0.5 s to fit it) ends the trial at 12.7 s, where trial 2's
         // interval starts, before Zapit is free.
         var rules = Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserDurationSeconds = new List<double?> { 1.3 }; t.TrialStructure.ResponseWindowSeconds = new List<double?> { 0.2 }; t.Stimulus.DurationSeconds = new List<double?> { 0.5 }; });
-        Assert.AreEqual(LaserEnd.AfterDuration, rules.Laser.End);
+        Assert.AreEqual(LaserTimingEnd.AfterDuration, rules.Laser.End);
         Assert.AreEqual(Fixture.RampDownSeconds, rules.Laser.RampDownSeconds);
         var run = new Harness(rules);
         Assert.AreEqual(10.0, run.Of(TrialEventKind.Arm)[0].Seconds, "armed as the interval starts");
@@ -707,7 +709,7 @@ public class LaserTests
         };
         var hold = ZapitDaqTrial.FreeAfterLaserSeconds(Fixture.Bank()) + ZapitDaq.EarlyStopLeadSeconds;
         var rules = Rules.Make(edit);
-        Assert.IsTrue(rules.Laser.End == LaserEnd.AtStimulusOff && rules.Laser.HardwareTriggered);
+        Assert.IsTrue(rules.Laser.End == LaserTimingEnd.AtStimulusOff && rules.Laser.HardwareTriggered);
         Assert.AreEqual(1.3, rules.Laser.LaserCapSeconds, 1e-12, "the longest laserDurationSeconds, LaserBackstop's wait");
         Assert.AreEqual(hold, rules.Laser.TriggerHoldSeconds, 1e-12);
         var run = new Harness(rules);
@@ -760,7 +762,7 @@ public class LaserTests
         // The rig's experiment (25 Nov 2026): a 1.5 s stimulus 0.1 s after the trigger, auto-rewarded misses, the window in full to
         // 2.5 s after the onset, a 2 s cap, the lib's 0.1 s early-stop lead. Each trial's LaserOff, so its early stop, is at its
         // StimulusOff, a second before the outcome; the next trial is armed at the outcome. ZapitDaq's Stopped logged at the
-        // outcome was that Arm ending a buffer NI had played to its end (lib-open-rigs: the Arm now ends the samples there).
+        // outcome was that Arm ending a buffer NI had played to its end (lib-coen-rigs: the Arm now ends the samples there).
         // With laserEnd duration nothing stops the laser early.
         Action<UclOpenCoenDomeDecisionMakingTaskParameters> rig = t =>
         {
@@ -800,7 +802,7 @@ public class LaserTests
     [TestMethod]
     public void WithLaserEndStimulusOffZapitDaqTrialsArmsEveryTrialStreamed()
     {
-        // lib-open-rigs lib build .26 streams a trial only when its Arm says UntilStopped, so its early stop ramps within
+        // lib-coen-rigs lib build .26 streams a trial only when its Arm says UntilStopped, so its early stop ramps within
         // ZapitDaq.EarlyStopLeadSeconds; a trial written whole ignores an early stop once started. Under stimulusOff the
         // stimulus's off is decided during the trial (here by the response: no stimulus duration), so every Arm must say
         // UntilStopped, for the cap. ZapitDaqTrials maps ZapitDaqTrialCommand.UntilStopped from the rules' Laser.UntilStopped.
@@ -1071,12 +1073,12 @@ public class CheckTaskAtGoTests
     public void ZapitMatlabIsARecordLabelNeverLaunched()
     {
         // zapitMatlab stays in the schema's device enum so old records load (MATLAB Zapit ran them, retired 2026); a task file
-        // that still says it is refused at Go with the lib's sentence (OpenRigs.Opto), never run as none.
+        // that still says it is refused at Go with the lib's sentence (CoenRigs.Opto), never run as none.
         var task = Fixture.Task("task-localization.yml", 4);
         Rules.Optogenetics(task);
         task.Optogenetics.Device = OptoDevice.ZapitMatlab;
         var text = Fixture.Text(task);
-        Assert.AreEqual(OptoDevice.ZapitMatlab, OpenRigs.Core.TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text).TaskParameters.Optogenetics.Device);
+        Assert.AreEqual(OptoDevice.ZapitMatlab, CoenRigs.Core.TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text).TaskParameters.Optogenetics.Device);
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };
         StringAssert.Contains(Fixture.Refusal(() => TrialRules.Create(text, rig, Fixture.Bank(), true)), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
         StringAssert.Contains(Fixture.Refusal(() => new TrialRules(text, Fixture.Speakers(), Fixture.Opto())), "MATLAB Zapit is retired: set the device to zapitBonsai or none");
@@ -1098,7 +1100,7 @@ public class CheckTaskAtGoTests
         Assert.AreEqual(task.Optogenetics.LaserToStimulusSeconds[0], timing.LaserToStimulusSeconds, "optogenetics.laserToStimulusSeconds");
         Assert.AreEqual(task.TrialStructure.StimulusToResponseWindowSeconds[0], timing.ResponseDelaySeconds, "trialStructure.stimulusToResponseWindowSeconds");
         Assert.AreEqual(task.TrialStructure.ResponseWindowSeconds[0], timing.ResponseWindowSeconds, "trialStructure.responseWindowSeconds");
-        CollectionAssert.AreEqual(new[] { OpenRigs.Trials.Spouts.InCue, OpenRigs.Trials.Spouts.OutCue }, timing.Cues.Select(c => c.Name).ToList());
+        CollectionAssert.AreEqual(new[] { CoenRigs.Trials.Spouts.InCue, CoenRigs.Trials.Spouts.OutCue }, timing.Cues.Select(c => c.Name).ToList());
         Assert.AreEqual(task.Stimulus.DurationSeconds[0], timing.StimulusDurationSeconds, "stimulus.durationSeconds");
         Assert.AreEqual(task.Stimulus.ResponseToStimulusOffSeconds[0], timing.ResponseToStimulusOffSeconds, "stimulus.responseToStimulusOffSeconds");
     }

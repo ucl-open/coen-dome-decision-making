@@ -157,12 +157,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix
+        /// The stimulus sound (the waveform set as one, CoenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialLevelDbfs")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialLevelDbfs")]
-        [System.ComponentModel.DescriptionAttribute(@"The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix")]
+        [System.ComponentModel.DescriptionAttribute(@"The stimulus sound (the waveform set as one, CoenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix")]
         public System.Collections.Generic.List<object> InitialLevelDbfs
         {
             get
@@ -712,12 +712,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or
+    /// Zapit optogenetic stimulation, the lab's block (coen_rigs.opto Optogenetics): device chooses the opto system or
     ///none. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the
     ///most the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or
+    [System.ComponentModel.DescriptionAttribute(@"Zapit optogenetic stimulation, the lab's block (coen_rigs.opto Optogenetics): device chooses the opto system or
     none. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the
     most the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
@@ -962,13 +962,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
+    /// What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
     ///false alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:
     ///misses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,
     ///and of which kind, is the task's.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
+    [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
     false alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:
     misses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,
     and of which kind, is the task's.")]
@@ -1188,14 +1188,14 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The penalty flash (OpenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    /// The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     ///field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
-    ///the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).
+    ///the kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (OpenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
-    the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).")]
+    the kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class PenaltyFlash
@@ -1291,13 +1291,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The lab's penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,
+    /// The lab's penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,
     ///equalised for that speaker, at each penalised trial's levelDbfs.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("The lab\'s penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task)" +
-        ", on rig.yml\'s speakerArray.penaltySoundChannel alone,\nequalised for that speake" +
-        "r, at each penalised trial\'s levelDbfs.")]
+    [System.ComponentModel.DescriptionAttribute("The lab\'s penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task" +
+        "), on rig.yml\'s speakerArray.penaltySoundChannel alone,\nequalised for that speak" +
+        "er, at each penalised trial\'s levelDbfs.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class PenaltySound
@@ -1732,11 +1732,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// A task's reward tone, played at each rewarded trial's levelDbfs (OpenRigs.Audio PlayRewardTone): reward.tone.
+    /// A task's reward tone, played at each rewarded trial's levelDbfs (CoenRigs.Blocks PlayRewardTone): reward.tone.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("A task\'s reward tone, played at each rewarded trial\'s levelDbfs (OpenRigs.Audio P" +
-        "layRewardTone): reward.tone.")]
+    [System.ComponentModel.DescriptionAttribute("A task\'s reward tone, played at each rewarded trial\'s levelDbfs (CoenRigs.Blocks " +
+        "PlayRewardTone): reward.tone.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class RewardTone
@@ -1805,10 +1805,10 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction.
+    /// The spouts (the lab's spouts block, coen_rigs.core.task Spouts), this task's single-spout guide and its bias correction.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("The spouts (the lab\'s spouts block, open_rigs.core.task Spouts), this task\'s sing" +
+    [System.ComponentModel.DescriptionAttribute("The spouts (the lab\'s spouts block, coen_rigs.core.task Spouts), this task\'s sing" +
         "le-spout guide and its bias correction.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
@@ -2829,12 +2829,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// What a penalised trial costs, by its kind (open_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null
+        /// What a penalised trial costs, by its kind (coen_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("penalty", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="penalty")]
-        [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (open_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null")]
+        [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (coen_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null")]
         public Penalty Penalty
         {
             get

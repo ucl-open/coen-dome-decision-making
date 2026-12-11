@@ -1,22 +1,22 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Core;
-using OpenRigs.Devices;
-using OpenRigs.Zapit;
-using OpenRigs.Opto.ZapitBonsai;
-using OpenRigs.Trials;
+using CoenRigs.Core;
+using CoenRigs.Devices;
+using CoenRigs.Zapit;
+using CoenRigs.Opto;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UclOpenCoenDomeDecisionMakingTask;
 using YamlDotNet.RepresentationModel;
-using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters>;
-using Event = OpenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
+using BuiltTrialCondition = CoenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeDecisionMakingTask.UclOpenCoenDomeDecisionMakingTaskParameters>;
+using Event = CoenRigs.Trials.TrialEvent<global::Trial, global::DecisionUpdate, global::TrialOutcome>;
 
 /// <summary>The task files app-rig-control writes at launch (tests\fixtures\handover, golden files its tests\test_handover.py
 /// writes for every stage of the share's curricula; HANDOVER_DIR names another folder, as its scripts\mutation_check.py
 /// does), each read as the workflow reads it and drawn by this repo's C#: the draw and the
-/// trials run by lib-open-rigs' TrialLoop with a pretend mouse licking at random, each logged row checked.</summary>
+/// trials run by lib-coen-rigs' TrialLoop with a pretend mouse licking at random, each logged row checked.</summary>
 [TestClass]
 public class HandoverTests
 {
@@ -138,13 +138,13 @@ public class HandoverTests
     [TestMethod]
     public void EachGoldenFileRunsInTheTrialLoopAndLogsItsCombinationsValues()
     {
-        // Item 3: the trials as the workflow runs them (TrialRules on lib-open-rigs' TrialLoop, a 1 ms clock), a pretend
+        // Item 3: the trials as the workflow runs them (TrialRules on lib-coen-rigs' TrialLoop, a 1 ms clock), a pretend
         // mouse licking either spout at random between the stimulus and the outcome; each row as LogTrials writes it.
         var noGoLicked = 0;
         foreach (var golden in Goldens())
         {
             var built = Built(golden.Key, golden.Value);
-            var loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Opto()), true, ZapitBonsaiOptoSystem.Instance);
+            var loop = new TrialLoop<Trial, DecisionUpdate, TrialOutcome>(new TrialRules(golden.Value, Fixture.Speakers(), Fixture.Opto()), true, ZapitDaqOptoSystem.Instance);
             var mouse = new Random(1);
             var rows = new List<TrialRow>();
             var trials = new Dictionary<int, Trial>();

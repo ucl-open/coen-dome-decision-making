@@ -7,7 +7,7 @@
           "default": [
             -40.0
           ],
-          "description": "The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
+          "description": "The stimulus sound (the waveform set as one, CoenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
           "items": {
             "oneOf": [
               {
@@ -191,7 +191,7 @@
     },
     "Optogenetics": {
       "additionalProperties": false,
-      "description": "Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or\nnone. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the\nmost the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.",
+      "description": "Zapit optogenetic stimulation, the lab's block (coen_rigs.opto Optogenetics): device chooses the opto system or\nnone. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the\nmost the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on.",
       "if": {
         "additionalProperties": true,
         "properties": {
@@ -321,7 +321,7 @@
       "type": "object"
     },
     "Penalty": {
-      "description": "What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go\nfalse alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:\nmisses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,\nand of which kind, is the task's.",
+      "description": "What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go\nfalse alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:\nmisses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,\nand of which kind, is the task's.",
       "properties": {
         "incorrect": {
           "$ref": "#/$defs/PenaltyCost",
@@ -424,7 +424,7 @@
       "type": "object"
     },
     "PenaltyFlash": {
-      "description": "The penalty flash (OpenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector\nfield at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in\nthe kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).",
+      "description": "The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector\nfield at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in\nthe kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).",
       "properties": {
         "brightness": {
           "default": [
@@ -459,7 +459,7 @@
       "type": "object"
     },
     "PenaltySound": {
-      "description": "The lab's penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,\nequalised for that speaker, at each penalised trial's levelDbfs.",
+      "description": "The lab's penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,\nequalised for that speaker, at each penalised trial's levelDbfs.",
       "properties": {
         "levelDbfs": {
           "default": [
@@ -607,7 +607,7 @@
       "type": "object"
     },
     "RewardTone": {
-      "description": "A task's reward tone, played at each rewarded trial's levelDbfs (OpenRigs.Audio PlayRewardTone): reward.tone.",
+      "description": "A task's reward tone, played at each rewarded trial's levelDbfs (CoenRigs.Blocks PlayRewardTone): reward.tone.",
       "properties": {
         "levelDbfs": {
           "default": [
@@ -636,7 +636,7 @@
       "type": "object"
     },
     "Spouts": {
-      "description": "The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction.",
+      "description": "The spouts (the lab's spouts block, coen_rigs.core.task Spouts), this task's single-spout guide and its bias correction.",
       "properties": {
         "alwaysIn": {
           "default": [
@@ -1043,7 +1043,7 @@
         },
         "penalty": {
           "$ref": "#/$defs/Penalty",
-          "description": "What a penalised trial costs, by its kind (open_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null"
+          "description": "What a penalised trial costs, by its kind (coen_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null"
         },
         "penaliseRandomProbes": {
           "default": [

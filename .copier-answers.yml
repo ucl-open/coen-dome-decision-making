@@ -1,4 +1,5 @@
-_src_path: gh:open-rigs/open-rigs
+_commit: v1.0.0
+_src_path: gh:Coen-Lab/lib-coen-rigs
 author_email: t.ryan@neurogears.org
 author_name: NeuroThom
 prefix: ucl-open

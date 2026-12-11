@@ -1,9 +1,9 @@
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
 
-# Integers are int: open_rigs' Int carries its own range, which drops a Field's ge or gt.
-from open_rigs.core.base import Bool, Double, String
-from open_rigs.core.task import (
+# Integers are int: coen_rigs' Int carries its own range, which drops a Field's ge or gt.
+from coen_rigs.core.base import Bool, Double, String
+from coen_rigs.core.task import (
     MAX_REWARD_UL,
     MUTE,
     Iti,
@@ -23,10 +23,10 @@ from open_rigs.core.task import (
     one,
     single,
 )
-from open_rigs.rigs import conditioned_task as ct
-from open_rigs.rigs.conditioned_task import ABOVE_0, MAX_WEIGHT_SUM, SIDELESS, SOUNDING, SoundAzimuth, if_
-from open_rigs.rigs.opto import LaserEndMode
-from open_rigs.rigs.opto import Optogenetics as LabOptogenetics
+from coen_rigs.trials import conditioned_task as ct
+from coen_rigs.trials.conditioned_task import ABOVE_0, MAX_WEIGHT_SUM, SIDELESS, SOUNDING, SoundAzimuth, if_
+from coen_rigs.opto import LaserEndMode
+from coen_rigs.opto import Optogenetics as LabOptogenetics
 from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from ucl_open_coen_dome_decision_making import __semver__
@@ -118,7 +118,7 @@ class BiasCorrection(TaskBlock):
 
 
 class Spouts(LabSpouts):
-    """The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction."""
+    """The spouts (the lab's spouts block, coen_rigs.core.task Spouts), this task's single-spout guide and its bias correction."""
 
     stimulus_to_spouts_in_seconds: Many[Double] = Field(default=[0.5], description=LabSpouts.model_fields["stimulus_to_spouts_in_seconds"].description)
     single_spout_probability: Many[Annotated[Double, Field(ge=0, le=1)]] = Field(
@@ -196,7 +196,7 @@ class AuditoryStimulus(ct.AuditoryStimulus):
     """The sound: a waveform of the set (src/sounds) at initialLevelDbfs, on rig.yml's speaker nearest the picked azimuth at
     initialElevationDeg, or on every rig.yml speaker where the pick is "all"."""
 
-    initial_level_dbfs: Many[ct.SoundLevelDbfs] = level_dbfs(STIMULUS_LEVEL_DBFS, "The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)")
+    initial_level_dbfs: Many[ct.SoundLevelDbfs] = level_dbfs(STIMULUS_LEVEL_DBFS, "The stimulus sound (the waveform set as one, CoenRigs.Audio SoundLevel measuring the set)")
     initial_elevation_deg: Many[Annotated[Double, Field(ge=-90, le=90)]] = Field(default=[15.0], description="Elevation the sound plays at as the trial starts, in degrees: with the azimuth drawn, it picks rig.yml's nearest speaker")
     initial_azimuth_deg: Many[SoundAzimuth] = Field(
         default=[-90.0, 90.0],
@@ -260,7 +260,7 @@ EXPERIMENT_FIELDS = {
     "spouts.biasCorrection": "its buffers and moves run across the experiment's trials",
     "taskType": "the task the file and its curriculum train; x-required-conditions keys on it",
 }
-# Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; open_rigs.rigs.conditions
+# Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; coen_rigs.core.conditions
 # evaluates them), checked on the task and on every combination of every condition. A side target reads its azimuth to
 # set the reward side, even unshown.
 TARGETS = {
@@ -308,7 +308,7 @@ TRIAL_TYPES = (
     {"trialType": "auditory", "if": if_(_CUE)},
     {"trialType": "neutral"},
 )
-# What some weighted condition must draw (the schema's x-required-conditions; open_rigs.rigs.conditions.required_problems).
+# What some weighted condition must draw (the schema's x-required-conditions; coen_rigs.core.conditions.required_problems).
 REQUIRED_CONDITIONS = (
     {"if": if_({"taskType": {"const": TaskType.DISCRIMINATION_GO_NO_GO.value}}), "some": if_({"target": {"const": "go"}}),
      "message": "taskType discriminationGoNoGo needs a condition with a weight above 0 that draws target go, or the task has no Go trials"},
@@ -352,7 +352,7 @@ class OptoDevice(StrEnum):
 
 
 class Optogenetics(LabOptogenetics):
-    """Zapit optogenetic stimulation, the lab's block (open_rigs.rigs.opto Optogenetics): device chooses the opto system or
+    """Zapit optogenetic stimulation, the lab's block (coen_rigs.opto Optogenetics): device chooses the opto system or
     none. laserDurationSeconds is a fixed laser time here, per trial (its combination's), or with laserEnd stimulusOff the
     most the laser runs; this task has no laserEnd outcome. A repeated trial never has the laser on."""
 
@@ -403,7 +403,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         description="Probability that a trial is an auto-reward trial (logged as autoReward): its miss is rewarded at the target spout, and is never repeated (neither noResponse nor notCorrect); 0: never, 1: every trial",
     )
     penalty: Penalty = Field(
-        description="What a penalised trial costs, by its kind (open_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null"
+        description="What a penalised trial costs, by its kind (coen_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null"
     )
     penalise_random_probes: Many[Bool] = Field(
         default=[False],
@@ -452,7 +452,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
 
     @model_validator(mode="after")
     def _timing_fits(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
-        # TrialDraw.CheckTask's same rules; the optogenetics block's are the lab's (ConditionedTask, open_rigs.rigs.opto). Per
+        # TrialDraw.CheckTask's same rules; the optogenetics block's are the lab's (ConditionedTask, coen_rigs.opto). Per
         # combination (one entry each): with several entries, each combination is checked on its own (_conditions_run).
         s, spouts, stimulus = self.trial_structure, self.spouts, self.stimulus
         if not single(s.iti_min_seconds, s.stimulus_to_response_window_seconds, s.response_window_seconds, stimulus.duration_seconds,
@@ -506,7 +506,7 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         _between_trials(tasks)
 
 
-# The list fields one entry of which each trial draws (open_rigs.rigs.conditions.pick_lists).
+# The list fields one entry of which each trial draws (coen_rigs.core.conditions.pick_lists).
 LIST_FIELDS = UclOpenCoenDomeDecisionMakingTaskParameters.list_fields()
 
 
@@ -526,10 +526,10 @@ def _trial_end_seconds(structure: dict) -> Double:
 def _between_trials(tasks: list[dict]) -> None:
     """The timing rules between a trial and the next, each drawn from any weighted combination (TrialDraw.BetweenTrials):
     the longest spouts.rewardConsumptionSeconds plus the spouts' longest lead before the stimulus within the shortest
-    itiMinSeconds (OpenRigs.Trials Spouts.BetweenTrialsProblems); every stimulus.durationSeconds past its trial's end (the
+    itiMinSeconds (CoenRigs.Trials Spouts.BetweenTrialsProblems); every stimulus.durationSeconds past its trial's end (the
     response window's, where the next interval starts), and every stimulus.responseToStimulusOffSeconds (from the outcome,
     on a miss that end), within the shortest itiMinSeconds (the shortest outcome to next interval is 0: every trial can end
-    rewarded or neither; StimulusTiming.BetweenTrialsProblems). The laser's are the lab's (open_rigs.rigs.opto)."""
+    rewarded or neither; StimulusTiming.BetweenTrialsProblems). The laser's are the lab's (coen_rigs.opto)."""
     if not tasks:
         return
     s = [task["trialStructure"] for task in tasks]
