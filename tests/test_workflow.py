@@ -172,7 +172,7 @@ def test_the_opto_device_is_the_lab_s_three_includes():
         if group:
             assert [n for n in _scope(_named(group))[0] if n.get("Path") == path]
     for piece in (lint.ZAPIT_DAQ_FOR_TASK, lint.ZAPIT_DAQ_TRIALS, lint.CONDITIONED_TASK_LOGS_ZAPIT_DAQ,
-                  "OptogeneticsSwitch", "<scr:Name>Zapit"):
+                  "ZapitLogs.bonsai", "OptogeneticsSwitch", "<scr:Name>Zapit"):
         assert piece not in TEXT, piece
     # MATLAB Zapit is retired (2026): nothing of it is left, its includes, replies and switch included.
     assert "matlab" not in TEXT.lower() and "ZapitReplies" not in TEXT
