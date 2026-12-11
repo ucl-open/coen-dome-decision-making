@@ -315,6 +315,57 @@ public class SpoutBiasTests
         Assert.IsFalse(TrialRules.CountsForBias(new TrialRow { target = TargetWords.Left, choice = Choice.Left, laserPowerMw = 3 }), "the laser on");
     }
 
+    [DataTestMethod]
+    [DataRow(true, 501, 500, "spouts.biasCorrection.startOffsetSteps (501) must be within spouts.biasCorrection.maxOffsetSteps (500) either way")]
+    [DataRow(true, -501, 500, "spouts.biasCorrection.startOffsetSteps (-501) must be within spouts.biasCorrection.maxOffsetSteps (500) either way")]
+    [DataRow(false, 300, 500, "spouts.biasCorrection.startOffsetSteps (300) must be 0 with spouts.biasCorrection.enabled off")]
+    public void ACarriedOffsetPastMaxOffsetOrWithTheCorrectionOffIsRefusedAtGo(bool enabled, int startOffsetSteps, int maxOffsetSteps, string refusal)
+    {
+        // task.py's same rules; at the cap either way it passes.
+        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
+        var bias = task.Spouts.BiasCorrection;
+        bias.Enabled = enabled;
+        bias.StartOffsetSteps = startOffsetSteps;
+        bias.MaxOffsetSteps = maxOffsetSteps;
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), refusal);
+        foreach (var fine in new[] { -maxOffsetSteps, 0, maxOffsetSteps })
+        {
+            task = Fixture.Task("task-discrimination-left-right.yml", 4);
+            task.Spouts.BiasCorrection.StartOffsetSteps = fine;
+            task.Spouts.BiasCorrection.MaxOffsetSteps = maxOffsetSteps;
+            Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "startOffsetSteps " + fine);
+        }
+    }
+
+    [TestMethod]
+    public void TheCarriedOffsetIsMovedOnceAtTheStartAndStartsTheSum()
+    {
+        // No start move with the correction off or nothing carried; the sum starts at 0.
+        Assert.IsNull(Rules.Make(t => t.Spouts.BiasCorrection.Enabled = false).StartMove, "off");
+        Assert.IsNull(Rules.Make(t => On(t, 3, 170)).StartMove, "nothing carried");
+        // Carried 150 toward the mouse's left: one 150-step move of the base, and every row counts from 150.
+        var rules = Rules.Make(t => { On(t, 3, 170); t.Spouts.BiasCorrection.StartOffsetSteps = 150; });
+        var start = rules.StartMove;
+        Assert.IsTrue(start.Axis == SpoutAxis.BaseTransverse && start.Steps == 150);
+        Assert.AreEqual(150, Steps(rules));
+        // The cap counts the carry: a left licker's first move is held to 170, then nothing more moves.
+        var run = LeftLicker(rules, 1500);
+        CollectionAssert.AreEqual(new[] { 20 }, run.Outcomes.Where(o => o.BiasMove != null).Select(o => o.BiasMove.Steps).ToArray());
+        Assert.AreEqual(150, run.Outcomes.First().Row.Value.biasCorrectionSteps);
+        Assert.AreEqual(170, run.Outcomes.Last().Row.Value.biasCorrectionSteps);
+        // Carried the other way, the same mouse is stepped back from -170 toward its left; the buffers start empty.
+        var back = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.BiasCorrection.StartOffsetSteps = -170; }), 1500);
+        var made = back.Outcomes.Where(o => o.BiasMove != null).ToList();
+        Assert.IsTrue(made.Count > 1 && made.Take(2).All(o => o.BiasMove.Steps == 50), "50-step moves toward the left");
+        CollectionAssert.AreEqual(new[] { -170, -120 }, made.Take(2).Select(o => o.Row.Value.biasCorrectionSteps).ToArray());
+        var counted = back.Outcomes.TakeWhile(o => o != made[0]).Select(o => o.Row.Value).Concat(new[] { made[0].Row.Value }).Where(TrialRules.CountsForBias).ToList();
+        Assert.IsTrue(counted.Count(r => r.target == TargetWords.Left) >= 3 && counted.Count(r => r.target == TargetWords.Right) >= 3, "the first move waits for full buffers");
+        // Carried to the cap on the mouse's side: it pushes further into it, so nothing moves and every row stays at 170.
+        var capped = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.BiasCorrection.StartOffsetSteps = 170; }), 1500);
+        Assert.IsFalse(capped.Outcomes.Any(o => o.BiasMove != null), "no move past the cap");
+        Assert.IsTrue(capped.Outcomes.All(o => o.Row.Value.biasCorrectionSteps == 170));
+    }
+
     [TestMethod]
     public void OffItSendsNothing()
     {

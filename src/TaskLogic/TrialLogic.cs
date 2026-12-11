@@ -365,6 +365,11 @@ public class TrialDraw
             // task.py's same rule: one move may not go past the furthest all moves together may take the base.
             if (bias.StepSize < 1 || bias.StepSize > Math.Max(bias.MaxOffsetSteps, 1))
                 problems.Add("spouts.biasCorrection.stepSize (" + bias.StepSize + ") must be 1 to spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ")");
+            // task.py's same rules: the carried offset is within the cap, and only carried with the correction on.
+            if (Math.Abs((long)bias.StartOffsetSteps) > bias.MaxOffsetSteps)
+                problems.Add("spouts.biasCorrection.startOffsetSteps (" + bias.StartOffsetSteps + ") must be within spouts.biasCorrection.maxOffsetSteps (" + bias.MaxOffsetSteps + ") either way");
+            if (bias.StartOffsetSteps != 0 && !bias.Enabled)
+                problems.Add("spouts.biasCorrection.startOffsetSteps (" + bias.StartOffsetSteps + ") must be 0 with spouts.biasCorrection.enabled off");
             if (bias.Enabled && task.TaskType == TaskType.DiscriminationGoNoGo) problems.Add("spouts.biasCorrection.enabled is for two spouts: discriminationGoNoGo uses the left spout alone");
         }
         problems.AddRange(TaskBlocks.LaserOnProbabilityProblems(task.Optogenetics.LaserOnProbability).Select(p => "optogenetics." + p));
@@ -608,7 +613,7 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
 {
     readonly UclOpenCoenDomeDecisionMakingTaskParameters task;
     readonly TrialDraw draw;
-    // The bias correction's last trialsPerSide counted results of left-target and of right-target trials, and the sum of its moves.
+    // The bias correction's last trialsPerSide counted results of left-target and of right-target trials, and the carried offset plus its moves.
     readonly Queue<bool> biasLeft = new Queue<bool>();
     readonly Queue<bool> biasRight = new Queue<bool>();
     int biasSteps;
@@ -620,6 +625,18 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
     {
         draw = new TrialDraw(taskText, speakers, optogenetics);
         task = draw.Task;
+        if (task.Spouts.BiasCorrection.Enabled) biasSteps = task.Spouts.BiasCorrection.StartOffsetSteps;
+    }
+
+    /// <summary>The move of the offset carried from the mouse's previous bias-corrected run (spouts.biasCorrection.startOffsetSteps),
+    /// or null (bias correction off, or 0): sent to LickSpoutStage.Moves once, as the experiment starts, before the first trial.</summary>
+    public SpoutMove StartMove
+    {
+        get
+        {
+            var bias = task.Spouts.BiasCorrection;
+            return bias.Enabled && bias.StartOffsetSteps != 0 ? new SpoutMove { Axis = SpoutAxis.BaseTransverse, Steps = bias.StartOffsetSteps } : null;
+        }
     }
 
     /// <summary>The rules for a task file's text on a rig (its speakers and Zapit) with the experiment's Zapit bank (null for
@@ -756,10 +773,10 @@ public class TrialRules : ITrialRules<Trial, DecisionUpdate, TrialOutcome>, IOpt
             && row.laserPowerMw == 0;
     }
 
-    /// <summary>The bias correction (spouts.biasCorrection) after a finished trial: the row's biasCorrectionSteps is the sum of the
-    /// moves before its own. Once both sides hold trialsPerSide counted results, the left fraction correct less the right's
+    /// <summary>The bias correction (spouts.biasCorrection) after a finished trial: the row's biasCorrectionSteps is the carried
+    /// offset (startOffsetSteps) plus the moves before its own. Once both sides hold trialsPerSide counted results, the left fraction correct less the right's
     /// above threshold moves the base stepSize motor steps toward the mouse's left (+ on BaseTransverse), below minus threshold toward
-    /// its right, never past maxOffsetSteps in all either way; after a move each side drops its trialsDroppedAfterMove oldest
+    /// its right, the carried offset and moves never past maxOffsetSteps in all either way; after a move each side drops its trialsDroppedAfterMove oldest
     /// results (0: none, so the next counted response can move again; trialsPerSide: both empty), so the next move needs that
     /// many new counted results a side; with no move (the gap within threshold, or at maxOffsetSteps) nothing is dropped.
     /// Returns the move, or null.</summary>

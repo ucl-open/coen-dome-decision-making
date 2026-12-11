@@ -147,6 +147,22 @@ def test_every_spout_move_is_spout_commands_over_the_trial_events():
     assert "SpoutMovements" not in TEXT and "SpoutsInCommand" not in TEXT
 
 
+def test_the_carried_bias_offset_moves_the_base_once_with_the_rules_before_the_first_trial():
+    # BiasStartMove (TrialRules.StartMove) off the rules RunTrials starts on (OnNextTick's), into LickSpoutStage.Moves as the bias moves.
+    nodes, edges = _scope(_named("TaskLogic"))
+    names = [n.findtext(W + "Name") for n in nodes]
+    condition = names.index("BiasStartMove")
+    assert nodes[condition].findtext("{clr-namespace:Bonsai.Scripting.Expressions;assembly=Bonsai.Scripting.Expressions}Expression") == "StartMove != null"
+    (rules,) = [a for a, b, _ in edges if b == condition]
+    assert nodes[rules].findtext(W + "Selector") == "Value"
+    assert [_kind(nodes[a]) for a, b, _ in edges if b == rules] == ["core:OnNextTick"]
+    assert (rules, names.index("RunTrials"), "Source1") in edges
+    (select,) = [b for a, b, _ in edges if a == condition]
+    assert nodes[select].findtext(W + "Selector") == "StartMove"
+    (send,) = [b for a, b, _ in edges if a == select]
+    assert (nodes[send].get(XSI), names[send]) == ("MulticastSubject", "LickSpoutStage.Moves")
+
+
 def test_the_opto_device_is_the_lab_s_three_includes():
     # OpenRigs.Opto (Pip, 30 Nov 2026): ConnectOptoForTask at the top level (ZapitDaq, opened by optogenetics.device, and
     # OptogeneticsExperiment), OptoTrials in TaskLogic (the rules to the device's trials, by TrialRules.OptoDevice) and

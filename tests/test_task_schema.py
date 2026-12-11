@@ -124,16 +124,18 @@ def test_the_bias_correction_model_defaults():
     # The person's choice (29 Nov 2026); off in the model, as go/no-go (one spout) refuses it on and reads the model's default.
     assert BiasCorrection().model_dump(by_alias=True) == {
         "enabled": False, "trialsPerSide": 10, "trialsDroppedAfterMove": 3, "stepSize": 300, "threshold": 0.3, "maxOffsetSteps": 10000,
+        "startOffsetSteps": 0,
     }
 
 
 @pytest.mark.parametrize("path", TASK_FILES, ids=lambda path: path.name)
 def test_every_task_file_carries_the_bias_correction_at_its_defaults_on_with_two_spouts(path):
     # app-rig-control's curriculum offers only the fields a task file has; on by default in the two-spout tasks, off in go/no-go.
+    # startOffsetSteps is app-rig-control's at Go, never a person's: no task file carries it, so no curriculum offers it.
     written = yaml.safe_load(path.read_text())["taskParameters"]["spouts"]["biasCorrection"]
     two_spouts = path.name in ("task-discrimination-left-right.yml", "task-localization.yml")
     assert two_spouts or path.name == "task-discrimination-go-no-go.yml", path.name
-    assert written == {**BiasCorrection().model_dump(by_alias=True), "enabled": two_spouts}
+    assert written == {**BiasCorrection().model_dump(by_alias=True, exclude={"start_offset_steps"}), "enabled": two_spouts}
     assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(yaml.safe_load(path.read_text())["taskParameters"]).spouts.bias_correction.enabled is two_spouts
 
 
@@ -187,6 +189,23 @@ def test_the_bias_correction_step_is_1_to_max_offset_steps(step_size, max_offset
     data["spouts"]["biasCorrection"].update(stepSize=step_size, maxOffsetSteps=max_offset_steps)
     if refusal is None:
         assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.step_size == step_size
+    else:
+        with pytest.raises(ValidationError, match=refusal):
+            UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
+
+
+@pytest.mark.parametrize(("enabled", "start_offset_steps", "max_offset_steps", "refusal"), [
+    (True, 0, 500, None), (True, 300, 500, None), (True, -500, 500, None), (True, 500, 500, None), (False, 0, 500, None),
+    (True, 501, 500, r"startOffsetSteps \(501\) must be within spouts.biasCorrection.maxOffsetSteps \(500\) either way"),
+    (True, -501, 500, r"startOffsetSteps \(-501\) must be within spouts.biasCorrection.maxOffsetSteps \(500\) either way"),
+    (False, 300, 500, r"startOffsetSteps \(300\) must be 0 with spouts.biasCorrection.enabled off"),
+])
+def test_the_carried_bias_offset_is_within_max_offset_steps_and_only_with_the_correction_on(enabled, start_offset_steps, max_offset_steps, refusal):
+    # TrialDraw.CheckTask's same rules (the default 0: test_the_bias_correction_model_defaults).
+    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
+    data["spouts"]["biasCorrection"].update(enabled=enabled, startOffsetSteps=start_offset_steps, maxOffsetSteps=max_offset_steps)
+    if refusal is None:
+        assert UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data).spouts.bias_correction.start_offset_steps == start_offset_steps
     else:
         with pytest.raises(ValidationError, match=refusal):
             UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)

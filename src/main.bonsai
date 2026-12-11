@@ -670,7 +670,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskLogic</Name>
-        <Description>The trials, every time on the Harp clock: TrialRules (checked and built at Go, TaskFile's CheckTaskAtGo) run by lib-open-rigs' TrialLoop (RunTrials) into TrialEvents once the experiment folder exists, the first trial's interval starting then; each kind picked from them (PickTrialEvents) and sent to the hardware. Start: Trial (Status) and, at trial 1's, the rules' seed (TrialRules.Seed); Arm and Trigger: OptoTrials (OpenRigs.Opto) gives the rules to the device's trials, with zapitBonsai ZapitDaq's Arm (ZapitDaqTrials), whose Laser times it, and the ZapitTrigger line raised, cleared at TriggerOff, by that one; Stimulus: the grating and the sound; Update: the decision variable and the grating's azimuth; StimulusOff (OpenRigs.Trials StimulusTiming: the earlier of stimulus.durationSeconds after the stimulus and stimulus.responseToStimulusOffSeconds after the outcome): the grating hidden and the sound stopped, once a trial; the cues SpoutsIn (spouts.stimulusToSpoutsInSeconds after the stimulus, before it when negative) and SpoutsOut (spouts.rewardConsumptionSeconds into the next interval: the spouts out unless the coming trial's are always in); Outcome: the trial's row (TrialRow), the reward (RewardRequests), the penalty sound and, on the projector, the penalty flash (PlayPenaltyFlash). Every spout move is lib-open-rigs' SpoutCommands' over all the events: trial 1's spouts out at its interval start, the SpoutsIn and SpoutsOut cues', the outcome's. With spouts.biasCorrection on, an outcome's bias move goes to LickSpoutStage.Moves at the next Iti event (BiasMoves). Zapit adds no time.</Description>
+        <Description>The trials, every time on the Harp clock: TrialRules (checked and built at Go, TaskFile's CheckTaskAtGo) run by lib-open-rigs' TrialLoop (RunTrials) into TrialEvents once the experiment folder exists, the first trial's interval starting then; each kind picked from them (PickTrialEvents) and sent to the hardware. Start: Trial (Status) and, at trial 1's, the rules' seed (TrialRules.Seed); Arm and Trigger: OptoTrials (OpenRigs.Opto) gives the rules to the device's trials, with zapitBonsai ZapitDaq's Arm (ZapitDaqTrials), whose Laser times it, and the ZapitTrigger line raised, cleared at TriggerOff, by that one; Stimulus: the grating and the sound; Update: the decision variable and the grating's azimuth; StimulusOff (OpenRigs.Trials StimulusTiming: the earlier of stimulus.durationSeconds after the stimulus and stimulus.responseToStimulusOffSeconds after the outcome): the grating hidden and the sound stopped, once a trial; the cues SpoutsIn (spouts.stimulusToSpoutsInSeconds after the stimulus, before it when negative) and SpoutsOut (spouts.rewardConsumptionSeconds into the next interval: the spouts out unless the coming trial's are always in); Outcome: the trial's row (TrialRow), the reward (RewardRequests), the penalty sound and, on the projector, the penalty flash (PlayPenaltyFlash). Every spout move is lib-open-rigs' SpoutCommands' over all the events: trial 1's spouts out at its interval start, the SpoutsIn and SpoutsOut cues', the outcome's. With spouts.biasCorrection on, the offset carried from the mouse's previous run goes to LickSpoutStage.Moves with the rules, before the first trial (BiasStartMove), and an outcome's bias move at the next Iti event (BiasMoves). Zapit adds no time.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -838,6 +838,17 @@
             <Expression xsi:type="MulticastSubject">
               <Name>LickSpoutStage.Moves</Name>
             </Expression>
+            <Expression xsi:type="scr:ExpressionCondition">
+              <Name>BiasStartMove</Name>
+              <Description>The bias offset carried from the mouse's previous bias-corrected run (spouts.biasCorrection.startOffsetSteps, app-rig-control's at Go; with spouts.biasCorrection on and the offset not 0, else nothing): one move of the base (TrialRules.StartMove, + toward the mouse's left) into DomeHardware's LickSpoutStage.Moves, logged there as SpoutPositionsMoved, once, with the rules as the experiment starts, before the first trial; the bias moves add to it.</Description>
+              <scr:Expression>StartMove != null</scr:Expression>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>StartMove</Selector>
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>LickSpoutStage.Moves</Name>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="2" Label="Source1" />
@@ -879,6 +890,9 @@
             <Edge From="45" To="46" Label="Source1" />
             <Edge From="46" To="47" Label="Source1" />
             <Edge From="47" To="48" Label="Source1" />
+            <Edge From="6" To="49" Label="Source1" />
+            <Edge From="49" To="50" Label="Source1" />
+            <Edge From="50" To="51" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>
