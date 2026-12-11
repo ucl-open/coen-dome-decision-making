@@ -242,7 +242,7 @@
                   <Expression xsi:type="PropertyMapping">
                     <PropertyMappings>
                       <Property Name="Contrast" Selector="visualInitialContrast" />
-                      <Property Name="LocationY" Selector="VisualStimulus.InitialElevationDeg" />
+                      <Property Name="LocationY" Selector="VisualInitialElevationDeg" />
                       <Property Name="Phase" Selector="visualPhaseRad" />
                     </PropertyMappings>
                   </Expression>
@@ -251,9 +251,9 @@
                   </Expression>
                   <Expression xsi:type="PropertyMapping">
                     <PropertyMappings>
-                      <Property Name="TemporalFrequency" Selector="VisualStimulus.InitialTemporalFrequencyHz" />
-                      <Property Name="SpatialFrequency" Selector="VisualStimulus.InitialSpatialFrequencyCpd" />
-                      <Property Name="Angle" Selector="VisualStimulus.InitialOrientationDeg" />
+                      <Property Name="TemporalFrequency" Selector="VisualInitialTemporalFrequencyHz" />
+                      <Property Name="SpatialFrequency" Selector="VisualInitialSpatialFrequencyCpd" />
+                      <Property Name="Angle" Selector="VisualInitialOrientationDeg" />
                     </PropertyMappings>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
@@ -270,7 +270,7 @@
                   <Expression xsi:type="scr:ExpressionTransform">
                     <scr:Name>Aperture</scr:Name>
                     <scr:Description>The Gaussian window's sigma relative to the grating's 100 degree extent, each trial's (its combination's visualStimulus.initialSigmaDeg).</scr:Description>
-                    <scr:Expression>VisualStimulus.InitialSigmaDeg * 2 / 100.0</scr:Expression>
+                    <scr:Expression>VisualInitialSigmaDeg * 2 / 100.0</scr:Expression>
                   </Expression>
                   <Expression xsi:type="PropertyMapping">
                     <PropertyMappings>
@@ -343,7 +343,7 @@
                   <Expression xsi:type="scr:ExpressionTransform">
                     <scr:Name>PulsePeriod</scr:Name>
                     <scr:Description>One pulse period, 1/stimulus.rateHz seconds, the trial's.</scr:Description>
-                    <scr:Expression>TimeSpan.FromSeconds(1.0 / Stimulus.RateHz)</scr:Expression>
+                    <scr:Expression>TimeSpan.FromSeconds(1.0 / StimulusRateHz)</scr:Expression>
                   </Expression>
                   <Expression xsi:type="SubscribeSubject">
                     <Name>VisualTrial</Name>

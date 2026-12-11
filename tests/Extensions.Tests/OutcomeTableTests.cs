@@ -23,8 +23,8 @@ public class OutcomeTableTests
     static UclOpenCoenDomeDecisionMakingTaskParameters Task(string file, bool random, bool penaliseRandomProbes)
     {
         var task = Fixture.Task(file, file == "task-localization.yml" ? 4 : 3);
-        task.AutoRewardProbability = 1;
-        task.PenaliseRandomProbes = penaliseRandomProbes;
+        task.AutoRewardProbability = new List<double> { 1 };
+        task.PenaliseRandomProbes = new List<bool> { penaliseRandomProbes };
         if (random) Fixture.RandomProbes(task);
         return task;
     }
@@ -56,8 +56,8 @@ public class OutcomeTableTests
                     if (named == Target.VisualSide || named == Target.AuditorySide)
                         sides.Add("  {" + string.Join(", ", new[] {
                             "\"target\": " + Json(named == Target.VisualSide ? "visualSide" : "auditorySide"),
-                            "\"visualAzimuthDeg\": " + Json(t.values.VisualStimulus.InitialAzimuthsDeg[0]),
-                            "\"auditoryAzimuthDeg\": " + Json(t.values.AuditoryStimulus.InitialAzimuthsDeg[0]),
+                            "\"visualAzimuthDeg\": " + Json(t.values.VisualStimulus.InitialAzimuthDeg[0]),
+                            "\"auditoryAzimuthDeg\": " + Json(t.values.AuditoryStimulus.InitialAzimuthDeg[0]),
                             "\"resolved\": " + Json(t.target) }) + "}");
                 }
             }

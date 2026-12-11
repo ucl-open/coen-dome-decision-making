@@ -95,9 +95,9 @@ static class Rules
     public static TrialRules Make(Action<UclOpenCoenDomeDecisionMakingTaskParameters> edit = null, string file = "task-discrimination-left-right.yml", int stage = 4)
     {
         var task = Fixture.Task(file, stage);
-        task.TrialStructure.ItiMinSeconds = 2;
-        task.TrialStructure.ItiMaxSeconds = 2;
-        task.Optogenetics.LaserToStimulusSeconds = 0.2;   // the 0.2 s lead the times here assume (the files' is 0.1; OptoExperiment.MaxLeadSeconds)
+        task.TrialStructure.ItiMinSeconds = new List<double> { 2 };
+        task.TrialStructure.ItiMaxSeconds = new List<double> { 2 };
+        task.Optogenetics.LaserToStimulusSeconds = new List<double> { 0.2 };   // the 0.2 s lead the times here assume (the files' is 0.1; OptoExperiment.MaxLeadSeconds)
         if (task.TaskType != TaskType.DiscriminationGoNoGo)
         {
             Fixture.Weight(task, "audiovisualConflict", 0);
@@ -112,10 +112,10 @@ static class Rules
     {
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
-        task.Optogenetics.LaserPowerMw = 3;
-        task.Optogenetics.LaserDurationSeconds = 0.8;
-        task.Optogenetics.TrialsBeforeLaser = 0;
-        task.Optogenetics.LaserOnProbability = 1;
+        task.Optogenetics.LaserPowerMw = new List<double?> { 3 };
+        task.Optogenetics.LaserDurationSeconds = new List<double?> { 0.8 };
+        task.Optogenetics.TrialsBeforeLaser = new List<int> { 0 };
+        task.Optogenetics.LaserOnProbability = new List<double> { 1 };
     }
 
     // A trial as drawn (localization stage 4's first, so the rules have its combination's values: penalty -45 dBFS) with
@@ -123,7 +123,7 @@ static class Rules
     public static Trial Made(string target, double rewardOfferedUl, bool alwaysIn = false)
     {
         var task = Fixture.Task("task-localization.yml", 4);
-        task.Spouts.AlwaysIn = alwaysIn;
+        task.Spouts.AlwaysIn = new List<bool> { alwaysIn };
         var trial = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).Next(null);
         trial.target = target;
         trial.rewardOfferedUl = rewardOfferedUl;
@@ -142,7 +142,7 @@ static class Rules
             LaserOn = trial.laserOn,
             PowerMw = trial.laserPowerMw,
             CappedPowerMw = trial.laserPowerMw,
-            TrialSeconds = trial.values.Optogenetics.LaserDurationSeconds.Value + Fixture.RampDownSeconds,   // whole 0.1 s cycles and the ramp
+            TrialSeconds = trial.values.Optogenetics.LaserDurationSeconds[0].Value + Fixture.RampDownSeconds,   // whole 0.1 s cycles and the ramp
         };
     }
 }
@@ -154,7 +154,7 @@ public class ResponseRuleTests
     public void TheChoiceIsTheSideWhoseNetLicksReachTheThreshold()
     {
         // thresholdLicks 3: left, right, left, left leaves the count at 2; the fifth lick, a left, reaches 3 at 13.0 s.
-        Action<UclOpenCoenDomeDecisionMakingTaskParameters> three = t => { t.Response.ThresholdLicks = 3; t.Response.AzimuthShiftPerLickDeg = 10; };
+        Action<UclOpenCoenDomeDecisionMakingTaskParameters> three = t => { t.Response.ThresholdLicks = new List<int> { 3 }; t.Response.AzimuthShiftPerLickDeg = new List<double> { 10 }; };
         var run = new Harness(Rules.Make(three));
         foreach (var lick in new[] { Tuple.Create(12.6, 0), Tuple.Create(12.7, 1), Tuple.Create(12.8, 0), Tuple.Create(12.9, 0), Tuple.Create(13.0, 0) })
         {
@@ -181,7 +181,7 @@ public class ResponseRuleTests
     public void ALickBeforeTheResponseWindowIsNotCounted()
     {
         // stimulusToResponseWindowSeconds 0.5: the window opens at 12.5 s. Licks in the interval, the lead and the time before the window count for nothing.
-        var run = new Harness(Rules.Make(t => t.TrialStructure.StimulusToResponseWindowSeconds = 0.5));
+        var run = new Harness(Rules.Make(t => t.TrialStructure.StimulusToResponseWindowSeconds = new List<double> { 0.5 }));
         foreach (var t in new[] { 11.0, 11.7, 12.2, 12.499 }) run.At(t, h => h.Lick(0));
         run.At(12.5, h => h.Lick(1));
         run.RunTo(13);
@@ -194,7 +194,7 @@ public class ResponseRuleTests
     public void NoResponseAtTheWindowsEnd()
     {
         // thresholdLicks 2, one lick: the window (0.5 s open loop, then 2.0 s) ends with no choice at 14.5 s.
-        var run = new Harness(Rules.Make(t => { t.TrialStructure.StimulusToResponseWindowSeconds = 0.5; t.Response.ThresholdLicks = 2; }));
+        var run = new Harness(Rules.Make(t => { t.TrialStructure.StimulusToResponseWindowSeconds = new List<double> { 0.5 }; t.Response.ThresholdLicks = new List<int> { 2 }; }));
         run.At(13.0, h => h.Lick(0)).RunTo(14.499);
         Assert.AreEqual(0, run.Outcomes.Count);
         run.RunTo(19.0);
@@ -269,9 +269,9 @@ public class ResponseRuleTests
         foreach (var penaliseRandomProbes in new[] { false, true })
         {
             var task = Fixture.Task(file, 4);
-            task.AutoRewardProbability = 1;
-            task.PenaliseRandomProbes = penaliseRandomProbes;
-            task.Spouts.SingleSpoutProbability = 1;
+            task.AutoRewardProbability = new List<double> { 1 };
+            task.PenaliseRandomProbes = new List<bool> { penaliseRandomProbes };
+            task.Spouts.SingleSpoutProbability = new List<double> { 1 };
             var probes = Fixture.Draw(task, 2000).Where(t => t.target == TargetWords.NoReward).ToList();
             Assert.IsTrue(probes.Count > 50, file);
             Assert.IsTrue(probes.All(t => !t.singleSpoutOffered && !t.autoReward && t.rewardOfferedUl == 0 && t.SpoutsInCommand == LickSpoutCommand.SpoutsIn), file);
@@ -390,7 +390,7 @@ public class CueTests
     public void TheStimulusOffComesFromTheStimulusSpoutsInFromTheStimulusAndSpoutsOutFromTheNextIti()
     {
         // stimulus.durationSeconds 1.5 (set here, to end after the outcome; responseToStimulusOffSeconds null), spouts.stimulusToSpoutsInSeconds 0.5, spouts.rewardConsumptionSeconds 1.5; a correct lick at 12.5 s, as the spouts arrive, no timeout.
-        var run = new Harness(Rules.Make(t => { t.Stimulus.DurationSeconds = 1.5; t.Stimulus.ResponseToStimulusOffSeconds = null; }));
+        var run = new Harness(Rules.Make(t => { t.Stimulus.DurationSeconds = new List<double?> { 1.5 }; t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { null }; }));
         run.RunTo(12.05);
         var right = run.Spout(true);
         run.At(12.5, h => h.Lick(right)).RunTo(16.5);
@@ -408,7 +408,7 @@ public class CueTests
         // the sound stopped) comes at the row's stimulusOffTime (OpenRigs.Trials StimulusTiming).
         Func<double?, double?, Tuple<int, double, double>> ended = (after, duration) =>
         {
-            var run = new Harness(Rules.Make(t => { t.Stimulus.ResponseToStimulusOffSeconds = after; t.Stimulus.DurationSeconds = duration; }));
+            var run = new Harness(Rules.Make(t => { t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { after }; t.Stimulus.DurationSeconds = new List<double?> { duration }; }));
             run.RunTo(12.05);
             var right = run.Spout(true);
             run.At(12.6, h => h.Lick(right)).RunTo(16);
@@ -475,7 +475,7 @@ public class CueTests
         // SpoutCommands' coming trial is the one whose spouts.alwaysIn decides, with a timeout or without.
         foreach (var correct in new[] { true, false })
         {
-            var run = new Harness(Rules.Make(t => t.Spouts.RewardConsumptionSeconds = 0));
+            var run = new Harness(Rules.Make(t => t.Spouts.RewardConsumptionSeconds = new List<double> { 0 }));
             run.RunTo(12.05);
             var spout = run.Spout(correct);
             run.At(12.6, h => h.Lick(spout)).RunTo(20);
@@ -531,7 +531,7 @@ public class SpoutCommandsTests
         // Left-right stage 4, the left condition moving and the right staying in (its set's spoutsStayIn), every trial a miss:
         // a stay-in trial's outcome moves nothing and its SpoutsIn sends both; each SpoutsOut cue draws the spouts out only
         // when the trial drawn at that interval's start moves.
-        var run = new Harness(Rules.Make(t => ((IDictionary<object, object>)t.TrialConditions[1].Set)["spouts.alwaysIn"] = true)).RunTo(150);
+        var run = new Harness(Rules.Make(t => ((IDictionary<object, object>)t.TrialConditions[1].Set)["spouts.alwaysIn"] = Fixture.List(true))).RunTo(150);
         var moves = new List<Tuple<Event, LickSpoutCommand>>();
         Event current = null;
         var events = new Subject<Event>();
@@ -577,11 +577,11 @@ public class TrialStartTests
     {
         return new Harness(Rules.Make(t =>
         {
-            t.Optogenetics.LaserToStimulusSeconds = lead;
+            t.Optogenetics.LaserToStimulusSeconds = new List<double> { lead };
             var s = t.TrialStructure;
-            s.LickQuietSeconds = lick;
-            s.WheelQuietSeconds = wheelSeconds;
-            s.WheelQuietCm = wheelCm;
+            s.LickQuietSeconds = new List<double> { lick };
+            s.WheelQuietSeconds = new List<double> { wheelSeconds };
+            s.WheelQuietCm = new List<double> { wheelCm };
         }));
     }
 
@@ -655,7 +655,7 @@ public class TrialStartTests
     public void TheStimulusComesOnTheFirstTickAtOrAfterItsDueTime()
     {
         // A drawn interval is never a whole number of ticks: due at 12.0004 s, the stimulus is commanded on the 12.001 s tick.
-        var run = new Harness(Rules.Make(t => t.TrialStructure.ItiMinSeconds = t.TrialStructure.ItiMaxSeconds = 2.0004));
+        var run = new Harness(Rules.Make(t => t.TrialStructure.ItiMinSeconds = t.TrialStructure.ItiMaxSeconds = new List<double> { 2.0004 }));
         Assert.AreEqual(11.8004, Start(run), 1e-12);
         Assert.AreEqual(12.001, run.Of(TrialEventKind.Stimulus)[0].Seconds, 1e-12);
         Assert.AreEqual(12.001, run.Row().stimulusOnsetTime, 1e-12);
@@ -672,7 +672,7 @@ public class LaserTests
         // the 0.65 s a ZapitDaq trial outlasts its laser and the 0.2 s arm time) so the outcome, from 12.5 s, still comes
         // before the line falls; a 0.2 s window (the stimulus 0.5 s to fit it) ends the trial at 12.7 s, where trial 2's
         // interval starts, before Zapit is free.
-        var rules = Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserDurationSeconds = 1.3; t.TrialStructure.ResponseWindowSeconds = 0.2; t.Stimulus.DurationSeconds = 0.5; });
+        var rules = Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserDurationSeconds = new List<double?> { 1.3 }; t.TrialStructure.ResponseWindowSeconds = new List<double?> { 0.2 }; t.Stimulus.DurationSeconds = new List<double?> { 0.5 }; });
         Assert.AreEqual(LaserEnd.AfterDuration, rules.Laser.End);
         Assert.AreEqual(Fixture.RampDownSeconds, rules.Laser.RampDownSeconds);
         var run = new Harness(rules);
@@ -701,9 +701,9 @@ public class LaserTests
         {
             Rules.Optogenetics(t);
             t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = 1.3;
-            t.Stimulus.DurationSeconds = null;
-            t.Stimulus.ResponseToStimulusOffSeconds = 0.1;
+            t.Optogenetics.LaserDurationSeconds = new List<double?> { 1.3 };
+            t.Stimulus.DurationSeconds = new List<double?> { null };
+            t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 0.1 };
         };
         var hold = ZapitDaqTrial.FreeAfterLaserSeconds(Fixture.Bank()) + ZapitDaq.EarlyStopLeadSeconds;
         var rules = Rules.Make(edit);
@@ -736,8 +736,8 @@ public class LaserTests
         {
             Rules.Optogenetics(t);
             t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = 1.3;
-            t.Stimulus.DurationSeconds = 0.7;
+            t.Optogenetics.LaserDurationSeconds = new List<double?> { 1.3 };
+            t.Stimulus.DurationSeconds = new List<double?> { 0.7 };
         });
         var hold = ZapitDaqTrial.FreeAfterLaserSeconds(Fixture.Bank()) + ZapitDaq.EarlyStopLeadSeconds;
         Assert.IsTrue(rules.Laser.UntilStopped, "the Arm carries no duration");
@@ -765,13 +765,13 @@ public class LaserTests
         Action<UclOpenCoenDomeDecisionMakingTaskParameters> rig = t =>
         {
             Rules.Optogenetics(t);
-            t.TrialStructure.ItiMinSeconds = 2.5;
-            t.TrialStructure.ItiMaxSeconds = 2.5;
+            t.TrialStructure.ItiMinSeconds = new List<double> { 2.5 };
+            t.TrialStructure.ItiMaxSeconds = new List<double> { 2.5 };
             t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = 2;
-            t.Optogenetics.LaserToStimulusSeconds = 0.1;
-            t.Stimulus.DurationSeconds = 1.5;
-            t.AutoRewardProbability = 1;
+            t.Optogenetics.LaserDurationSeconds = new List<double?> { 2 };
+            t.Optogenetics.LaserToStimulusSeconds = new List<double> { 0.1 };
+            t.Stimulus.DurationSeconds = new List<double?> { 1.5 };
+            t.AutoRewardProbability = new List<double> { 1 };
         };
         var run = new Harness(Rules.Make(rig));
         for (var n = 1; n <= 3; n++)
@@ -811,9 +811,9 @@ public class LaserTests
             {
                 Rules.Optogenetics(t);
                 t.Optogenetics.LaserEnd = mode;
-                t.Optogenetics.LaserDurationSeconds = 1.3;
-                t.Stimulus.DurationSeconds = null;
-                t.Stimulus.ResponseToStimulusOffSeconds = 0.1;
+                t.Optogenetics.LaserDurationSeconds = new List<double?> { 1.3 };
+                t.Stimulus.DurationSeconds = new List<double?> { null };
+                t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 0.1 };
             });
             var arm = new Harness(rules).Of(TrialEventKind.Arm)[0];
             var command = new ZapitDaqTrialCommand { UntilStopped = rules.Laser.UntilStopped }.Process(Observable.Return(arm)).Wait();
@@ -839,11 +839,11 @@ public class LaserTests
         {
             Rules.Optogenetics(t);
             t.Optogenetics.LaserEnd = LaserEndMode.StimulusOff;
-            t.Optogenetics.LaserDurationSeconds = limit;
-            t.Optogenetics.LaserToStimulusSeconds = 0;
-            t.Stimulus.DurationSeconds = null;
-            t.Stimulus.ResponseToStimulusOffSeconds = 1.5;   // a miss's stimulus goes off after the cap
-            t.Penalty.NoResponse.TimeoutSeconds = 0;   // the next trial as soon as the rules allow
+            t.Optogenetics.LaserDurationSeconds = new List<double?> { limit };
+            t.Optogenetics.LaserToStimulusSeconds = new List<double> { 0 };
+            t.Stimulus.DurationSeconds = new List<double?> { null };
+            t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 1.5 };   // a miss's stimulus goes off after the cap
+            t.Penalty.NoResponse.TimeoutSeconds = new List<double> { 0 };   // the next trial as soon as the rules allow
         });
         var run = new Harness(rules);
         run.At(12.501, h => h.Lick(h.Spout(true)));   // trial 1 answered right as its window opens; trial 2 never answered
@@ -884,11 +884,11 @@ public class LaserTests
                 var task = Fixture.Task(file, 1);
                 task.Optogenetics.Device = OptoDevice.ZapitBonsai;
                 task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
-                task.Optogenetics.LaserPowerMw = task.Optogenetics.LaserPowerMw ?? 3;   // the discriminations' files leave it to the experimenter
+                task.Optogenetics.LaserPowerMw = new List<double?> { task.Optogenetics.LaserPowerMw[0] ?? 3 };   // the discriminations' files leave it to the experimenter
                 task.Optogenetics.LaserEnd = end;
-                Assert.AreEqual(2.5, task.Optogenetics.LaserDurationSeconds);
+                Assert.AreEqual(2.5, task.Optogenetics.LaserDurationSeconds[0]);
                 Assert.AreEqual("accepted", Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())), file + " " + end);
-                task.Optogenetics.LaserDurationSeconds = end == LaserEndMode.Duration ? 4.2 : 4.1;
+                task.Optogenetics.LaserDurationSeconds = new List<double?> { end == LaserEndMode.Duration ? 4.2 : 4.1 };
                 StringAssert.Contains(Fixture.Refusal(() => new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())),
                     end == LaserEndMode.Duration ? "must be at most 4.15 s" : "must be at most 4.05 s", file + " " + end);
             }
@@ -899,7 +899,7 @@ public class LaserTests
     public void ATrialAnsweredBeforeItsTriggerHasNoLaserAndItsRowSaysSo()
     {
         // The trigger 0.9 s after the stimulus (12.9 s); a lick at 12.6 s answers first.
-        var run = new Harness(Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserToStimulusSeconds = -0.9; }));
+        var run = new Harness(Rules.Make(t => { Rules.Optogenetics(t); t.Optogenetics.LaserToStimulusSeconds = new List<double> { -0.9 }; }));
         run.Loop.OnZapitEvent(Rules.Armed(run.Of(TrialEventKind.Arm)[0].Trial));
         run.RunTo(12.05).At(12.6, h => h.Lick(0)).RunTo(13.5);
         Assert.AreEqual(0, run.Of(TrialEventKind.Trigger).Count);
@@ -1095,12 +1095,12 @@ public class CheckTaskAtGoTests
         Assert.AreEqual("S04A-k7f2", rules.CurriculumStage);
         var timing = rules.Timing(rules.Draw(null));
         Assert.IsFalse(timing.Laser);
-        Assert.AreEqual(task.Optogenetics.LaserToStimulusSeconds, timing.LaserToStimulusSeconds, "optogenetics.laserToStimulusSeconds");
-        Assert.AreEqual(task.TrialStructure.StimulusToResponseWindowSeconds, timing.ResponseDelaySeconds, "trialStructure.stimulusToResponseWindowSeconds");
-        Assert.AreEqual(task.TrialStructure.ResponseWindowSeconds, timing.ResponseWindowSeconds, "trialStructure.responseWindowSeconds");
+        Assert.AreEqual(task.Optogenetics.LaserToStimulusSeconds[0], timing.LaserToStimulusSeconds, "optogenetics.laserToStimulusSeconds");
+        Assert.AreEqual(task.TrialStructure.StimulusToResponseWindowSeconds[0], timing.ResponseDelaySeconds, "trialStructure.stimulusToResponseWindowSeconds");
+        Assert.AreEqual(task.TrialStructure.ResponseWindowSeconds[0], timing.ResponseWindowSeconds, "trialStructure.responseWindowSeconds");
         CollectionAssert.AreEqual(new[] { OpenRigs.Trials.Spouts.InCue, OpenRigs.Trials.Spouts.OutCue }, timing.Cues.Select(c => c.Name).ToList());
-        Assert.AreEqual(task.Stimulus.DurationSeconds, timing.StimulusDurationSeconds, "stimulus.durationSeconds");
-        Assert.AreEqual(task.Stimulus.ResponseToStimulusOffSeconds, timing.ResponseToStimulusOffSeconds, "stimulus.responseToStimulusOffSeconds");
+        Assert.AreEqual(task.Stimulus.DurationSeconds[0], timing.StimulusDurationSeconds, "stimulus.durationSeconds");
+        Assert.AreEqual(task.Stimulus.ResponseToStimulusOffSeconds[0], timing.ResponseToStimulusOffSeconds, "stimulus.responseToStimulusOffSeconds");
     }
 
     [TestMethod]

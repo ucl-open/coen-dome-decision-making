@@ -6,10 +6,10 @@
       "trialType": "left",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "left",
-        "visualStimulus.initialAzimuthsDeg": -60.0
+        "visualStimulus.initialAzimuthDeg": -60.0
       }
     },
     {
@@ -18,10 +18,10 @@
       "trialType": "left",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "left",
-        "visualStimulus.initialAzimuthsDeg": -60.0
+        "visualStimulus.initialAzimuthDeg": -60.0
       }
     },
     {
@@ -30,10 +30,10 @@
       "trialType": "left",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "left",
-        "visualStimulus.initialAzimuthsDeg": 60.0
+        "visualStimulus.initialAzimuthDeg": 60.0
       }
     },
     {
@@ -42,10 +42,10 @@
       "trialType": "left",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "left",
-        "visualStimulus.initialAzimuthsDeg": 60.0
+        "visualStimulus.initialAzimuthDeg": 60.0
       }
     }
   ]

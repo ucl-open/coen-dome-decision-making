@@ -136,23 +136,24 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class AuditoryStimulus
     {
     
-        private object _initialLevelDbfs;
+        private System.Collections.Generic.List<object> _initialLevelDbfs;
     
-        private double _initialElevationDeg;
+        private System.Collections.Generic.List<double> _initialElevationDeg;
     
-        private System.Collections.Generic.List<object> _initialAzimuthsDeg;
+        private System.Collections.Generic.List<object> _initialAzimuthDeg;
     
         public AuditoryStimulus()
         {
-            _initialElevationDeg = 15D;
-            _initialAzimuthsDeg = new System.Collections.Generic.List<object>();
+            _initialLevelDbfs = new System.Collections.Generic.List<object>();
+            _initialElevationDeg = new System.Collections.Generic.List<double>();
+            _initialAzimuthDeg = new System.Collections.Generic.List<object>();
         }
     
         protected AuditoryStimulus(AuditoryStimulus other)
         {
             _initialLevelDbfs = other._initialLevelDbfs;
             _initialElevationDeg = other._initialElevationDeg;
-            _initialAzimuthsDeg = other._initialAzimuthsDeg;
+            _initialAzimuthDeg = other._initialAzimuthDeg;
         }
     
         /// <summary>
@@ -162,7 +163,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         [Newtonsoft.Json.JsonPropertyAttribute("initialLevelDbfs")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialLevelDbfs")]
         [System.ComponentModel.DescriptionAttribute(@"The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)'s level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -40. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix")]
-        public object InitialLevelDbfs
+        public System.Collections.Generic.List<object> InitialLevelDbfs
         {
             get
             {
@@ -177,11 +178,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Elevation the sound plays at as the trial starts, in degrees: with the azimuth drawn, it picks rig.yml's nearest speaker
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialElevationDeg")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialElevationDeg")]
         [System.ComponentModel.DescriptionAttribute("Elevation the sound plays at as the trial starts, in degrees: with the azimuth dr" +
             "awn, it picks rig.yml\'s nearest speaker")]
-        public double InitialElevationDeg
+        public System.Collections.Generic.List<double> InitialElevationDeg
         {
             get
             {
@@ -194,21 +196,21 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Signed azimuths the sound plays at, in degrees, one picked per trial: positive is right, negative left, 0 the centre; it plays on rig.yml's speaker nearest it. "all" plays it on every rig.yml speaker at once (logged auditoryInitialAzimuthDeg NaN with a level). With target auditorySide the picked azimuth's sign is the trial's side, so 0 and "all" are refused. Unused where the level is mute
+        /// Signed azimuth the sound plays at, in degrees: positive is right, negative left, 0 the centre; it plays on rig.yml's speaker nearest it. "all" plays it on every rig.yml speaker at once (logged auditoryInitialAzimuthDeg NaN with a level). With target auditorySide its sign is the trial's side, so 0 and "all" are refused. Unused where the level is mute
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("initialAzimuthsDeg")]
-        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialAzimuthsDeg")]
-        [System.ComponentModel.DescriptionAttribute(@"Signed azimuths the sound plays at, in degrees, one picked per trial: positive is right, negative left, 0 the centre; it plays on rig.yml's speaker nearest it. ""all"" plays it on every rig.yml speaker at once (logged auditoryInitialAzimuthDeg NaN with a level). With target auditorySide the picked azimuth's sign is the trial's side, so 0 and ""all"" are refused. Unused where the level is mute")]
-        public System.Collections.Generic.List<object> InitialAzimuthsDeg
+        [Newtonsoft.Json.JsonPropertyAttribute("initialAzimuthDeg")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialAzimuthDeg")]
+        [System.ComponentModel.DescriptionAttribute(@"Signed azimuth the sound plays at, in degrees: positive is right, negative left, 0 the centre; it plays on rig.yml's speaker nearest it. ""all"" plays it on every rig.yml speaker at once (logged auditoryInitialAzimuthDeg NaN with a level). With target auditorySide its sign is the trial's side, so 0 and ""all"" are refused. Unused where the level is mute")]
+        public System.Collections.Generic.List<object> InitialAzimuthDeg
         {
             get
             {
-                return _initialAzimuthsDeg;
+                return _initialAzimuthDeg;
             }
             set
             {
-                _initialAzimuthsDeg = value;
+                _initialAzimuthDeg = value;
             }
         }
     
@@ -226,7 +228,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         {
             stringBuilder.Append("InitialLevelDbfs = " + _initialLevelDbfs + ", ");
             stringBuilder.Append("InitialElevationDeg = " + _initialElevationDeg + ", ");
-            stringBuilder.Append("InitialAzimuthsDeg = " + _initialAzimuthsDeg);
+            stringBuilder.Append("InitialAzimuthDeg = " + _initialAzimuthDeg);
             return true;
         }
     
@@ -727,23 +729,28 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private string _zapitConditionsPath;
     
-        private double? _laserPowerMw;
+        private System.Collections.Generic.List<double?> _laserPowerMw;
     
-        private double _laserOnProbability;
+        private System.Collections.Generic.List<double> _laserOnProbability;
     
-        private double _laserToStimulusSeconds;
+        private System.Collections.Generic.List<double> _laserToStimulusSeconds;
     
-        private int _trialsBeforeLaser;
+        private System.Collections.Generic.List<int> _trialsBeforeLaser;
     
         private LaserEndMode _laserEnd;
     
-        private double? _laserDurationSeconds;
+        private System.Collections.Generic.List<double?> _laserDurationSeconds;
     
         public Optogenetics()
         {
             _device = OptoDevice.None;
             _zapitConditionsPath = "";
+            _laserPowerMw = new System.Collections.Generic.List<double?>();
+            _laserOnProbability = new System.Collections.Generic.List<double>();
+            _laserToStimulusSeconds = new System.Collections.Generic.List<double>();
+            _trialsBeforeLaser = new System.Collections.Generic.List<int>();
             _laserEnd = LaserEndMode.Duration;
+            _laserDurationSeconds = new System.Collections.Generic.List<double?>();
         }
     
         protected Optogenetics(Optogenetics other)
@@ -799,13 +806,14 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Laser power on laser-on trials, in mW, the same for every condition, logged as laserPowerMw (0 on laser-off trials). Required with a device
+        /// Laser power on laser-on trials, in mW, the same for every Zapit condition, logged as laserPowerMw (0 on laser-off trials). Required with a device
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("laserPowerMw")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserPowerMw")]
-        [System.ComponentModel.DescriptionAttribute("Laser power on laser-on trials, in mW, the same for every condition, logged as la" +
-            "serPowerMw (0 on laser-off trials). Required with a device")]
-        public double? LaserPowerMw
+        [System.ComponentModel.DescriptionAttribute("Laser power on laser-on trials, in mW, the same for every Zapit condition, logged" +
+            " as laserPowerMw (0 on laser-off trials). Required with a device")]
+        public System.Collections.Generic.List<double?> LaserPowerMw
         {
             get
             {
@@ -820,12 +828,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are sent a condition with the laser off
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("laserOnProbability", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserOnProbability")]
         [System.ComponentModel.DescriptionAttribute("Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equa" +
             "lly by every condition in the conditions file; all other trials are sent a condi" +
             "tion with the laser off")]
-        public double LaserOnProbability
+        public System.Collections.Generic.List<double> LaserOnProbability
         {
             get
             {
@@ -840,10 +849,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("laserToStimulusSeconds", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserToStimulusSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser")]
-        public double LaserToStimulusSeconds
+        public System.Collections.Generic.List<double> LaserToStimulusSeconds
         {
             get
             {
@@ -858,11 +868,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Trials at the experiment's start with no laser-on trial among them (each still sent a condition, at 0 mW); laserOnProbability applies from the next trial
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("trialsBeforeLaser", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsBeforeLaser")]
         [System.ComponentModel.DescriptionAttribute("Trials at the experiment\'s start with no laser-on trial among them (each still se" +
             "nt a condition, at 0 mW); laserOnProbability applies from the next trial")]
-        public int TrialsBeforeLaser
+        public System.Collections.Generic.List<int> TrialsBeforeLaser
         {
             get
             {
@@ -895,11 +906,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// How long the laser stays on from the trigger (laserEnd duration), or the most it stays on (stimulusOff); required unless laserEnd is outcome, and absent then
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("laserDurationSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserDurationSeconds")]
         [System.ComponentModel.DescriptionAttribute("How long the laser stays on from the trigger (laserEnd duration), or the most it " +
             "stays on (stimulusOff); required unless laserEnd is outcome, and absent then")]
-        public double? LaserDurationSeconds
+        public System.Collections.Generic.List<double?> LaserDurationSeconds
         {
             get
             {
@@ -1064,7 +1076,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class PenaltyCost
     {
     
-        private double _timeoutSeconds;
+        private System.Collections.Generic.List<double> _timeoutSeconds;
     
         private PenaltySound _sound;
     
@@ -1072,7 +1084,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         public PenaltyCost()
         {
-            _timeoutSeconds = 4D;
+            _timeoutSeconds = new System.Collections.Generic.List<double>();
             _sound = new PenaltySound();
             _flash = new PenaltyFlash();
         }
@@ -1087,11 +1099,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Timeout after the penalised outcome, in seconds; the next interval starts after it
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("timeoutSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="timeoutSeconds")]
         [System.ComponentModel.DescriptionAttribute("Timeout after the penalised outcome, in seconds; the next interval starts after i" +
             "t")]
-        public double TimeoutSeconds
+        public System.Collections.Generic.List<double> TimeoutSeconds
         {
             get
             {
@@ -1175,12 +1188,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    /// The penalty flash (OpenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     ///field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
     ///the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (OpenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
     the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
@@ -1188,14 +1201,14 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class PenaltyFlash
     {
     
-        private double _brightness;
+        private System.Collections.Generic.List<double> _brightness;
     
-        private double _rateHz;
+        private System.Collections.Generic.List<double> _rateHz;
     
         public PenaltyFlash()
         {
-            _brightness = 0D;
-            _rateHz = 10D;
+            _brightness = new System.Collections.Generic.List<double>();
+            _rateHz = new System.Collections.Generic.List<double>();
         }
     
         protected PenaltyFlash(PenaltyFlash other)
@@ -1207,13 +1220,14 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Brightness of the flash, 0 to 1 of the projector's full white after gamma correction (1: full white), over the whole field and everything drawn, a stimulus still on included; 0: no flash (as the sound's mute). Logged as penaltyFlashBrightness
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("brightness")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="brightness")]
         [System.ComponentModel.DescriptionAttribute("Brightness of the flash, 0 to 1 of the projector\'s full white after gamma correct" +
             "ion (1: full white), over the whole field and everything drawn, a stimulus still" +
             " on included; 0: no flash (as the sound\'s mute). Logged as penaltyFlashBrightnes" +
             "s")]
-        public double Brightness
+        public System.Collections.Generic.List<double> Brightness
         {
             get
             {
@@ -1228,10 +1242,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Flash rate in Hz: the field is white for the first half of each 1/rateHz cycle and the normal display the other half, from the outcome for the penalty sound's length (refused at Go when longer than timeoutSeconds); at most 30, half the projector's 60 Hz render loop
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("rateHz")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="rateHz")]
         [System.ComponentModel.DescriptionAttribute(@"Flash rate in Hz: the field is white for the first half of each 1/rateHz cycle and the normal display the other half, from the outcome for the penalty sound's length (refused at Go when longer than timeoutSeconds); at most 30, half the projector's 60 Hz render loop")]
-        public double RateHz
+        public System.Collections.Generic.List<double> RateHz
         {
             get
             {
@@ -1288,10 +1303,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class PenaltySound
     {
     
-        private object _levelDbfs;
+        private System.Collections.Generic.List<object> _levelDbfs;
     
         public PenaltySound()
         {
+            _levelDbfs = new System.Collections.Generic.List<object>();
         }
     
         protected PenaltySound(PenaltySound other)
@@ -1306,7 +1322,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         [Newtonsoft.Json.JsonPropertyAttribute("levelDbfs")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="levelDbfs")]
         [System.ComponentModel.DescriptionAttribute(@"The penalty sound's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -35. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix")]
-        public object LevelDbfs
+        public System.Collections.Generic.List<object> LevelDbfs
         {
             get
             {
@@ -1480,14 +1496,14 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class Response
     {
     
-        private int _thresholdLicks;
+        private System.Collections.Generic.List<int> _thresholdLicks;
     
-        private double _azimuthShiftPerLickDeg;
+        private System.Collections.Generic.List<double> _azimuthShiftPerLickDeg;
     
         public Response()
         {
-            _thresholdLicks = 1;
-            _azimuthShiftPerLickDeg = 0D;
+            _thresholdLicks = new System.Collections.Generic.List<int>();
+            _azimuthShiftPerLickDeg = new System.Collections.Generic.List<double>();
         }
     
         protected Response(Response other)
@@ -1499,12 +1515,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Net lick difference (left minus right, absolute) that makes the choice, its outcome at once (the response window still runs in full); in discriminationGoNoGo, licks at the left spout (the right is not counted)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("thresholdLicks")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="thresholdLicks")]
         [System.ComponentModel.DescriptionAttribute("Net lick difference (left minus right, absolute) that makes the choice, its outco" +
             "me at once (the response window still runs in full); in discriminationGoNoGo, li" +
             "cks at the left spout (the right is not counted)")]
-        public int ThresholdLicks
+        public System.Collections.Generic.List<int> ThresholdLicks
         {
             get
             {
@@ -1519,10 +1536,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Degrees the grating's azimuth moves per net lick; 0 keeps the stimulus fixed
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("azimuthShiftPerLickDeg")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="azimuthShiftPerLickDeg")]
         [System.ComponentModel.DescriptionAttribute("Degrees the grating\'s azimuth moves per net lick; 0 keeps the stimulus fixed")]
-        public double AzimuthShiftPerLickDeg
+        public System.Collections.Generic.List<double> AzimuthShiftPerLickDeg
         {
             get
             {
@@ -1578,18 +1596,19 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class Reward
     {
     
-        private double _sizeUl;
+        private System.Collections.Generic.List<double> _sizeUl;
     
-        private double _largeMultiplier;
+        private System.Collections.Generic.List<double> _largeMultiplier;
     
-        private double _largeProbability;
+        private System.Collections.Generic.List<double> _largeProbability;
     
         private RewardTone _tone;
     
         public Reward()
         {
-            _largeMultiplier = 2D;
-            _largeProbability = 0D;
+            _sizeUl = new System.Collections.Generic.List<double>();
+            _largeMultiplier = new System.Collections.Generic.List<double>();
+            _largeProbability = new System.Collections.Generic.List<double>();
             _tone = new RewardTone();
         }
     
@@ -1604,11 +1623,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Reward size, in microlitres, planned into valve pulses from the valve's calibration; at most 20, the most one reward may ask for
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("sizeUl", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="sizeUl")]
         [System.ComponentModel.DescriptionAttribute("Reward size, in microlitres, planned into valve pulses from the valve\'s calibrati" +
             "on; at most 20, the most one reward may ask for")]
-        public double SizeUl
+        public System.Collections.Generic.List<double> SizeUl
         {
             get
             {
@@ -1623,10 +1643,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Reward size multiplier on large-reward trials, above 1
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("largeMultiplier")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="largeMultiplier")]
         [System.ComponentModel.DescriptionAttribute("Reward size multiplier on large-reward trials, above 1")]
-        public double LargeMultiplier
+        public System.Collections.Generic.List<double> LargeMultiplier
         {
             get
             {
@@ -1641,10 +1662,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Probability that a trial is a large-reward trial; 0: none (the only off)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("largeProbability")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="largeProbability")]
         [System.ComponentModel.DescriptionAttribute("Probability that a trial is a large-reward trial; 0: none (the only off)")]
-        public double LargeProbability
+        public System.Collections.Generic.List<double> LargeProbability
         {
             get
             {
@@ -1720,10 +1742,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class RewardTone
     {
     
-        private object _levelDbfs;
+        private System.Collections.Generic.List<object> _levelDbfs;
     
         public RewardTone()
         {
+            _levelDbfs = new System.Collections.Generic.List<object>();
         }
     
         protected RewardTone(RewardTone other)
@@ -1738,7 +1761,7 @@ namespace UclOpenCoenDomeDecisionMakingTask
         [Newtonsoft.Json.JsonPropertyAttribute("levelDbfs")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="levelDbfs")]
         [System.ComponentModel.DescriptionAttribute(@"The reward tone's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default mute. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix")]
-        public object LevelDbfs
+        public System.Collections.Generic.List<object> LevelDbfs
         {
             get
             {
@@ -1792,22 +1815,22 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class Spouts
     {
     
-        private bool _alwaysIn;
+        private System.Collections.Generic.List<bool> _alwaysIn;
     
-        private double _stimulusToSpoutsInSeconds;
+        private System.Collections.Generic.List<double> _stimulusToSpoutsInSeconds;
     
-        private double _rewardConsumptionSeconds;
+        private System.Collections.Generic.List<double> _rewardConsumptionSeconds;
     
-        private double _singleSpoutProbability;
+        private System.Collections.Generic.List<double> _singleSpoutProbability;
     
         private BiasCorrection _biasCorrection;
     
         public Spouts()
         {
-            _alwaysIn = false;
-            _stimulusToSpoutsInSeconds = 0.5D;
-            _rewardConsumptionSeconds = 1.5D;
-            _singleSpoutProbability = 0D;
+            _alwaysIn = new System.Collections.Generic.List<bool>();
+            _stimulusToSpoutsInSeconds = new System.Collections.Generic.List<double>();
+            _rewardConsumptionSeconds = new System.Collections.Generic.List<double>();
+            _singleSpoutProbability = new System.Collections.Generic.List<double>();
             _biasCorrection = new BiasCorrection();
         }
     
@@ -1823,12 +1846,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Always in: every spout the task uses is in for the whole trial and interval; they move only at the SpoutsIn cue, never drawn out, and lead nothing (a negative stimulusToSpoutsInSeconds counts as 0)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("alwaysIn")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="alwaysIn")]
         [System.ComponentModel.DescriptionAttribute("Always in: every spout the task uses is in for the whole trial and interval; they" +
             " move only at the SpoutsIn cue, never drawn out, and lead nothing (a negative st" +
             "imulusToSpoutsInSeconds counts as 0)")]
-        public bool AlwaysIn
+        public System.Collections.Generic.List<bool> AlwaysIn
         {
             get
             {
@@ -1843,10 +1867,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// From stimulus onset to moving the spouts in (the SpoutsIn cue), in seconds, signed like laserToStimulusSeconds: negative, the spouts in that long before the stimulus (the trial starts that much earlier; with rewardConsumptionSeconds at most itiMinSeconds); positive, at most the stimulus to the response window's opening
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("stimulusToSpoutsInSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="stimulusToSpoutsInSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"From stimulus onset to moving the spouts in (the SpoutsIn cue), in seconds, signed like laserToStimulusSeconds: negative, the spouts in that long before the stimulus (the trial starts that much earlier; with rewardConsumptionSeconds at most itiMinSeconds); positive, at most the stimulus to the response window's opening")]
-        public double StimulusToSpoutsInSeconds
+        public System.Collections.Generic.List<double> StimulusToSpoutsInSeconds
         {
             get
             {
@@ -1861,10 +1886,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// From the next interval's start (the outcome plus any timeout) to drawing the spouts out (the SpoutsOut cue), in seconds: time to drink a reward, inside the interval, which it never delays; with any lead of the spouts before the stimulus, at most itiMinSeconds
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("rewardConsumptionSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="rewardConsumptionSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"From the next interval's start (the outcome plus any timeout) to drawing the spouts out (the SpoutsOut cue), in seconds: time to drink a reward, inside the interval, which it never delays; with any lead of the spouts before the stimulus, at most itiMinSeconds")]
-        public double RewardConsumptionSeconds
+        public System.Collections.Generic.List<double> RewardConsumptionSeconds
         {
             get
             {
@@ -1879,10 +1905,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Probability that only the target's spout comes in, as a guide, on a scored trial of localization or discriminationLeftRight whose spouts move (alwaysIn false); else both come in. discriminationGoNoGo always uses the left spout alone, and a random-reward probe both (logged as singleSpoutOffered)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("singleSpoutProbability")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="singleSpoutProbability")]
         [System.ComponentModel.DescriptionAttribute(@"Probability that only the target's spout comes in, as a guide, on a scored trial of localization or discriminationLeftRight whose spouts move (alwaysIn false); else both come in. discriminationGoNoGo always uses the left spout alone, and a random-reward probe both (logged as singleSpoutOffered)")]
-        public double SingleSpoutProbability
+        public System.Collections.Generic.List<double> SingleSpoutProbability
         {
             get
             {
@@ -1962,16 +1989,17 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class Stimulus
     {
     
-        private double? _durationSeconds;
+        private System.Collections.Generic.List<double?> _durationSeconds;
     
-        private double? _responseToStimulusOffSeconds;
+        private System.Collections.Generic.List<double?> _responseToStimulusOffSeconds;
     
-        private double _rateHz;
+        private System.Collections.Generic.List<double> _rateHz;
     
         public Stimulus()
         {
-            _durationSeconds = 1.5D;
-            _rateHz = 8D;
+            _durationSeconds = new System.Collections.Generic.List<double?>();
+            _responseToStimulusOffSeconds = new System.Collections.Generic.List<double?>();
+            _rateHz = new System.Collections.Generic.List<double>();
         }
     
         protected Stimulus(Stimulus other)
@@ -1984,10 +2012,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// The longest the stimulus lasts from its onset, in seconds: at most stimulusToResponseWindowSeconds + responseWindowSeconds, the response window's close and the trial's end (the window always runs in full), so it is off before the next trial's stimulus, which comes at the soonest itiMinSeconds after that end. Null: no cap, the stimulus ends only responseToStimulusOffSeconds after the response (both null is refused)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("durationSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="durationSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"The longest the stimulus lasts from its onset, in seconds: at most stimulusToResponseWindowSeconds + responseWindowSeconds, the response window's close and the trial's end (the window always runs in full), so it is off before the next trial's stimulus, which comes at the soonest itiMinSeconds after that end. Null: no cap, the stimulus ends only responseToStimulusOffSeconds after the response (both null is refused)")]
-        public double? DurationSeconds
+        public System.Collections.Generic.List<double?> DurationSeconds
         {
             get
             {
@@ -2002,10 +2031,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// From the response (the outcome; on a miss, the response window's end) to the stimulus off, in seconds, unless the duration ends it first: 0, off at the response; null, the response does not end it (it runs durationSeconds); at most the shortest penalty timeout (0 where a reward can come) plus itiMinSeconds
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("responseToStimulusOffSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="responseToStimulusOffSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"From the response (the outcome; on a miss, the response window's end) to the stimulus off, in seconds, unless the duration ends it first: 0, off at the response; null, the response does not end it (it runs durationSeconds); at most the shortest penalty timeout (0 where a reward can come) plus itiMinSeconds")]
-        public double? ResponseToStimulusOffSeconds
+        public System.Collections.Generic.List<double?> ResponseToStimulusOffSeconds
         {
             get
             {
@@ -2020,11 +2050,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Pulses a second, of the sound and the grating together, each 50 ms long (AuditoryStimulusSet.PulseSeconds, each sound file's length), so at most 20
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("rateHz")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="rateHz")]
         [System.ComponentModel.DescriptionAttribute("Pulses a second, of the sound and the grating together, each 50 ms long (Auditory" +
             "StimulusSet.PulseSeconds, each sound file\'s length), so at most 20")]
-        public double RateHz
+        public System.Collections.Generic.List<double> RateHz
         {
             get
             {
@@ -2137,15 +2168,15 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
     /// <summary>
     /// One kind of trial in the mix: its relative weight, its condition-level values (set) by dotted path and the lists it
-    ///pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. A list in a scalar
-    ///field's cell is one value picked per trial; a list field's list (LIST_FIELDS: visualStimulus.initialContrasts, the initial
-    ///azimuths), at any level, one entry picked per trial. Paired lists share one picked index per trial.
+    ///pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. Every task value
+    ///is a list (LIST_FIELDS), one entry picked per trial, at any level; a list in a scalar field's cell (repeats) is one value
+    ///picked per trial. Paired lists share one picked index per trial.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"One kind of trial in the mix: its relative weight, its condition-level values (set) by dotted path and the lists it
-    pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. A list in a scalar
-    field's cell is one value picked per trial; a list field's list (LIST_FIELDS: visualStimulus.initialContrasts, the initial
-    azimuths), at any level, one entry picked per trial. Paired lists share one picked index per trial.")]
+    pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. Every task value
+    is a list (LIST_FIELDS), one entry picked per trial, at any level; a list in a scalar field's cell (repeats) is one value
+    picked per trial. Paired lists share one picked index per trial.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class TrialCondition
@@ -2189,12 +2220,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Groups of paths whose lists (the set's, else the task's) have equal length and share one picked index per trial: audiovisualCoherent pairs visualStimulus.initialAzimuthsDeg [-60, 60] with auditoryStimulus.initialAzimuthsDeg [-90, 90], audiovisualConflict with [90, -90]. Unpaired lists are picked independently
+        /// Groups of paths whose lists (the set's, else the task's) have equal length and share one picked index per trial: audiovisualCoherent pairs visualStimulus.initialAzimuthDeg [-60, 60] with auditoryStimulus.initialAzimuthDeg [-90, 90], audiovisualConflict with [90, -90]. Unpaired lists are picked independently
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("pairs")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="pairs")]
-        [System.ComponentModel.DescriptionAttribute(@"Groups of paths whose lists (the set's, else the task's) have equal length and share one picked index per trial: audiovisualCoherent pairs visualStimulus.initialAzimuthsDeg [-60, 60] with auditoryStimulus.initialAzimuthsDeg [-90, 90], audiovisualConflict with [90, -90]. Unpaired lists are picked independently")]
+        [System.ComponentModel.DescriptionAttribute(@"Groups of paths whose lists (the set's, else the task's) have equal length and share one picked index per trial: audiovisualCoherent pairs visualStimulus.initialAzimuthDeg [-60, 60] with auditoryStimulus.initialAzimuthDeg [-90, 90], audiovisualConflict with [90, -90]. Unpaired lists are picked independently")]
         public System.Collections.Generic.List<System.Collections.Generic.List<string>> Pairs
         {
             get
@@ -2286,29 +2317,32 @@ namespace UclOpenCoenDomeDecisionMakingTask
     public partial class TrialStructure
     {
     
-        private double _wheelQuietSeconds;
+        private System.Collections.Generic.List<double> _wheelQuietSeconds;
     
-        private double _wheelQuietCm;
+        private System.Collections.Generic.List<double> _wheelQuietCm;
     
-        private double _lickQuietSeconds;
+        private System.Collections.Generic.List<double> _lickQuietSeconds;
     
         private bool _responseWindowAlwaysFull;
     
-        private double? _responseWindowSeconds;
+        private System.Collections.Generic.List<double?> _responseWindowSeconds;
     
-        private double _itiMinSeconds;
+        private System.Collections.Generic.List<double> _itiMinSeconds;
     
-        private double _itiMaxSeconds;
+        private System.Collections.Generic.List<double> _itiMaxSeconds;
     
-        private double _stimulusToResponseWindowSeconds;
+        private System.Collections.Generic.List<double> _stimulusToResponseWindowSeconds;
     
         public TrialStructure()
         {
-            _wheelQuietSeconds = 0D;
-            _wheelQuietCm = 0D;
-            _lickQuietSeconds = 0D;
+            _wheelQuietSeconds = new System.Collections.Generic.List<double>();
+            _wheelQuietCm = new System.Collections.Generic.List<double>();
+            _lickQuietSeconds = new System.Collections.Generic.List<double>();
             _responseWindowAlwaysFull = true;
-            _stimulusToResponseWindowSeconds = 0D;
+            _responseWindowSeconds = new System.Collections.Generic.List<double?>();
+            _itiMinSeconds = new System.Collections.Generic.List<double>();
+            _itiMaxSeconds = new System.Collections.Generic.List<double>();
+            _stimulusToResponseWindowSeconds = new System.Collections.Generic.List<double>();
         }
     
         protected TrialStructure(TrialStructure other)
@@ -2326,10 +2360,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Quiet wait: a trial's start needs this long with the wheel still, in seconds, counted from the interval's start: the wheel's distance (forward and back added) over the last wheelQuietSeconds must stay within wheelQuietCm; 0: off (the only off); at most 10 s
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("wheelQuietSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="wheelQuietSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"Quiet wait: a trial's start needs this long with the wheel still, in seconds, counted from the interval's start: the wheel's distance (forward and back added) over the last wheelQuietSeconds must stay within wheelQuietCm; 0: off (the only off); at most 10 s")]
-        public double WheelQuietSeconds
+        public System.Collections.Generic.List<double> WheelQuietSeconds
         {
             get
             {
@@ -2344,11 +2379,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// The most the wheel may move, forward and back added, within the last wheelQuietSeconds before the trial's start, in cm; 0: no movement at all; at most 20 cm
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("wheelQuietCm")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="wheelQuietCm")]
         [System.ComponentModel.DescriptionAttribute("The most the wheel may move, forward and back added, within the last wheelQuietSe" +
             "conds before the trial\'s start, in cm; 0: no movement at all; at most 20 cm")]
-        public double WheelQuietCm
+        public System.Collections.Generic.List<double> WheelQuietCm
         {
             get
             {
@@ -2363,10 +2399,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Quiet wait: a trial's start needs this long with every spout released, in seconds, counted from the interval's start and restarted by every touch and release; a held contact (a paw or chin on a spout) holds the trial's start until released, so licks for the last reward cannot carry into the next trial; 0: off; at most 10 s. It lengthens the interval only when the mouse licks late in it (quietWaitSeconds)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("lickQuietSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="lickQuietSeconds")]
         [System.ComponentModel.DescriptionAttribute(@"Quiet wait: a trial's start needs this long with every spout released, in seconds, counted from the interval's start and restarted by every touch and release; a held contact (a paw or chin on a spout) holds the trial's start until released, so licks for the last reward cannot carry into the next trial; 0: off; at most 10 s. It lengthens the interval only when the mouse licks late in it (quietWaitSeconds)")]
-        public double LickQuietSeconds
+        public System.Collections.Generic.List<double> LickQuietSeconds
         {
             get
             {
@@ -2399,12 +2436,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// The response window, in seconds from when a lick first counts (the task says when); with no response by its end the trial is noResponse. Null or left out: no limit (a task may refuse it)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("responseWindowSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="responseWindowSeconds")]
         [System.ComponentModel.DescriptionAttribute("The response window, in seconds from when a lick first counts (the task says when" +
             "); with no response by its end the trial is noResponse. Null or left out: no lim" +
             "it (a task may refuse it)")]
-        public double? ResponseWindowSeconds
+        public System.Collections.Generic.List<double?> ResponseWindowSeconds
         {
             get
             {
@@ -2419,11 +2457,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Lower bound of the inter-trial interval, drawn uniformly for every trial, in seconds; the quiet waits can only lengthen it (quietWaitSeconds)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("itiMinSeconds", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="itiMinSeconds")]
         [System.ComponentModel.DescriptionAttribute("Lower bound of the inter-trial interval, drawn uniformly for every trial, in seco" +
             "nds; the quiet waits can only lengthen it (quietWaitSeconds)")]
-        public double ItiMinSeconds
+        public System.Collections.Generic.List<double> ItiMinSeconds
         {
             get
             {
@@ -2438,10 +2477,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Upper bound of the inter-trial interval, in seconds; at least itiMinSeconds
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("itiMaxSeconds", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="itiMaxSeconds")]
         [System.ComponentModel.DescriptionAttribute("Upper bound of the inter-trial interval, in seconds; at least itiMinSeconds")]
-        public double ItiMaxSeconds
+        public System.Collections.Generic.List<double> ItiMaxSeconds
         {
             get
             {
@@ -2456,11 +2496,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// From stimulus onset to the response window opening, in seconds; responseWindowSeconds runs from that opening, and licks before it are not counted
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("stimulusToResponseWindowSeconds")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="stimulusToResponseWindowSeconds")]
         [System.ComponentModel.DescriptionAttribute("From stimulus onset to the response window opening, in seconds; responseWindowSec" +
             "onds runs from that opening, and licks before it are not counted")]
-        public double StimulusToResponseWindowSeconds
+        public System.Collections.Generic.List<double> StimulusToResponseWindowSeconds
         {
             get
             {
@@ -2539,11 +2580,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         private Reward _reward;
     
-        private double _autoRewardProbability;
+        private System.Collections.Generic.List<double> _autoRewardProbability;
     
         private Penalty _penalty;
     
-        private bool _penaliseRandomProbes;
+        private System.Collections.Generic.List<bool> _penaliseRandomProbes;
     
         private Optogenetics _optogenetics;
     
@@ -2564,9 +2605,9 @@ namespace UclOpenCoenDomeDecisionMakingTask
             _visualStimulus = new VisualStimulus();
             _auditoryStimulus = new AuditoryStimulus();
             _reward = new Reward();
-            _autoRewardProbability = 0D;
+            _autoRewardProbability = new System.Collections.Generic.List<double>();
             _penalty = new Penalty();
-            _penaliseRandomProbes = false;
+            _penaliseRandomProbes = new System.Collections.Generic.List<bool>();
             _optogenetics = new Optogenetics();
             _response = new Response();
             _repeats = new Repeats();
@@ -2769,12 +2810,13 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Probability that a trial is an auto-reward trial (logged as autoReward): its miss is rewarded at the target spout, and is never repeated (neither noResponse nor notCorrect); 0: never, 1: every trial
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("autoRewardProbability")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="autoRewardProbability")]
         [System.ComponentModel.DescriptionAttribute("Probability that a trial is an auto-reward trial (logged as autoReward): its miss" +
             " is rewarded at the target spout, and is never repeated (neither noResponse nor " +
             "notCorrect); 0: never, 1: every trial")]
-        public double AutoRewardProbability
+        public System.Collections.Generic.List<double> AutoRewardProbability
         {
             get
             {
@@ -2808,10 +2850,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Whether a random-reward probe (target random) is penalised; it affects only random probes (a noReward probe is never rewarded or penalised, a scored trial always is). true: a choice on the coin's tails as an incorrect choice (penalty.incorrect) and a miss not auto-rewarded as penalty.noResponse; false (the default): never, tails goes unrewarded with no timeout, sound or flash, and a miss costs nothing
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("penaliseRandomProbes")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="penaliseRandomProbes")]
         [System.ComponentModel.DescriptionAttribute(@"Whether a random-reward probe (target random) is penalised; it affects only random probes (a noReward probe is never rewarded or penalised, a scored trial always is). true: a choice on the coin's tails as an incorrect choice (penalty.incorrect) and a miss not auto-rewarded as penalty.noResponse; false (the default): never, tails goes unrewarded with no timeout, sound or flash, and a miss costs nothing")]
-        public bool PenaliseRandomProbes
+        public System.Collections.Generic.List<bool> PenaliseRandomProbes
         {
             get
             {
@@ -2964,45 +3007,46 @@ namespace UclOpenCoenDomeDecisionMakingTask
 
 
     /// <summary>
-    /// The grating as each trial starts: its initial contrasts and azimuths (one of each drawn per trial) and its shape.
+    /// The grating as each trial starts: its initial contrast and azimuth and its shape, each value a list one entry of
+    ///which each trial draws.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("The grating as each trial starts: its initial contrasts and azimuths (one of each" +
-        " drawn per trial) and its shape.")]
+    [System.ComponentModel.DescriptionAttribute("The grating as each trial starts: its initial contrast and azimuth and its shape," +
+        " each value a list one entry of\nwhich each trial draws.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class VisualStimulus
     {
     
-        private System.Collections.Generic.List<double> _initialContrasts;
+        private System.Collections.Generic.List<double> _initialContrast;
     
-        private System.Collections.Generic.List<double> _initialAzimuthsDeg;
+        private System.Collections.Generic.List<double> _initialAzimuthDeg;
     
-        private double _initialElevationDeg;
+        private System.Collections.Generic.List<double> _initialElevationDeg;
     
-        private double _initialSigmaDeg;
+        private System.Collections.Generic.List<double> _initialSigmaDeg;
     
-        private double _initialOrientationDeg;
+        private System.Collections.Generic.List<double> _initialOrientationDeg;
     
-        private double _initialSpatialFrequencyCpd;
+        private System.Collections.Generic.List<double> _initialSpatialFrequencyCpd;
     
-        private double _initialTemporalFrequencyHz;
+        private System.Collections.Generic.List<double> _initialTemporalFrequencyHz;
     
         public VisualStimulus()
         {
-            _initialContrasts = new System.Collections.Generic.List<double>();
-            _initialAzimuthsDeg = new System.Collections.Generic.List<double>();
-            _initialElevationDeg = 15D;
-            _initialSigmaDeg = 20D;
-            _initialOrientationDeg = 0D;
-            _initialSpatialFrequencyCpd = 0.066666667D;
-            _initialTemporalFrequencyHz = 0D;
+            _initialContrast = new System.Collections.Generic.List<double>();
+            _initialAzimuthDeg = new System.Collections.Generic.List<double>();
+            _initialElevationDeg = new System.Collections.Generic.List<double>();
+            _initialSigmaDeg = new System.Collections.Generic.List<double>();
+            _initialOrientationDeg = new System.Collections.Generic.List<double>();
+            _initialSpatialFrequencyCpd = new System.Collections.Generic.List<double>();
+            _initialTemporalFrequencyHz = new System.Collections.Generic.List<double>();
         }
     
         protected VisualStimulus(VisualStimulus other)
         {
-            _initialContrasts = other._initialContrasts;
-            _initialAzimuthsDeg = other._initialAzimuthsDeg;
+            _initialContrast = other._initialContrast;
+            _initialAzimuthDeg = other._initialAzimuthDeg;
             _initialElevationDeg = other._initialElevationDeg;
             _initialSigmaDeg = other._initialSigmaDeg;
             _initialOrientationDeg = other._initialOrientationDeg;
@@ -3011,53 +3055,53 @@ namespace UclOpenCoenDomeDecisionMakingTask
         }
     
         /// <summary>
-        /// Candidate grating contrasts as the trial starts, one drawn per trial; 0 shows no grating (a grey screen)
+        /// Grating contrast as the trial starts; 0 shows no grating (a grey screen)
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("initialContrasts")]
-        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialContrasts")]
-        [System.ComponentModel.DescriptionAttribute("Candidate grating contrasts as the trial starts, one drawn per trial; 0 shows no " +
-            "grating (a grey screen)")]
-        public System.Collections.Generic.List<double> InitialContrasts
+        [Newtonsoft.Json.JsonPropertyAttribute("initialContrast")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialContrast")]
+        [System.ComponentModel.DescriptionAttribute("Grating contrast as the trial starts; 0 shows no grating (a grey screen)")]
+        public System.Collections.Generic.List<double> InitialContrast
         {
             get
             {
-                return _initialContrasts;
+                return _initialContrast;
             }
             set
             {
-                _initialContrasts = value;
+                _initialContrast = value;
             }
         }
     
         /// <summary>
-        /// Signed azimuths the grating starts at, in degrees, one picked per trial: positive is right, negative left, never 0; with target visualSide the picked azimuth's sign is the trial's side. Unused where initialContrasts are all 0
+        /// Signed azimuth the grating starts at, in degrees: positive is right, negative left, never 0; with target visualSide its sign is the trial's side. Unused where initialContrast is all 0
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
-        [Newtonsoft.Json.JsonPropertyAttribute("initialAzimuthsDeg")]
-        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialAzimuthsDeg")]
-        [System.ComponentModel.DescriptionAttribute("Signed azimuths the grating starts at, in degrees, one picked per trial: positive" +
-            " is right, negative left, never 0; with target visualSide the picked azimuth\'s s" +
-            "ign is the trial\'s side. Unused where initialContrasts are all 0")]
-        public System.Collections.Generic.List<double> InitialAzimuthsDeg
+        [Newtonsoft.Json.JsonPropertyAttribute("initialAzimuthDeg")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialAzimuthDeg")]
+        [System.ComponentModel.DescriptionAttribute("Signed azimuth the grating starts at, in degrees: positive is right, negative lef" +
+            "t, never 0; with target visualSide its sign is the trial\'s side. Unused where in" +
+            "itialContrast is all 0")]
+        public System.Collections.Generic.List<double> InitialAzimuthDeg
         {
             get
             {
-                return _initialAzimuthsDeg;
+                return _initialAzimuthDeg;
             }
             set
             {
-                _initialAzimuthsDeg = value;
+                _initialAzimuthDeg = value;
             }
         }
     
         /// <summary>
         /// Elevation of the grating as the trial starts, in degrees
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialElevationDeg")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialElevationDeg")]
         [System.ComponentModel.DescriptionAttribute("Elevation of the grating as the trial starts, in degrees")]
-        public double InitialElevationDeg
+        public System.Collections.Generic.List<double> InitialElevationDeg
         {
             get
             {
@@ -3072,10 +3116,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Sigma of the grating's Gaussian window as the trial starts, in degrees
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialSigmaDeg")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialSigmaDeg")]
         [System.ComponentModel.DescriptionAttribute("Sigma of the grating\'s Gaussian window as the trial starts, in degrees")]
-        public double InitialSigmaDeg
+        public System.Collections.Generic.List<double> InitialSigmaDeg
         {
             get
             {
@@ -3090,11 +3135,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Grating stripe orientation as the trial starts, in degrees; drift direction is orthogonal to it (initialOrientationDeg + 90 degrees)
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialOrientationDeg")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialOrientationDeg")]
         [System.ComponentModel.DescriptionAttribute("Grating stripe orientation as the trial starts, in degrees; drift direction is or" +
             "thogonal to it (initialOrientationDeg + 90 degrees)")]
-        public double InitialOrientationDeg
+        public System.Collections.Generic.List<double> InitialOrientationDeg
         {
             get
             {
@@ -3109,10 +3155,11 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Grating spatial frequency as the trial starts, in cycles per degree
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialSpatialFrequencyCpd")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialSpatialFrequencyCpd")]
         [System.ComponentModel.DescriptionAttribute("Grating spatial frequency as the trial starts, in cycles per degree")]
-        public double InitialSpatialFrequencyCpd
+        public System.Collections.Generic.List<double> InitialSpatialFrequencyCpd
         {
             get
             {
@@ -3127,11 +3174,12 @@ namespace UclOpenCoenDomeDecisionMakingTask
         /// <summary>
         /// Unsigned grating drift rate as the trial starts, in Hz, drifting orthogonal to initialOrientationDeg (initialOrientationDeg + 90 degrees); 0 is static
         /// </summary>
+        [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("initialTemporalFrequencyHz")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="initialTemporalFrequencyHz")]
         [System.ComponentModel.DescriptionAttribute("Unsigned grating drift rate as the trial starts, in Hz, drifting orthogonal to in" +
             "itialOrientationDeg (initialOrientationDeg + 90 degrees); 0 is static")]
-        public double InitialTemporalFrequencyHz
+        public System.Collections.Generic.List<double> InitialTemporalFrequencyHz
         {
             get
             {
@@ -3155,8 +3203,8 @@ namespace UclOpenCoenDomeDecisionMakingTask
     
         protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
         {
-            stringBuilder.Append("InitialContrasts = " + _initialContrasts + ", ");
-            stringBuilder.Append("InitialAzimuthsDeg = " + _initialAzimuthsDeg + ", ");
+            stringBuilder.Append("InitialContrast = " + _initialContrast + ", ");
+            stringBuilder.Append("InitialAzimuthDeg = " + _initialAzimuthDeg + ", ");
             stringBuilder.Append("InitialElevationDeg = " + _initialElevationDeg + ", ");
             stringBuilder.Append("InitialSigmaDeg = " + _initialSigmaDeg + ", ");
             stringBuilder.Append("InitialOrientationDeg = " + _initialOrientationDeg + ", ");

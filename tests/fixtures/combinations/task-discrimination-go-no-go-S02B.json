@@ -6,11 +6,11 @@
       "trialType": "go",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -19,11 +19,11 @@
       "trialType": "go",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -32,11 +32,11 @@
       "trialType": "go",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -45,11 +45,11 @@
       "trialType": "go",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -58,11 +58,11 @@
       "trialType": "noGo",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -71,11 +71,11 @@
       "trialType": "noGo",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -84,11 +84,11 @@
       "trialType": "noGo",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -97,11 +97,11 @@
       "trialType": "noGo",
       "conditionWeight": 375,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noGo",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -110,11 +110,11 @@
       "trialType": "audiovisualCoherent",
       "conditionWeight": 125,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -123,11 +123,11 @@
       "trialType": "audiovisualCoherent",
       "conditionWeight": 125,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -136,11 +136,11 @@
       "trialType": "audiovisualConflict",
       "conditionWeight": 125,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -149,11 +149,11 @@
       "trialType": "audiovisualConflict",
       "conditionWeight": 125,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": -40,
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 1.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 1.0
       }
     },
     {
@@ -162,11 +162,11 @@
       "trialType": "neutral",
       "conditionWeight": 30,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -175,11 +175,11 @@
       "trialType": "neutral",
       "conditionWeight": 30,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": -60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": -60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -188,11 +188,11 @@
       "trialType": "neutral",
       "conditionWeight": 30,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     },
     {
@@ -201,11 +201,11 @@
       "trialType": "neutral",
       "conditionWeight": 30,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "auditoryStimulus.initialLevelDbfs": "mute",
         "target": "noReward",
-        "visualStimulus.initialAzimuthsDeg": 60.0,
-        "visualStimulus.initialContrasts": 0.0
+        "visualStimulus.initialAzimuthDeg": 60.0,
+        "visualStimulus.initialContrast": 0.0
       }
     }
   ]

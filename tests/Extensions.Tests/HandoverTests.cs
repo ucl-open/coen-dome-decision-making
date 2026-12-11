@@ -70,14 +70,14 @@ public class HandoverTests
                 foreach (YamlSequenceNode group in pairs)
                 {
                     var paths = group.Children.Select(n => ((YamlScalarNode)n).Value).ToList();
-                    CollectionAssert.AreEquivalent(new[] { "visualStimulus.initialAzimuthsDeg", "auditoryStimulus.initialAzimuthsDeg" }, paths, golden.Key + ": a pairs group this test does not check");
+                    CollectionAssert.AreEquivalent(new[] { "visualStimulus.initialAzimuthDeg", "auditoryStimulus.initialAzimuthDeg" }, paths, golden.Key + ": a pairs group this test does not check");
                     var visual = ((YamlSequenceNode)set.Children[new YamlScalarNode(paths[0])]).Children.Select(n => ((YamlScalarNode)n).Value).ToList();
                     var sound = ((YamlSequenceNode)set.Children[new YamlScalarNode(paths[1])]).Children.Select(n => ((YamlScalarNode)n).Value).ToList();
-                    if (paths[0] != "visualStimulus.initialAzimuthsDeg") { var t = visual; visual = sound; sound = t; }
+                    if (paths[0] != "visualStimulus.initialAzimuthDeg") { var t = visual; visual = sound; sound = t; }
                     foreach (var combination in built[i].Combinations)
                     {
-                        var v = visual.IndexOf(Number(combination.Task.VisualStimulus.InitialAzimuthsDeg[0]));
-                        Assert.IsTrue(v >= 0 && v == sound.IndexOf(Number(combination.Task.AuditoryStimulus.InitialAzimuthsDeg[0])), golden.Key + " " + built[i].Where + " " + combination.Picks);
+                        var v = visual.IndexOf(Number(combination.Task.VisualStimulus.InitialAzimuthDeg[0]));
+                        Assert.IsTrue(v >= 0 && v == sound.IndexOf(Number(combination.Task.AuditoryStimulus.InitialAzimuthDeg[0])), golden.Key + " " + built[i].Where + " " + combination.Picks);
                     }
                 }
             }
@@ -120,16 +120,16 @@ public class HandoverTests
         var combination = built[condition].Combinations.SingleOrDefault(m => m.Id == combinationId);
         Assert.IsNotNull(combination, where + ": not a combination of its condition");
         var c = combination.Task;
-        var picked = c.VisualStimulus.InitialContrasts[0];
+        var picked = c.VisualStimulus.InitialContrast[0];
         Assert.AreEqual(picked, contrast, where);
-        Assert.AreEqual(picked > 0 ? c.VisualStimulus.InitialAzimuthsDeg[0] : double.NaN, visualAzimuth, where);
-        Assert.AreEqual(SoundLevels.Parse(c.AuditoryStimulus.InitialLevelDbfs), levelDbfs, where);
-        var soundAzimuth = SoundAzimuths.Parse(c.AuditoryStimulus.InitialAzimuthsDeg[0]).Value;
+        Assert.AreEqual(picked > 0 ? c.VisualStimulus.InitialAzimuthDeg[0] : double.NaN, visualAzimuth, where);
+        Assert.AreEqual(SoundLevels.Parse(c.AuditoryStimulus.InitialLevelDbfs[0]), levelDbfs, where);
+        var soundAzimuth = SoundAzimuths.Parse(c.AuditoryStimulus.InitialAzimuthDeg[0]).Value;
         var heard = !double.IsNaN(levelDbfs) && !double.IsNaN(soundAzimuth)
-            ? SoundAzimuths.NearestSpeaker(Fixture.Speakers(), soundAzimuth, c.AuditoryStimulus.InitialElevationDeg).Value.Position.Azimuth : double.NaN;
+            ? SoundAzimuths.NearestSpeaker(Fixture.Speakers(), soundAzimuth, c.AuditoryStimulus.InitialElevationDeg[0]).Value.Position.Azimuth : double.NaN;
         Assert.AreEqual(heard, auditoryAzimuth, where);
         var named = EnumNames.Name(c.Target.Value);
-        var expected = c.Target == UclOpenCoenDomeDecisionMakingTask.Target.VisualSide ? (c.VisualStimulus.InitialAzimuthsDeg[0] > 0 ? TargetWords.Right : TargetWords.Left)
+        var expected = c.Target == UclOpenCoenDomeDecisionMakingTask.Target.VisualSide ? (c.VisualStimulus.InitialAzimuthDeg[0] > 0 ? TargetWords.Right : TargetWords.Left)
             : c.Target == UclOpenCoenDomeDecisionMakingTask.Target.AuditorySide ? (soundAzimuth > 0 ? TargetWords.Right : TargetWords.Left)
             : named;
         Assert.AreEqual(expected, target, where);

@@ -6,9 +6,9 @@
       "trialType": "go",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": -60.0
+        "visualStimulus.initialAzimuthDeg": -60.0
       }
     },
     {
@@ -17,9 +17,9 @@
       "trialType": "go",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": -60.0
+        "visualStimulus.initialAzimuthDeg": -60.0
       }
     },
     {
@@ -28,9 +28,9 @@
       "trialType": "go",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": -90,
+        "auditoryStimulus.initialAzimuthDeg": -90,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": 60.0
+        "visualStimulus.initialAzimuthDeg": 60.0
       }
     },
     {
@@ -39,9 +39,9 @@
       "trialType": "go",
       "conditionWeight": 10,
       "values": {
-        "auditoryStimulus.initialAzimuthsDeg": 90,
+        "auditoryStimulus.initialAzimuthDeg": 90,
         "target": "go",
-        "visualStimulus.initialAzimuthsDeg": 60.0
+        "visualStimulus.initialAzimuthDeg": 60.0
       }
     }
   ]

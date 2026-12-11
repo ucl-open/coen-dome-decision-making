@@ -124,7 +124,7 @@ trialCombinationId:
 visualInitialContrast:
   type: double
   description: Grating contrast as the trial starts, as BonVision's Contrast, 1 full contrast; 0 when no grating was shown.
-  copyOf: visualStimulus.initialContrasts
+  copyOf: visualStimulus.initialContrast
 visualPhaseRad:
   type: double
   unit: rad
@@ -137,7 +137,7 @@ auditoryInitialLevelDbfs:
 auditoryInitialAzimuthDeg:
   type: double
   unit: deg
-  description: Azimuth of the speaker that played, rig.yml's nearest to the initial azimuth drawn; NaN when none played (auditoryInitialLevelDbfs NaN) or when every speaker played (auditoryStimulus.initialAzimuthsDeg all).
+  description: Azimuth of the speaker that played, rig.yml's nearest to the initial azimuth drawn; NaN when none played (auditoryInitialLevelDbfs NaN) or when every speaker played (auditoryStimulus.initialAzimuthDeg all).
 auditoryInitialElevationDeg:
   type: double
   unit: deg
@@ -163,8 +163,8 @@ singleSpoutOffered:
 visualInitialAzimuthDeg:
   type: double
   unit: deg
-  description: The azimuth the grating started at, one of visualStimulus.initialAzimuthsDeg (the licks then move it by azimuthShiftPerLickDeg); NaN when no grating was shown (visualInitialContrast 0), as auditoryInitialAzimuthDeg when no sound played.
-  copyOf: visualStimulus.initialAzimuthsDeg
+  description: The azimuth the grating started at, one of visualStimulus.initialAzimuthDeg (the licks then move it by azimuthShiftPerLickDeg); NaN when no grating was shown (visualInitialContrast 0), as auditoryInitialAzimuthDeg when no sound played.
+  copyOf: visualStimulus.initialAzimuthDeg
   nanWhen: {column: visualInitialContrast, equals: 0}
 auditorySoundFileIndex:
   type: int
