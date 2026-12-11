@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 # Integers are int: open_rigs' Int carries its own range, which drops a Field's ge or gt.
 from open_rigs.core.base import Bool, Double, String
@@ -8,6 +8,7 @@ from open_rigs.core.task import (
     MUTE,
     Iti,
     LickQuietWait,
+    Many,
     Penalty,
     ResponseWindow,
     ResponseWindowAlwaysFull,
@@ -19,6 +20,8 @@ from open_rigs.core.task import (
     TaskParameters,
     WheelQuietWait,
     level_dbfs,
+    one,
+    single,
 )
 from open_rigs.rigs import conditioned_task as ct
 from open_rigs.rigs.conditioned_task import ABOVE_0, MAX_WEIGHT_SUM, SIDELESS, SOUNDING, SoundAzimuth, if_
@@ -44,7 +47,7 @@ class TrialStructure(Iti, ResponseWindow, ResponseWindowAlwaysFull, LickQuietWai
     stimulusToResponseWindowSeconds after stimulus onset, where the response window (the lab's ResponseWindow block)
     starts; responseWindowSeconds must be given: no limit is refused."""
 
-    stimulus_to_response_window_seconds: Double = Field(default=0.0, ge=0, description="From stimulus onset to the response window opening, in seconds; responseWindowSeconds runs from that opening, and licks before it are not counted")
+    stimulus_to_response_window_seconds: Many[Annotated[Double, Field(ge=0)]] = Field(default=[0.0], description="From stimulus onset to the response window opening, in seconds; responseWindowSeconds runs from that opening, and licks before it are not counted")
     response_window_always_full: Literal[True] = Field(
         default=True,
         frozen=True,
@@ -117,11 +120,9 @@ class BiasCorrection(TaskBlock):
 class Spouts(LabSpouts):
     """The spouts (the lab's spouts block, open_rigs.core.task Spouts), this task's single-spout guide and its bias correction."""
 
-    stimulus_to_spouts_in_seconds: Double = Field(default=0.5, description=LabSpouts.model_fields["stimulus_to_spouts_in_seconds"].description)
-    single_spout_probability: Double = Field(
-        default=0.0,
-        ge=0,
-        le=1,
+    stimulus_to_spouts_in_seconds: Many[Double] = Field(default=[0.5], description=LabSpouts.model_fields["stimulus_to_spouts_in_seconds"].description)
+    single_spout_probability: Many[Annotated[Double, Field(ge=0, le=1)]] = Field(
+        default=[0.0],
         description=(
             "Probability that only the target's spout comes in, as a guide, on a scored trial of localization or discriminationLeftRight "
             "whose spouts move (alwaysIn false); else both come in. discriminationGoNoGo always uses the left spout alone, and a "
@@ -139,9 +140,8 @@ class Stimulus(StimulusTiming):
     grating on for 50 ms) until the stimulus off (the lab's StimulusTiming: durationSeconds after onset, or
     responseToStimulusOffSeconds after the response if that comes first), the last pulse cut where it ends."""
 
-    duration_seconds: Double | None = Field(
-        default=1.5,
-        gt=0,
+    duration_seconds: Many[Annotated[Double, Field(gt=0)] | None] = Field(
+        default=[1.5],
         description=(
             "The longest the stimulus lasts from its onset, in seconds: at most stimulusToResponseWindowSeconds + responseWindowSeconds, "
             "the response window's close and the trial's end (the window always runs in full), so it is off before the next trial's "
@@ -149,46 +149,46 @@ class Stimulus(StimulusTiming):
             "responseToStimulusOffSeconds after the response (both null is refused)"
         ),
     )
-    rate_hz: Double = Field(
-        default=8.0, gt=0, le=20,
+    rate_hz: Many[Annotated[Double, Field(gt=0, le=20)]] = Field(
+        default=[8.0],
         description="Pulses a second, of the sound and the grating together, each 50 ms long (AuditoryStimulusSet.PulseSeconds, each sound file's length), so at most 20",
     )
 
 
 class VisualStimulus(TaskBlock):
-    """The grating as each trial starts: its initial contrasts and azimuths (one of each drawn per trial) and its shape."""
+    """The grating as each trial starts: its initial contrast and azimuth and its shape, each value a list one entry of
+    which each trial draws."""
 
-    initial_contrasts: list[Double] = Field(default=[1.0], min_length=1, description="Candidate grating contrasts as the trial starts, one drawn per trial; 0 shows no grating (a grey screen)")
-    initial_azimuths_deg: list[Double] = Field(
+    initial_contrast: Many[Double] = Field(default=[1.0], description="Grating contrast as the trial starts; 0 shows no grating (a grey screen)")
+    initial_azimuth_deg: Many[Double] = Field(
         default=[-60.0, 60.0],
-        min_length=1,
         description=(
-            "Signed azimuths the grating starts at, in degrees, one picked per trial: positive is right, negative left, never 0; "
-            "with target visualSide the picked azimuth's sign is the trial's side. Unused where initialContrasts are all 0"
+            "Signed azimuth the grating starts at, in degrees: positive is right, negative left, never 0; "
+            "with target visualSide its sign is the trial's side. Unused where initialContrast is all 0"
         ),
     )
-    initial_elevation_deg: Double = Field(default=15.0, ge=-90, le=90, description="Elevation of the grating as the trial starts, in degrees")
-    initial_sigma_deg: Double = Field(default=20.0, description="Sigma of the grating's Gaussian window as the trial starts, in degrees")
-    initial_orientation_deg: Double = Field(default=0.0, description="Grating stripe orientation as the trial starts, in degrees; drift direction is orthogonal to it (initialOrientationDeg + 90 degrees)")
-    initial_spatial_frequency_cpd: Double = Field(default=0.066666667, description="Grating spatial frequency as the trial starts, in cycles per degree")
-    initial_temporal_frequency_hz: Double = Field(default=0.0, ge=0, description="Unsigned grating drift rate as the trial starts, in Hz, drifting orthogonal to initialOrientationDeg (initialOrientationDeg + 90 degrees); 0 is static")
+    initial_elevation_deg: Many[Annotated[Double, Field(ge=-90, le=90)]] = Field(default=[15.0], description="Elevation of the grating as the trial starts, in degrees")
+    initial_sigma_deg: Many[Double] = Field(default=[20.0], description="Sigma of the grating's Gaussian window as the trial starts, in degrees")
+    initial_orientation_deg: Many[Double] = Field(default=[0.0], description="Grating stripe orientation as the trial starts, in degrees; drift direction is orthogonal to it (initialOrientationDeg + 90 degrees)")
+    initial_spatial_frequency_cpd: Many[Double] = Field(default=[0.066666667], description="Grating spatial frequency as the trial starts, in cycles per degree")
+    initial_temporal_frequency_hz: Many[Annotated[Double, Field(ge=0)]] = Field(default=[0.0], description="Unsigned grating drift rate as the trial starts, in Hz, drifting orthogonal to initialOrientationDeg (initialOrientationDeg + 90 degrees); 0 is static")
 
-    @field_validator("initial_contrasts")
+    @field_validator("initial_contrast")
     @classmethod
     def _not_negative(cls, value: list[float]) -> list[float]:
         if any(contrast < 0 for contrast in value):
-            raise ValueError("initialContrasts must each be 0 or more")
+            raise ValueError("initialContrast must each be 0 or more")
         return value
 
-    @field_validator("initial_azimuths_deg")
+    @field_validator("initial_azimuth_deg")
     @classmethod
     def _signed(cls, value: list[float]) -> list[float]:
         # TrialDraw.CheckTask's same rule, with each azimuth's nearest speaker on its side.
         for azimuth in value:
             if not -180 <= azimuth <= 180:
-                raise ValueError(f"initial_azimuths_deg value {azimuth} is outside [-180, 180]")
+                raise ValueError(f"initial_azimuth_deg value {azimuth} is outside [-180, 180]")
             if azimuth == 0:
-                raise ValueError("initial_azimuths_deg must not hold 0: the sign is the trial's side")
+                raise ValueError("initial_azimuth_deg must not hold 0: the sign is the trial's side")
         return value
 
 
@@ -196,15 +196,14 @@ class AuditoryStimulus(ct.AuditoryStimulus):
     """The sound: a waveform of the set (src/sounds) at initialLevelDbfs, on rig.yml's speaker nearest the picked azimuth at
     initialElevationDeg, or on every rig.yml speaker where the pick is "all"."""
 
-    initial_level_dbfs: ct.SoundLevelDbfs = level_dbfs(STIMULUS_LEVEL_DBFS, "The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)")
-    initial_elevation_deg: Double = Field(default=15.0, ge=-90, le=90, description="Elevation the sound plays at as the trial starts, in degrees: with the azimuth drawn, it picks rig.yml's nearest speaker")
-    initial_azimuths_deg: list[SoundAzimuth] = Field(
+    initial_level_dbfs: Many[ct.SoundLevelDbfs] = level_dbfs(STIMULUS_LEVEL_DBFS, "The stimulus sound (the waveform set as one, OpenRigs.Audio SoundLevel measuring the set)")
+    initial_elevation_deg: Many[Annotated[Double, Field(ge=-90, le=90)]] = Field(default=[15.0], description="Elevation the sound plays at as the trial starts, in degrees: with the azimuth drawn, it picks rig.yml's nearest speaker")
+    initial_azimuth_deg: Many[SoundAzimuth] = Field(
         default=[-90.0, 90.0],
-        min_length=1,
         description=(
-            "Signed azimuths the sound plays at, in degrees, one picked per trial: positive is right, negative left, 0 the centre; it plays on "
+            "Signed azimuth the sound plays at, in degrees: positive is right, negative left, 0 the centre; it plays on "
             "rig.yml's speaker nearest it. \"all\" plays it on every rig.yml speaker at once (logged auditoryInitialAzimuthDeg NaN with a level). "
-            "With target auditorySide the picked azimuth's sign is the trial's side, so 0 and \"all\" are refused. Unused where the level is mute"
+            "With target auditorySide its sign is the trial's side, so 0 and \"all\" are refused. Unused where the level is mute"
         ),
     )
 
@@ -217,8 +216,8 @@ class Reward(CoreReward):
 class Response(TaskBlock):
     """Lick-accumulation response rule; thresholdLicks 1 with azimuthShiftPerLickDeg 0 is classic first-lick 2AFC."""
 
-    threshold_licks: int = Field(default=1, ge=1, description="Net lick difference (left minus right, absolute) that makes the choice, its outcome at once (the response window still runs in full); in discriminationGoNoGo, licks at the left spout (the right is not counted)")
-    azimuth_shift_per_lick_deg: Double = Field(default=0.0, description="Degrees the grating's azimuth moves per net lick; 0 keeps the stimulus fixed")
+    threshold_licks: Many[Annotated[int, Field(ge=1)]] = Field(default=[1], description="Net lick difference (left minus right, absolute) that makes the choice, its outcome at once (the response window still runs in full); in discriminationGoNoGo, licks at the left spout (the right is not counted)")
+    azimuth_shift_per_lick_deg: Many[Double] = Field(default=[0.0], description="Degrees the grating's azimuth moves per net lick; 0 keeps the stimulus fixed")
 
 
 class TaskType(StrEnum):
@@ -283,12 +282,12 @@ RULES = (
     # target is each condition's (the task's is null, which no rule reads).
     *({"if": if_({"taskType": {"const": task_type.value}, "target": {"type": "string"}}), "then": ct.props({"target": {"enum": list(targets)}}),
        "message": f"taskType {task_type.value} needs target one of {', '.join(targets)}"} for task_type, targets in TARGETS.items()),
-    {"if": if_({"visualStimulus.initialContrasts": {"items": {"const": 0}}, "target": {"not": {"const": "visualSide"}}}), "unused": ["visualStimulus.initialAzimuthsDeg"],
-     "message": "visualStimulus.initialContrasts 0 shows no grating, so its azimuths are unread unless target visualSide"},
-    {"if": if_({"auditoryStimulus.initialLevelDbfs": {"const": MUTE}, "target": {"not": {"const": "auditorySide"}}}), "unused": ["auditoryStimulus.initialAzimuthsDeg"],
+    {"if": if_({"visualStimulus.initialContrast": {"items": {"const": 0}}, "target": {"not": {"const": "visualSide"}}}), "unused": ["visualStimulus.initialAzimuthDeg"],
+     "message": "visualStimulus.initialContrast 0 shows no grating, so its azimuths are unread unless target visualSide"},
+    {"if": if_({"auditoryStimulus.initialLevelDbfs": {"items": {"const": MUTE}}, "target": {"not": {"const": "auditorySide"}}}), "unused": ["auditoryStimulus.initialAzimuthDeg"],
      "message": "auditoryStimulus.initialLevelDbfs mute plays no sound, so its azimuths are unread unless target auditorySide"},
     # The picked sound azimuth's sign is the side: 0 and "all" have none.
-    {"if": if_({"target": {"const": "auditorySide"}}), "then": ct.props({"auditoryStimulus.initialAzimuthsDeg": {"items": {"not": {"enum": SIDELESS}}}}),
+    {"if": if_({"target": {"const": "auditorySide"}}), "then": ct.props({"auditoryStimulus.initialAzimuthDeg": {"items": {"not": {"enum": SIDELESS}}}}),
      "message": "target auditorySide needs auditory azimuths without 0 or all"},
     # A go/no-go miss is never penalised, so a miss's own cost would never be used (TrialDraw.Check's same rule).
     {"if": if_({"taskType": {"const": TaskType.DISCRIMINATION_GO_NO_GO.value}}),
@@ -299,13 +298,13 @@ RULES = (
 # each as a list. A role target names it; else by what it shows, the grating (a contrast above 0) and the sound as a cue
 # (a level, not mute, at an azimuth off centre: 0 and "all" give no side): both, audiovisualConflict when the azimuths
 # are paired mirrored, else audiovisualCoherent; one alone; or neutral.
-_CUE = {"auditoryStimulus.initialLevelDbfs": SOUNDING, "auditoryStimulus.initialAzimuthsDeg": {"contains": {"not": {"enum": SIDELESS}}}}
+_CUE = {"auditoryStimulus.initialLevelDbfs": SOUNDING, "auditoryStimulus.initialAzimuthDeg": {"contains": {"not": {"enum": SIDELESS}}}}
 TRIAL_TYPES = (
     *({"trialType": role, "if": if_({"target": {"items": {"const": role}}})} for role in ("go", "noGo", "left", "right")),
-    {"trialType": "audiovisualConflict", "if": if_({"visualStimulus.initialContrasts": ABOVE_0, **_CUE}),
-     "mirrored": ["visualStimulus.initialAzimuthsDeg", "auditoryStimulus.initialAzimuthsDeg"]},
-    {"trialType": "audiovisualCoherent", "if": if_({"visualStimulus.initialContrasts": ABOVE_0, **_CUE})},
-    {"trialType": "visual", "if": if_({"visualStimulus.initialContrasts": ABOVE_0})},
+    {"trialType": "audiovisualConflict", "if": if_({"visualStimulus.initialContrast": ABOVE_0, **_CUE}),
+     "mirrored": ["visualStimulus.initialAzimuthDeg", "auditoryStimulus.initialAzimuthDeg"]},
+    {"trialType": "audiovisualCoherent", "if": if_({"visualStimulus.initialContrast": ABOVE_0, **_CUE})},
+    {"trialType": "visual", "if": if_({"visualStimulus.initialContrast": ABOVE_0})},
     {"trialType": "auditory", "if": if_(_CUE)},
     {"trialType": "neutral"},
 )
@@ -318,16 +317,16 @@ REQUIRED_CONDITIONS = (
 
 class TrialCondition(ct.TrialCondition):
     """One kind of trial in the mix: its relative weight, its condition-level values (set) by dotted path and the lists it
-    pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. A list in a scalar
-    field's cell is one value picked per trial; a list field's list (LIST_FIELDS: visualStimulus.initialContrasts, the initial
-    azimuths), at any level, one entry picked per trial. Paired lists share one picked index per trial."""
+    pairs; its trialType is derived from its values (x-trial-types, derive_trial_type), never stored. Every task value
+    is a list (LIST_FIELDS), one entry picked per trial, at any level; a list in a scalar field's cell (repeats) is one value
+    picked per trial. Paired lists share one picked index per trial."""
 
     weight: int = Field(ge=0, le=1_000_000, description="Relative draw weight: each new trial picks a condition with these as relative chances")
     pairs: list[list[String]] = Field(
         default_factory=list,
         description=(
             "Groups of paths whose lists (the set's, else the task's) have equal length and share one picked index per trial: "
-            "audiovisualCoherent pairs visualStimulus.initialAzimuthsDeg [-60, 60] with auditoryStimulus.initialAzimuthsDeg [-90, 90], "
+            "audiovisualCoherent pairs visualStimulus.initialAzimuthDeg [-60, 60] with auditoryStimulus.initialAzimuthDeg [-90, 90], "
             "audiovisualConflict with [90, -90]. Unpaired lists are picked independently"
         ),
     )
@@ -399,17 +398,15 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
     visual_stimulus: VisualStimulus = Field(description="The grating")
     auditory_stimulus: AuditoryStimulus = Field(description="The sound")
     reward: Reward = Field(description="Reward delivery")
-    auto_reward_probability: Double = Field(
-        default=0.0,
-        ge=0,
-        le=1,
+    auto_reward_probability: Many[Annotated[Double, Field(ge=0, le=1)]] = Field(
+        default=[0.0],
         description="Probability that a trial is an auto-reward trial (logged as autoReward): its miss is rewarded at the target spout, and is never repeated (neither noResponse nor notCorrect); 0: never, 1: every trial",
     )
     penalty: Penalty = Field(
         description="What a penalised trial costs, by its kind (open_rigs.core.task Penalty): penalty.incorrect after an incorrect choice, and on a random-reward probe after a choice on the coin's tails when penaliseRandomProbes; penalty.noResponse after a miss (a miss on an auto-reward trial is rewarded instead), a random probe's too when penaliseRandomProbes; a noReward probe is never penalised. discriminationGoNoGo penalises only a lick on a noGo trial (a go miss and a no-reward probe have neither), so its penalty.noResponse is null"
     )
-    penalise_random_probes: Bool = Field(
-        default=False,
+    penalise_random_probes: Many[Bool] = Field(
+        default=[False],
         description=(
             "Whether a random-reward probe (target random) is penalised; it affects only random probes (a noReward probe is never "
             "rewarded or penalised, a scored trial always is). true: a choice on the coin's tails as an incorrect choice "
@@ -455,22 +452,24 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
 
     @model_validator(mode="after")
     def _timing_fits(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
-        # TrialDraw.CheckTask's same rules; the optogenetics block's are the lab's (ConditionedTask, open_rigs.rigs.opto).
-        s = self.trial_structure
-        end = s.stimulus_to_response_window_seconds + s.response_window_seconds   # the trial's end (_trial_end_seconds)
+        # TrialDraw.CheckTask's same rules; the optogenetics block's are the lab's (ConditionedTask, open_rigs.rigs.opto). Per
+        # combination (one entry each): with several entries, each combination is checked on its own (_conditions_run).
+        s, spouts, stimulus = self.trial_structure, self.spouts, self.stimulus
+        if not single(s.iti_min_seconds, s.stimulus_to_response_window_seconds, s.response_window_seconds, stimulus.duration_seconds,
+                      stimulus.response_to_stimulus_off_seconds, spouts.always_in, spouts.stimulus_to_spouts_in_seconds,
+                      spouts.reward_consumption_seconds, self.auto_reward_probability):
+            return self
+        iti_min, opening = s.iti_min_seconds[0], s.stimulus_to_response_window_seconds[0]
+        end = opening + s.response_window_seconds[0]   # the trial's end (_trial_end_seconds)
         # Where the outcome to next interval starts counting (the lab's stimulus_to_earliest_outcome_seconds) is the trial's
         # end, the response window's: it always runs in full, so a choice gives its outcome sooner but the next interval starts
         # there. The shortest outcome to next interval 0, as every trial here can end rewarded or neither (a correct choice, a
         # probe's heads, a go/no-go miss or withheld noGo). responseToStimulusOffSeconds counts from the outcome itself, which
         # on a miss is that same end, so its rule (at most the shortest outcome to next interval plus itiMinSeconds) stands.
-        self.stimulus.check_fits(
-            s.iti_min_seconds, s.stimulus_to_response_window_seconds + s.response_window_seconds,
-            stimulus_to_earliest_outcome_seconds=end,
-            min_outcome_to_iti_seconds=0.0,
-        )
+        stimulus.check_fits(iti_min, end, stimulus_to_earliest_outcome_seconds=end, min_outcome_to_iti_seconds=0.0)
         # A miss is penalised in localization and discriminationLeftRight unless every trial is auto-rewarded.
-        self.penalty.check_misses(self.task_type != TaskType.DISCRIMINATION_GO_NO_GO and self.auto_reward_probability < 1)
-        self.spouts.check_fits(s.iti_min_seconds, s.stimulus_to_response_window_seconds)
+        self.penalty.check_misses(self.task_type != TaskType.DISCRIMINATION_GO_NO_GO and self.auto_reward_probability[0] < 1)
+        spouts.check_fits(iti_min, opening)
         return self
 
     @model_validator(mode="after")
@@ -483,18 +482,22 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
     @model_validator(mode="after")
     def _reward_tone_mute(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
         # TrialDraw.Check's same rule: the workflow has no reward tone to play yet.
-        if self.reward.tone.level_dbfs != MUTE:
+        if any(level != MUTE for level in self.reward.tone.level_dbfs):
             raise ValueError("reward.tone.level_dbfs must be mute: this workflow has no reward tone sound to play yet")
         return self
 
     @model_validator(mode="after")
     def _large_reward_fits(self) -> "UclOpenCoenDomeDecisionMakingTaskParameters":
-        # A RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-experiment; refuse it here instead.
+        # A RewardValve piece refuses a reward over MaxRewardUl when it plans it, mid-experiment; refuse it here instead. Per
+        # combination, as _timing_fits.
         reward = self.reward
-        if reward.large_probability > 0 and reward.size_ul * reward.large_multiplier > MAX_REWARD_UL + 1e-9:
+        if not single(reward.large_probability, reward.size_ul, reward.large_multiplier):
+            return self
+        size, multiplier = reward.size_ul[0], reward.large_multiplier[0]
+        if reward.large_probability[0] > 0 and size * multiplier > MAX_REWARD_UL + 1e-9:
             raise ValueError(
-                f"reward.size_ul ({reward.size_ul} ul) x reward.large_multiplier "
-                f"({reward.large_multiplier}) is more than {MAX_REWARD_UL} ul, the most one reward may ask for"
+                f"reward.size_ul ({size} ul) x reward.large_multiplier "
+                f"({multiplier}) is more than {MAX_REWARD_UL} ul, the most one reward may ask for"
             )
         return self
 
@@ -507,11 +510,17 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
 LIST_FIELDS = UclOpenCoenDomeDecisionMakingTaskParameters.list_fields()
 
 
+def _entry(block: dict, key, name) -> Any:
+    """A combination's value (by alias, as JSON): its list field's one entry."""
+    return one(block[key], name)
+
+
 def _trial_end_seconds(structure: dict) -> Double:
-    """From stimulus onset to the trial's end, in seconds (TrialDraw.TrialEndSeconds): the response window's end, as the
-    window always runs in full, so the next interval (after any timeout) starts there whatever the mouse does; without a
-    responseWindowSeconds (refused) the window's opening."""
-    return structure["stimulusToResponseWindowSeconds"] + (structure.get("responseWindowSeconds") or 0.0)
+    """From stimulus onset to a combination's trial end, in seconds (TrialDraw.TrialEndSeconds): the response window's end,
+    as the window always runs in full, so the next interval (after any timeout) starts there whatever the mouse does;
+    without a responseWindowSeconds (refused) the window's opening."""
+    window = _entry(structure, "responseWindowSeconds", "trialStructure.responseWindowSeconds")
+    return _entry(structure, "stimulusToResponseWindowSeconds", "trialStructure.stimulusToResponseWindowSeconds") + (window or 0.0)
 
 
 def _between_trials(tasks: list[dict]) -> None:
@@ -524,23 +533,24 @@ def _between_trials(tasks: list[dict]) -> None:
     if not tasks:
         return
     s = [task["trialStructure"] for task in tasks]
-    iti = min(x["itiMinSeconds"] for x in s)
+    iti = min(_entry(x, "itiMinSeconds", "trialStructure.itiMinSeconds") for x in s)
     spouts = [task["spouts"] for task in tasks]
-    lead = max([0.0] + [-x["stimulusToSpoutsInSeconds"] for x in spouts if not x["alwaysIn"]])
-    consumption = max(x["rewardConsumptionSeconds"] for x in spouts)
+    lead = max([0.0] + [-_entry(x, "stimulusToSpoutsInSeconds", "spouts.stimulusToSpoutsInSeconds") for x in spouts if not _entry(x, "alwaysIn", "spouts.alwaysIn")])
+    consumption = max(_entry(x, "rewardConsumptionSeconds", "spouts.rewardConsumptionSeconds") for x in spouts)
     if consumption + lead > iti + 1e-9:
         raise ValueError(
             f"spouts.rewardConsumptionSeconds {consumption:g} s plus the spouts' longest lead before the stimulus {lead:g} s exceeds "
             f"trialStructure.itiMinSeconds {iti:g} s of a combination that may come next"
         )
     gap = iti
-    past = [task["stimulus"]["durationSeconds"] - _trial_end_seconds(x) for task, x in zip(tasks, s) if task["stimulus"]["durationSeconds"] is not None]
+    durations = [_entry(task["stimulus"], "durationSeconds", "stimulus.durationSeconds") for task in tasks]
+    past = [duration - _trial_end_seconds(x) for duration, x in zip(durations, s) if duration is not None]
     if past and max(past) > gap + 1e-9:
         raise ValueError(
             f"stimulus.durationSeconds runs {max(past):g} s past the trial's end, longer than itiMinSeconds ({gap:g} s) "
             "of a combination that may come next (the shortest outcome to next interval is 0, after a reward)"
         )
-    after = [task["stimulus"]["responseToStimulusOffSeconds"] for task in tasks if task["stimulus"]["responseToStimulusOffSeconds"] is not None]
+    after = [a for task in tasks if (a := _entry(task["stimulus"], "responseToStimulusOffSeconds", "stimulus.responseToStimulusOffSeconds")) is not None]
     if after and max(after) > gap + 1e-9:
         raise ValueError(
             f"stimulus.responseToStimulusOffSeconds {max(after):g} s is longer than itiMinSeconds ({gap:g} s) "

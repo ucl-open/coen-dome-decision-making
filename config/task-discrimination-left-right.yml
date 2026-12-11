@@ -5,7 +5,7 @@
 # or neither (neutral) has no right answer: a no-reward probe (target noReward, outcome probe), both spouts in, never rewarded or penalised (a stage may
 # choose target random per condition: a random-reward probe, a choice at either rewarded on a coin, tails penalised only with penaliseRandomProbes). Each
 # condition says what its trials show and reward: its set over the task's values (any field but x-experiment-fields), its pairs picking
-# listed values together; its trialType is derived from them (x-trial-types). A stage's conditions replace them whole. Visual-only and
+# listed values together; its trialType is derived from them (x-trial-types). Every value is a list, one entry drawn per trial (a condition's set too). A stage's conditions replace them whole. Visual-only and
 # neutral trials are silent (auditoryStimulus.initialLevelDbfs mute).
 # The training stages are the share's curriculum (K:\config\curricula\coen-dome-decision-making\<this file's stem>.conditions.yml):
 # at launch app-rig-control writes the chosen stage's values over these defaults and fills curriculum.
@@ -15,30 +15,30 @@ taskParameters:
   curriculum:              # app-rig-control fills it at launch (id, code, version, path, label, sha256 of the stage run); empty here: Go refuses it
   trialConditions:         # the trial mix, one whole value: a curriculum stage's conditions replace it; set: condition-level values (any field but x-experiment-fields)
     - weight: 10
-      set: { target: left, auditoryStimulus.initialLevelDbfs: mute }
+      set: { target: left, auditoryStimulus.initialLevelDbfs: [mute] }
     - weight: 10
-      set: { target: right, visualStimulus.initialContrasts: [0] }
+      set: { target: right, visualStimulus.initialContrast: [0] }
     - weight: 5
-      pairs: [[visualStimulus.initialAzimuthsDeg, auditoryStimulus.initialAzimuthsDeg]]
-      set: { target: noReward, visualStimulus.initialAzimuthsDeg: [-60, 60], auditoryStimulus.initialAzimuthsDeg: [-90, 90] }
+      pairs: [[visualStimulus.initialAzimuthDeg, auditoryStimulus.initialAzimuthDeg]]
+      set: { target: noReward, visualStimulus.initialAzimuthDeg: [-60, 60], auditoryStimulus.initialAzimuthDeg: [-90, 90] }
     - weight: 5
-      pairs: [[visualStimulus.initialAzimuthsDeg, auditoryStimulus.initialAzimuthsDeg]]
-      set: { target: noReward, visualStimulus.initialAzimuthsDeg: [-60, 60], auditoryStimulus.initialAzimuthsDeg: [90, -90] }
+      pairs: [[visualStimulus.initialAzimuthDeg, auditoryStimulus.initialAzimuthDeg]]
+      set: { target: noReward, visualStimulus.initialAzimuthDeg: [-60, 60], auditoryStimulus.initialAzimuthDeg: [90, -90] }
     - weight: 1
-      set: { target: noReward, visualStimulus.initialContrasts: [0], auditoryStimulus.initialLevelDbfs: mute }
+      set: { target: noReward, visualStimulus.initialContrast: [0], auditoryStimulus.initialLevelDbfs: [mute] }
   trialStructure:
-    itiMinSeconds: 2.5            # s, to the next stimulus: a rewarded trial is its end (the response window's), then this ITI (the spouts drawn out spouts.rewardConsumptionSeconds into it); a penalised one its end, the timeout, then the ITI; neither, the ITI
-    itiMaxSeconds: 3.5            # s
-    lickQuietSeconds: 0           # s with both spouts released before the trial start, from the interval's start (a held contact holds it); 0 off
-    wheelQuietSeconds: 0          # s with the wheel still before the trial start; 0 off
-    wheelQuietCm: 0               # cm of wheel travel (forward and back added) allowed in the last wheelQuietSeconds; 0 no movement
-    stimulusToResponseWindowSeconds: 0.5     # s, from stimulus onset to the response window, at least a positive spouts.stimulusToSpoutsInSeconds; licks before it do not count
-    responseWindowSeconds: 2.0    # s, the response window: noResponse at its end; it always runs in full, a choice giving the outcome but not ending the trial
+    itiMinSeconds: [2.5]            # s, to the next stimulus: a rewarded trial is its end (the response window's), then this ITI (the spouts drawn out spouts.rewardConsumptionSeconds into it); a penalised one its end, the timeout, then the ITI; neither, the ITI
+    itiMaxSeconds: [3.5]            # s
+    lickQuietSeconds: [0]           # s with both spouts released before the trial start, from the interval's start (a held contact holds it); 0 off
+    wheelQuietSeconds: [0]          # s with the wheel still before the trial start; 0 off
+    wheelQuietCm: [0]               # cm of wheel travel (forward and back added) allowed in the last wheelQuietSeconds; 0 no movement
+    stimulusToResponseWindowSeconds: [0.5]     # s, from stimulus onset to the response window, at least a positive spouts.stimulusToSpoutsInSeconds; licks before it do not count
+    responseWindowSeconds: [2.0]    # s, the response window: noResponse at its end; it always runs in full, a choice giving the outcome but not ending the trial
   spouts:
-    alwaysIn: true                     # true keeps the used spouts in (habituation): no withdrawal, no single-spout move
-    stimulusToSpoutsInSeconds: 0.5     # s, signed: from stimulus onset to spouts in; negative, before it (the trial starts that much earlier)
-    rewardConsumptionSeconds: 1.5      # s to drink, inside the ITI: the spouts drawn out this long into it; at most itiMinSeconds, less any lead of the spouts before the stimulus
-    singleSpoutProbability: 0.0        # chance only the target's spout comes in, on a scored trial with the spouts moving
+    alwaysIn: [true]                     # true keeps the used spouts in (habituation): no withdrawal, no single-spout move
+    stimulusToSpoutsInSeconds: [0.5]     # s, signed: from stimulus onset to spouts in; negative, before it (the trial starts that much earlier)
+    rewardConsumptionSeconds: [1.5]      # s to drink, inside the ITI: the spouts drawn out this long into it; at most itiMinSeconds, less any lead of the spouts before the stimulus
+    singleSpoutProbability: [0.0]        # chance only the target's spout comes in, on a scored trial with the spouts moving
     biasCorrection:                    # spouts shifted sideways, a step at a time, toward the side the mouse favours, so the neglected side's spout comes nearer its mouth; one value per experiment
       enabled: true                    # on by default for this two-spout task (a curriculum stage can turn it off); refused on discriminationGoNoGo (one spout)
       trialsPerSide: 10                # counted trials of each target side the bias is worked out from
@@ -47,57 +47,57 @@ taskParameters:
       threshold: 0.3                   # fraction correct left less right above which the spouts move toward the mouse's left (below minus it, right)
       maxOffsetSteps: 10000            # furthest all moves together take the spouts' base, each way, in steps, 1 to 10000
   stimulus:
-    durationSeconds: 0.5       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
-    rateHz: 8                  # pulses a second, sound and grating together, each 50 ms; at most 20
-    responseToStimulusOffSeconds: null      # s from the response (a miss: the response window's end) to both off; 0 at the response; null: the response does not end them
+    durationSeconds: [0.5]       # s, the most the grating and the sound last from onset (null: no cap); at most stimulusToResponseWindowSeconds + responseWindowSeconds, the trial's end (the window always runs in full), so always over before the next trial's earliest stimulus (that end, no timeout after a reward, + itiMinSeconds)
+    rateHz: [8]                  # pulses a second, sound and grating together, each 50 ms; at most 20
+    responseToStimulusOffSeconds: [null]      # s from the response (a miss: the response window's end) to both off; 0 at the response; null: the response does not end them
   visualStimulus:
-    initialContrasts: [1.0]  # grating contrasts, one drawn per trial; 0 no grating
-    initialAzimuthsDeg: [-60, 60]   # deg, signed (right positive), one picked per trial; never 0. The grating starts there
-    initialElevationDeg: 15                  # deg
-    initialSigmaDeg: 20                      # deg, the Gaussian window's sigma
-    initialOrientationDeg: 0                 # deg
-    initialSpatialFrequencyCpd: 0.066666667  # cycles/deg
-    initialTemporalFrequencyHz: 0            # Hz, unsigned drift rate; direction is orthogonal to orientation
+    initialContrast: [1.0]  # grating contrast; 0 no grating
+    initialAzimuthDeg: [-60, 60]   # deg, signed (right positive); never 0. The grating starts there
+    initialElevationDeg: [15]                  # deg
+    initialSigmaDeg: [20]                      # deg, the Gaussian window's sigma
+    initialOrientationDeg: [0]                 # deg
+    initialSpatialFrequencyCpd: [0.066666667]  # cycles/deg
+    initialTemporalFrequencyHz: [0]            # Hz, unsigned drift rate; direction is orthogonal to orientation
   auditoryStimulus:
-    initialLevelDbfs: -40    # dBFS RMS while sounding, the waveform set as one (3.22 dB louder than as stored, -43.22); mute: no sound
-    initialElevationDeg: 15  # deg, with the azimuth drawn, picks rig.yml's nearest speaker
-    initialAzimuthsDeg: [-90, 90]   # deg, signed (right positive, 0 the centre), one picked per trial; the sound plays on the speaker nearest it, or on every speaker at all
+    initialLevelDbfs: [-40]    # dBFS RMS while sounding, the waveform set as one (3.22 dB louder than as stored, -43.22); mute: no sound
+    initialElevationDeg: [15]  # deg, with the azimuth drawn, picks rig.yml's nearest speaker
+    initialAzimuthDeg: [-90, 90]   # deg, signed (right positive, 0 the centre); the sound plays on the speaker nearest it, or on every speaker at all
   reward:
-    sizeUl: 3              # ul, planned from the valve's calibration
-    largeMultiplier: 2     # above 1
-    largeProbability: 0.0  # 0: no large rewards
+    sizeUl: [3]              # ul, planned from the valve's calibration
+    largeMultiplier: [2]     # above 1
+    largeProbability: [0.0]  # 0: no large rewards
     tone:
-      levelDbfs: mute      # the reward tone on a rewarded trial; mute: none (not played by this workflow yet, so only mute)
-  autoRewardProbability: 1.0           # chance a trial is auto-rewarded: its miss is rewarded at the target spout
+      levelDbfs: [mute]      # the reward tone on a rewarded trial; mute: none (not played by this workflow yet, so only mute)
+  autoRewardProbability: [1.0]           # chance a trial is auto-rewarded: its miss is rewarded at the target spout
   penalty:                 # what a penalised trial costs, by its kind (each its own values)
     incorrect:            # an incorrect choice, or a probe's choice on the coin's tails when penaliseRandomProbes
-      timeoutSeconds: 4.0   # s; a penalised trial is its end (the response window's), this timeout, then the ITI
+      timeoutSeconds: [4.0]   # s; a penalised trial is its end (the response window's), this timeout, then the ITI
       sound:
-        levelDbfs: -35    # dBFS RMS; mute: no sound
+        levelDbfs: [-35]    # dBFS RMS; mute: no sound
       flash:                # the penalty flash on the projector, for the penalty sound's length
-        brightness: 0       # 0 to 1 of the projector's full white; 0: no flash
-        rateHz: 10          # Hz, at most 30
+        brightness: [0]       # 0 to 1 of the projector's full white; 0: no flash
+        rateHz: [10]          # Hz, at most 30
     noResponse:           # a penalised miss (not an auto-rewarded one; a probe's as a scored trial's when penaliseRandomProbes)
-      timeoutSeconds: 4.0   # s; a penalised trial is its end (the response window's), this timeout, then the ITI
+      timeoutSeconds: [4.0]   # s; a penalised trial is its end (the response window's), this timeout, then the ITI
       sound:
-        levelDbfs: mute   # dBFS RMS; mute: no sound (Pip, 20 Nov 2026: no error tone on a miss by default)
+        levelDbfs: [mute]   # dBFS RMS; mute: no sound (Pip, 20 Nov 2026: no error tone on a miss by default)
       flash:                # the penalty flash on the projector, for the penalty sound's length
-        brightness: 0       # 0 to 1 of the projector's full white; 0: no flash
-        rateHz: 10          # Hz, at most 30
-  penaliseRandomProbes: false    # false: a random-reward probe (target random; a noReward probe never is) is never penalised (tails unrewarded, a miss free); true: tails as incorrect, a miss as noResponse
+        brightness: [0]       # 0 to 1 of the projector's full white; 0: no flash
+        rateHz: [10]          # Hz, at most 30
+  penaliseRandomProbes: [false]    # false: a random-reward probe (target random; a noReward probe never is) is never penalised (tails unrewarded, a miss free); true: tails as incorrect, a miss as noResponse
   optogenetics:
     device: none                   # none or zapitBonsai (ZapitDaq on this rig's NI card, rig.yml's Zapit-Bonsai fields; choose it before launch: ZapitDaq and the Zapit camera open at launch only then); zapitMatlab is a record label only, never launched
     zapitConditionsPath: ""   # blank: nothing preselected, Go refuses until a file is chosen in Rig Control's drop-down (the share's config\shared\zapit-conditions)
-    laserPowerMw: null             # mW on laser-on trials, every condition; required with a device
-    laserOnProbability: 0.5
-    laserToStimulusSeconds: 0.1    # s, signed: the trigger this long before the stimulus (negative: after); the lead applies with optogenetics off too
-    trialsBeforeLaser: 20
+    laserPowerMw: [null]             # mW on laser-on trials, every condition; required with a device
+    laserOnProbability: [0.5]
+    laserToStimulusSeconds: [0.1]    # s, signed: the trigger this long before the stimulus (negative: after); the lead applies with optogenetics off too
+    trialsBeforeLaser: [20]
     laserEnd: duration             # duration or stimulusOff (this task's; outcome is not): duration, the laser lasts laserDurationSeconds from the trigger; stimulusOff: it ends with the trial's stimulus (its StimulusOff, or the outcome if the stimulus never came on), laserDurationSeconds then its cap
-    laserDurationSeconds: 2.5      # s; with a device, checked at Go. A trigger to the next is at least the trial's end (stimulusToResponseWindowSeconds + responseWindowSeconds: the window always runs in full) + itiMinSeconds. ZapitDaq: at most that - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s arm time (4.475 s with decision-making_S1-V1-MOs.yml; 4.375 s with stimulusOff at ZapitDaq's 0.1 s lead), so Go accepts 2.5
+    laserDurationSeconds: [2.5]      # s; with a device, checked at Go. A trigger to the next is at least the trial's end (stimulusToResponseWindowSeconds + responseWindowSeconds: the window always runs in full) + itiMinSeconds. ZapitDaq: at most that - what a Zapit trial outlasts its laser (a scan cycle, the bank's longest ramp-down and a 0.05 s margin, plus ZapitDaq's 0.1 s early-stop lead with laserEnd stimulusOff) - 0.2 s arm time (4.475 s with decision-making_S1-V1-MOs.yml; 4.375 s with stimulusOff at ZapitDaq's 0.1 s lead), so Go accepts 2.5
   taskType: discriminationLeftRight
   response:
-    thresholdLicks: 1      # net lick difference giving the choice (the window still runs in full); 1 = first lick
-    azimuthShiftPerLickDeg: 0   # deg the grating moves per net lick; 0 = stimulus fixed
+    thresholdLicks: [1]      # net lick difference giving the choice (the window still runs in full); 1 = first lick
+    azimuthShiftPerLickDeg: [0]   # deg the grating moves per net lick; 0 = stimulus fixed
   repeats:
     maxRepeats: 0          # repeats in a row at most; 0 exactly when repeatOn is never
     repeatOn: never        # never, noResponse or notCorrect; a probe (target random or noReward) never or noResponse

@@ -12,8 +12,8 @@ ANALYSIS = Path(__file__).parents[1] / "analysis"
 sys.path.insert(0, str(ANALYSIS))
 from modules import loading_functions as lf  # noqa: E402
 
-CONDITIONS = [{"trialType": "visual", "weight": 3, "pairs": [], "set": {"visualStimulus.initialContrasts": [0.5, 1], "reward.sizeUl": [2, 3]}},
-              {"trialType": "visual", "weight": 1, "pairs": [], "set": {"reward.sizeUl": 2.5}},
+CONDITIONS = [{"trialType": "visual", "weight": 3, "pairs": [], "set": {"visualStimulus.initialContrast": [0.5, 1], "reward.sizeUl": [2, 3]}},
+              {"trialType": "visual", "weight": 1, "pairs": [], "set": {"reward.sizeUl": [2.5]}},
               {"trialType": "auditory", "weight": 0, "pairs": [], "set": {}}]
 
 
@@ -61,7 +61,7 @@ def test_trial_conditions_and_weights_read_a_trial_conditions_experiment(tmp_pat
     # Settings_Task's set values are YAML text (TrialDrawTests.TheConditionsSetRoundTrips), read back typed.
     s = experiment(tmp_path, "ses-001_a", "coen-dome-decision-making")
     read = lf.trial_conditions(s)
-    assert read[0]["set"] == {"visualStimulus.initialContrasts": [0.5, 1], "reward.sizeUl": [2, 3]} and read[1]["set"] == {"reward.sizeUl": 2.5}
+    assert read[0]["set"] == {"visualStimulus.initialContrast": [0.5, 1], "reward.sizeUl": [2, 3]} and read[1]["set"] == {"reward.sizeUl": [2.5]}
     assert lf.trial_weights(s) == {"visual": 4, "auditory": 0}
     empty = tmp_path / "sub-GN1" / "ses-002_b"
     (empty / "Settings").mkdir(parents=True)
@@ -74,9 +74,9 @@ def test_conditions_edges_signed_azimuths_no_set_empty_list_and_zero_weights(tmp
     def write(conditions):
         settings(s, {"taskType": "localization", "trialConditions": conditions})
 
-    write([{"trialType": "visual", "weight": 1, "set": {"visualStimulus.initialAzimuthsDeg": [-75, 60]}}, {"trialType": "visual", "weight": 0}, {"trialType": "auditory", "weight": 2, "set": None}])
+    write([{"trialType": "visual", "weight": 1, "set": {"visualStimulus.initialAzimuthDeg": [-75, 60]}}, {"trialType": "visual", "weight": 0}, {"trialType": "auditory", "weight": 2, "set": None}])
     read = lf.trial_conditions(s)
-    assert read[0]["set"] == {"visualStimulus.initialAzimuthsDeg": [-75, 60]} and read[1]["set"] == {} and read[2]["set"] == {}
+    assert read[0]["set"] == {"visualStimulus.initialAzimuthDeg": [-75, 60]} and read[1]["set"] == {} and read[2]["set"] == {}
     assert [c["trialType"] for c in read] == ["visual", "visual", "auditory"]   # the list's order is the trialConditionId index
     assert lf.trial_weights(s) == {"visual": 1, "auditory": 2}
     write([{"trialType": "go", "weight": 2, "pairs": [], "set": {"target": "go"}}, {"trialType": "noGo", "weight": 1}])

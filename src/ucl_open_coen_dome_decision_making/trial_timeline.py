@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from open_rigs.core.task import one
 from open_rigs.rigs import conditioned_task as ct
 
 from ucl_open_coen_dome_decision_making.task import UclOpenCoenDomeDecisionMakingTaskParameters as Parameters
@@ -85,6 +86,20 @@ def auto_reward_possible(task_type: str, target: str) -> bool:
 
 # ---- one combination's timing and rows ----
 
+def _entries(data: dict, list_fields, combination: bool = True) -> dict:
+    """One combination's values (by alias, as JSON) with each list field its one entry, as the draw reads them; none under a
+    null block (penalty.noResponse null). The task's own values (combination False): each list with one entry as that entry,
+    a list with several left as it is (only a combination's card reads those)."""
+    for path in list_fields:
+        *parents, key = path.split(".")
+        block = data
+        for part in parents:
+            block = block.get(part) if isinstance(block, dict) else None
+        if isinstance(block, dict) and key in block and (combination or len(block[key]) == 1):
+            block[key] = one(block[key], path)
+    return data
+
+
 def _timing(t: dict) -> dict:
     s, sp, st, opto = t["trialStructure"], t["spouts"], t["stimulus"], t["optogenetics"]
     window = s["responseWindowSeconds"]
@@ -124,7 +139,7 @@ def _penalty(t: dict, kind: str) -> dict:
 
 def _side(t: dict) -> str:
     """A side target's spout on this combination (TrialDraw: the grating's or the sound's picked azimuth, right when positive)."""
-    azimuth = t["visualStimulus" if t["target"] == "visualSide" else "auditoryStimulus"]["initialAzimuthsDeg"][0]
+    azimuth = t["visualStimulus" if t["target"] == "visualSide" else "auditoryStimulus"]["initialAzimuthDeg"]
     return "right" if azimuth > 0 else "left"
 
 
@@ -187,11 +202,11 @@ def _sideless(a: Any) -> bool:
 
 
 def _shows(t: dict) -> dict:
-    visual = t["visualStimulus"]["initialContrasts"][0] > 0
+    visual = t["visualStimulus"]["initialContrast"] > 0
     auditory = t["auditoryStimulus"]["initialLevelDbfs"] != MUTE
-    return {"visual": visual, "auditory": auditory, "vAz": t["visualStimulus"]["initialAzimuthsDeg"][0] if visual else None,
-            "aAz": t["auditoryStimulus"]["initialAzimuthsDeg"][0] if auditory else None,
-            "contrast": t["visualStimulus"]["initialContrasts"][0], "level": t["auditoryStimulus"]["initialLevelDbfs"]}
+    return {"visual": visual, "auditory": auditory, "vAz": t["visualStimulus"]["initialAzimuthDeg"] if visual else None,
+            "aAz": t["auditoryStimulus"]["initialAzimuthDeg"] if auditory else None,
+            "contrast": t["visualStimulus"]["initialContrast"], "level": t["auditoryStimulus"]["initialLevelDbfs"]}
 
 
 # ---- a task file ----
@@ -240,7 +255,7 @@ def _condition(params: Parameters, base: dict, condition, total: int) -> dict:
         data = copy.deepcopy(base)
         for path, value in combo.items():
             ct.put_path(data, path, value)
-        tasks.append((combo, data))
+        tasks.append((combo, _entries(data, params.list_fields())))
     # Combinations that look the same on the timeline (timing, what shows, what each choice earns) share one variant.
     variants: dict[str, dict] = {}
     for combo, data in tasks:
@@ -360,9 +375,10 @@ def task_timeline(path: Path) -> dict:
     """One task file's timeline data: its timing, conditions and what each choice earns."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))["taskParameters"]
     params = Parameters.model_validate(data)
-    base = params.model_dump(by_alias=True, mode="json")
+    raw = params.model_dump(by_alias=True, mode="json")
     total = sum(c.weight for c in params.trial_conditions)
-    conditions = [_condition(params, base, c, total) for c in params.trial_conditions if c.weight > 0]
+    conditions = [_condition(params, raw, c, total) for c in params.trial_conditions if c.weight > 0]
+    base = _entries(copy.deepcopy(raw), params.list_fields(), combination=False)
     label, blurb = TASK_LABELS.get(base["taskType"], (base["taskType"], ""))
     ends = [v["timing"]["winEnd"] if v["timing"]["winEnd"] is not None else v["timing"]["grace"] + 5 for c in conditions for v in c["variants"]]
     timeouts = [r["penalty"]["timeout"] for c in conditions for v in c["variants"] for r in v["rows"] if r["penalty"]] or [0.0]

@@ -39,8 +39,8 @@ def test_auto_reward_targets_are_the_csharps(task_type):
 def test_a_conditions_own_timeout_shows_on_its_card(tmp_path):
     # A stage that sets a condition's own penalty timeout: that card's penalised row carries it, the others the task's.
     text = (tt.ROOT / "config" / "task-discrimination-go-no-go.yml").read_text(encoding="utf-8")
-    text = text.replace("set: { target: noGo, visualStimulus.initialContrasts: [0] }",
-                        "set: { target: noGo, visualStimulus.initialContrasts: [0], penalty.incorrect.timeoutSeconds: 7.0 }")
+    text = text.replace("set: { target: noGo, visualStimulus.initialContrast: [0] }",
+                        "set: { target: noGo, visualStimulus.initialContrast: [0], penalty.incorrect.timeoutSeconds: [7.0] }")
     path = tmp_path / "task-discrimination-go-no-go.yml"
     path.write_text(text, encoding="utf-8")
     nogo = next(c for c in tt.task_timeline(path)["conditions"] if c["target"] == "noGo")
@@ -50,8 +50,9 @@ def test_a_conditions_own_timeout_shows_on_its_card(tmp_path):
 @pytest.mark.parametrize("row", OUTCOMES["sideTargets"], ids=lambda r: f"{r['target']}-{r['visualAzimuthDeg']}-{r['auditoryAzimuthDeg']}")
 def test_side_targets_resolve_as_the_csharps(row):
     # Localization: a side target's spout is the grating's or the sound's picked azimuth's side, by TrialDraw's draws.
-    combination = {"target": row["target"], "visualStimulus": {"initialAzimuthsDeg": [row["visualAzimuthDeg"]]},
-                   "auditoryStimulus": {"initialAzimuthsDeg": [row["auditoryAzimuthDeg"]]}}
+    # A combination as _condition reads it: each list field its one entry.
+    combination = {"target": row["target"], "visualStimulus": {"initialAzimuthDeg": row["visualAzimuthDeg"]},
+                   "auditoryStimulus": {"initialAzimuthDeg": row["auditoryAzimuthDeg"]}}
     assert tt._side(combination) == row["resolved"]
 
 

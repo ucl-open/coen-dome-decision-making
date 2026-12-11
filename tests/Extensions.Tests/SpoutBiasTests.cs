@@ -56,8 +56,8 @@ public class SpoutBiasTests
             for (; answered < stimuli.Count; answered++)
             {
                 var trial = stimuli[answered].Trial;
-                var at = Math.Round((stimuli[answered].Seconds + trial.values.TrialStructure.StimulusToResponseWindowSeconds + 0.1) * 1000) / 1000.0;
-                run.At(at, h => { for (int i = 0; i < trial.values.Response.ThresholdLicks; i++) h.Lick(0); });
+                var at = Math.Round((stimuli[answered].Seconds + trial.values.TrialStructure.StimulusToResponseWindowSeconds[0] + 0.1) * 1000) / 1000.0;
+                run.At(at, h => { for (int i = 0; i < trial.values.Response.ThresholdLicks[0]; i++) h.Lick(0); });
             }
         }
         return run;
@@ -379,7 +379,7 @@ public class SpoutBiasTests
     [TestMethod]
     public void WithTheSpoutsAlwaysInTheMovesStillGoAtTheIti()
     {
-        var run = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.AlwaysIn = true; }), 1500);
+        var run = LeftLicker(Rules.Make(t => { On(t, 3, 170); t.Spouts.AlwaysIn = new List<bool> { true }; }), 1500);
         var made = run.Outcomes.Where(o => o.BiasMove != null).Select(o => o.BiasMove).ToList();
         Assert.IsTrue(made.Count > 0);
         CollectionAssert.AreEqual(made, Sent(run).Select(e => e.Trial.BiasMove).ToList());

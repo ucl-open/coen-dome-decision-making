@@ -74,7 +74,7 @@ public class TrialRow
     // when its condition's penaliseRandomProbes: then a choice when its coin came up tails, and a miss as a scored trial's miss.
     public static bool Penalised(string outcome, string choice, Trial trial)
     {
-        if (trial.target == TargetWords.Random && !trial.values.PenaliseRandomProbes) return false;
+        if (trial.target == TargetWords.Random && !trial.values.PenaliseRandomProbes[0]) return false;
         if (choice == Choice.NoResponse) return MissPenalised(trial);
         if (trial.target == TargetWords.Random) return !trial.probeHeads;
         return outcome == TrialOutcomes.Incorrect;
@@ -97,14 +97,15 @@ public class TrialRow
     }
 
     // What a penalised trial of a kind costs (lib-open-rigs Penalties.For): a miss (no choice, a probe's too)
-    // penalty.noResponse's, a choice penalty.incorrect's, each its timeout, sound level and flash.
+    // penalty.noResponse's, a choice penalty.incorrect's, each its timeout, sound level and flash: a combination's, each
+    // list field its one entry.
     public static ResolvedPenalty Cost(PenaltyKind kind, UclOpenCoenDomeDecisionMakingTaskParameters task)
     {
         var p = task.Penalty;
         var miss = p.NoResponse;
-        return Penalties.For(kind, p.Incorrect.TimeoutSeconds, p.Incorrect.Sound.LevelDbfs, p.Incorrect.Flash.Brightness, p.Incorrect.Flash.RateHz,
-            miss == null ? (double?)null : miss.TimeoutSeconds, miss == null ? null : miss.Sound.LevelDbfs,
-            miss == null ? (double?)null : miss.Flash.Brightness, miss == null ? (double?)null : miss.Flash.RateHz);
+        return Penalties.For(kind, p.Incorrect.TimeoutSeconds[0], p.Incorrect.Sound.LevelDbfs[0], p.Incorrect.Flash.Brightness[0], p.Incorrect.Flash.RateHz[0],
+            miss == null ? (double?)null : miss.TimeoutSeconds[0], miss == null ? null : miss.Sound.LevelDbfs[0],
+            miss == null ? (double?)null : miss.Flash.Brightness[0], miss == null ? (double?)null : miss.Flash.RateHz[0]);
     }
 
     // The trial's row at its outcome, the choice made now (times.Now: the lick, or the end of the response window,

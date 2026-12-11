@@ -283,7 +283,7 @@ public class SelectAuditoryStimulus
         return source.Select(input =>
         {
             var trial = input.Item1;
-            return input.Item2.Buffer(trial.auditorySoundFileIndex, trial.speakerChannel, trial.auditoryInitialLevelDbfs, trial.Stimulus.RateHz);
+            return input.Item2.Buffer(trial.auditorySoundFileIndex, trial.speakerChannel, trial.auditoryInitialLevelDbfs, trial.StimulusRateHz);
         });
     }
 }

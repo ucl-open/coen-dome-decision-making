@@ -65,9 +65,9 @@ static class Fixture
         Assert.IsNull(task.Curriculum, "the repo's task files leave curriculum empty");
         var s = Stages[file][stage];
         if (s.Weights != null) task.TrialConditions = Conditions(task, s.Weights);
-        task.AutoRewardProbability = s.Auto;
-        task.Spouts.SingleSpoutProbability = s.Single;
-        task.VisualStimulus.InitialContrasts = s.Contrasts.ToList();
+        task.AutoRewardProbability = new List<double> { s.Auto };
+        task.Spouts.SingleSpoutProbability = new List<double> { s.Single };
+        task.VisualStimulus.InitialContrast = s.Contrasts.ToList();
         if (s.Repeats)
         {
             task.Repeats.RepeatOn = RepeatOn.NotCorrect;
@@ -79,7 +79,7 @@ static class Fixture
                 set["repeats.maxRepeats"] = 0;
             }
         }
-        task.Spouts.AlwaysIn = s.StayIn;
+        task.Spouts.AlwaysIn = new List<bool> { s.StayIn };
         task.Curriculum = Curriculum(stage, s.Label);
         task.RngSeed = 1;
         return task;
@@ -138,7 +138,7 @@ static class Fixture
     /// <summary>The condition with its grating and sound azimuths paired.</summary>
     public static TrialCondition Paired(TrialCondition condition)
     {
-        condition.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialAzimuthsDeg", "auditoryStimulus.initialAzimuthsDeg" } };
+        condition.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialAzimuthDeg", "auditoryStimulus.initialAzimuthDeg" } };
         return condition;
     }
 
@@ -328,7 +328,7 @@ public class TrialDrawTests
     {
         Assert.IsTrue(Fixture.Draw(Fixture.Task("task-discrimination-left-right.yml", 0), 50).All(t => t.autoReward && t.target == TargetWords.Left && t.SpoutsAlwaysIn && t.trialType == "left"));
         var task = Fixture.Task("task-discrimination-left-right.yml", 2);
-        task.AutoRewardProbability = 1;
+        task.AutoRewardProbability = new List<double> { 1 };
         var stage2 = Fixture.Draw(task, 300);
         Assert.IsTrue(stage2.Where(t => t.target != TargetWords.NoReward).All(t => t.autoReward), "left-right: either spout's answer may be auto-rewarded");
         Assert.IsTrue(stage2.Where(t => t.target == TargetWords.NoReward).All(t => !t.autoReward && t.rewardOfferedUl == 0), "a probe never is");
@@ -340,7 +340,7 @@ public class TrialDrawTests
     public void GoNoGoAnswersTheRoleAtTheLeftSpout()
     {
         var task = Fixture.Task("task-discrimination-go-no-go.yml", 3);
-        task.AutoRewardProbability = 1;
+        task.AutoRewardProbability = new List<double> { 1 };
         foreach (var t in Fixture.Draw(task, 600))
         {
             var expected = t.trialType == "go" ? TargetWords.Go : t.trialType == "noGo" ? TargetWords.NoGo : TargetWords.NoReward;
@@ -358,8 +358,8 @@ public class TrialDrawTests
         // goModality is gone: the go condition shows the sound alone, the noGo condition the grating alone.
         var task = Fixture.Task("task-discrimination-go-no-go.yml", 2);
         Fixture.Weight(task, "audiovisualCoherent", 0);
-        task.TrialConditions[0].Set = new Dictionary<object, object> { { "target", "go" }, { "visualStimulus.initialContrasts", Fixture.List(0.0) } };
-        task.TrialConditions[1].Set = new Dictionary<object, object> { { "target", "noGo" }, { "auditoryStimulus.initialLevelDbfs", "mute" } };
+        task.TrialConditions[0].Set = new Dictionary<object, object> { { "target", "go" }, { "visualStimulus.initialContrast", Fixture.List(0.0) } };
+        task.TrialConditions[1].Set = new Dictionary<object, object> { { "target", "noGo" }, { "auditoryStimulus.initialLevelDbfs", Fixture.List("mute") } };
         var trials = Fixture.Draw(task, 400);
         Assert.IsTrue(trials.All(t => t.trialType == "go" ? t.target == TargetWords.Go && t.auditoryInitialLevelDbfs > -120 && t.visualInitialContrast == 0 : t.target == TargetWords.NoGo && double.IsNaN(t.auditoryInitialLevelDbfs) && t.visualInitialContrast > 0));
         Assert.AreEqual(0.5, trials.Count(t => t.trialType == "go") / 400.0, 0.08, "go 10, noGo 10");
@@ -374,14 +374,14 @@ public class TrialDrawTests
         foreach (var file in new[] { "task-localization.yml", "task-discrimination-left-right.yml" })
         {
             var task = Fixture.Task(file, 4);
-            task.Spouts.SingleSpoutProbability = 0.3;
+            task.Spouts.SingleSpoutProbability = new List<double> { 0.3 };
             var trials = Fixture.Draw(task, 3000);
             var scored = trials.Where(t => t.target != TargetWords.NoReward).ToList();
             Assert.AreEqual(0.3, scored.Count(t => t.singleSpoutOffered) / (double)scored.Count, 0.03, file);
             Assert.IsTrue(trials.Where(t => t.target == TargetWords.NoReward).All(t => !t.singleSpoutOffered), file + ": a probe has both");
             Assert.IsTrue(scored.Where(t => t.singleSpoutOffered).All(t => t.SpoutsInCommand == (t.target == TargetWords.Right ? LickSpoutCommand.RightOnly : LickSpoutCommand.LeftOnly)), file);
-            task.Spouts.SingleSpoutProbability = 1;
-            task.Spouts.AlwaysIn = true;
+            task.Spouts.SingleSpoutProbability = new List<double> { 1 };
+            task.Spouts.AlwaysIn = new List<bool> { true };
             Assert.IsTrue(Fixture.Draw(task, 300).All(t => !t.singleSpoutOffered && t.SpoutsInCommand == LickSpoutCommand.SpoutsIn), file + ": spouts stay in, both used");
         }
     }
@@ -391,7 +391,7 @@ public class TrialDrawTests
     {
         // A18: spoutMovements false is spouts.alwaysIn true; a condition may set it, so one condition's trials stay in and another's move.
         var task = Fixture.Task("task-localization.yml", 3);
-        ((IDictionary<object, object>)task.TrialConditions[1].Set)["spouts.alwaysIn"] = true;
+        ((IDictionary<object, object>)task.TrialConditions[1].Set)["spouts.alwaysIn"] = Fixture.List(true);
         var trials = Fixture.Draw(task, 400);
         Assert.IsTrue(trials.All(t => t.SpoutsAlwaysIn == (t.trialConditionId == 1)));
         Assert.IsTrue(trials.Any(t => t.SpoutsAlwaysIn) && trials.Any(t => !t.SpoutsAlwaysIn));
@@ -536,12 +536,12 @@ public class TrialDrawTests
     {
         // Pip, 20 Nov 2026: a rewarded trial is its outcome, 1.5 s to drink, then a 2.5 to 3.5 s interval; a penalised one 4 s of timeout, then the interval.
         var s = Fixture.Task("task-discrimination-left-right.yml", 0);
-        Assert.AreEqual(2.5, s.TrialStructure.ItiMinSeconds);
-        Assert.AreEqual(3.5, s.TrialStructure.ItiMaxSeconds);
-        Assert.AreEqual(1.5, s.Spouts.RewardConsumptionSeconds);
-        Assert.AreEqual(4.0, s.Penalty.Incorrect.TimeoutSeconds);
-        Assert.AreEqual(4.0, s.Penalty.NoResponse.TimeoutSeconds);
-        Assert.AreEqual(0.0, s.Penalty.Incorrect.Flash.Brightness);
+        Assert.AreEqual(2.5, s.TrialStructure.ItiMinSeconds[0]);
+        Assert.AreEqual(3.5, s.TrialStructure.ItiMaxSeconds[0]);
+        Assert.AreEqual(1.5, s.Spouts.RewardConsumptionSeconds[0]);
+        Assert.AreEqual(4.0, s.Penalty.Incorrect.TimeoutSeconds[0]);
+        Assert.AreEqual(4.0, s.Penalty.NoResponse.TimeoutSeconds[0]);
+        Assert.AreEqual(0.0, s.Penalty.Incorrect.Flash.Brightness[0]);
     }
 
     [TestMethod]
@@ -550,9 +550,9 @@ public class TrialDrawTests
         var task = Fixture.Task("task-localization.yml", 4);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
-        task.Optogenetics.TrialsBeforeLaser = 20;
-        task.Optogenetics.LaserOnProbability = 0.5;
-        task.Optogenetics.LaserDurationSeconds = 4.15;   // the most the trial's end (0.5 + 2.0 s) and itiMinSeconds 2.5 allow with the test bank
+        task.Optogenetics.TrialsBeforeLaser = new List<int> { 20 };
+        task.Optogenetics.LaserOnProbability = new List<double> { 0.5 };
+        task.Optogenetics.LaserDurationSeconds = new List<double?> { 4.15 };   // the most the trial's end (0.5 + 2.0 s) and itiMinSeconds 2.5 allow with the test bank
         var trials = Fixture.Draw(task, 300, t => Choice.NoResponse);
         Assert.IsTrue(trials.All(t => t.laserCondition == 1 || t.laserCondition == 2));
         Assert.IsTrue(trials.Take(20).All(t => !t.laserOn));
@@ -585,24 +585,24 @@ public class TrialDrawTests
             Fixture.Refusal(() => new TrialDraw(Fixture.Text(parameters), speakers, Fixture.Opto()));
 
         var task = Fixture.Task("task-localization.yml", 4);
-        task.VisualStimulus.InitialContrasts.Clear();
-        StringAssert.Contains(refusal(task), "initialContrasts must each be a finite number, 0 or more, at least one");
+        task.VisualStimulus.InitialContrast.Clear();
+        StringAssert.Contains(refusal(task), "visualStimulus.initialContrast needs at least one entry");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.AuditoryStimulus.InitialLevelDbfs = "loud";
+        task.AuditoryStimulus.InitialLevelDbfs = new List<object> { "loud" };
         StringAssert.Contains(refusal(task), "auditoryStimulus.initialLevelDbfs: A sound level is a number of dBFS RMS or mute, not loud");
         task = Fixture.Task("task-localization.yml", 4);
-        task.AuditoryStimulus.InitialLevelDbfs = -0.5;
+        task.AuditoryStimulus.InitialLevelDbfs = new List<object> { -0.5 };
         StringAssert.Contains(refusal(task), "auditoryStimulus.initialLevelDbfs -0.5 is above -1 dBFS");
         task = Fixture.Task("task-localization.yml", 4);
-        task.Penalty.Incorrect.Sound.LevelDbfs = "off";
+        task.Penalty.Incorrect.Sound.LevelDbfs = new List<object> { "off" };
         StringAssert.Contains(refusal(task), "penalty.incorrect.sound.levelDbfs: A sound level is a number of dBFS RMS or mute, not off");
         // The penalty's level is bounded at Go as the stimulus's is, naming the condition: task-wide, and in a condition's set naming it.
         task = Fixture.Task("task-localization.yml", 4);
-        task.Penalty.Incorrect.Sound.LevelDbfs = 0;
+        task.Penalty.Incorrect.Sound.LevelDbfs = new List<object> { 0 };
         StringAssert.Contains(refusal(task), "penalty.incorrect.sound.levelDbfs 0 is above -1 dBFS");
         task = Fixture.Task("task-localization.yml", 4);
-        ((IDictionary<object, object>)task.TrialConditions[1].Set)["penalty.incorrect.sound.levelDbfs"] = 10;
+        ((IDictionary<object, object>)task.TrialConditions[1].Set)["penalty.incorrect.sound.levelDbfs"] = Fixture.List(10);
         StringAssert.Contains(refusal(task), "trialConditions[1]");
         StringAssert.Contains(refusal(task), "penalty.incorrect.sound.levelDbfs 10 is above -1 dBFS");
         // repeatOn never exactly when maxRepeats is 0 (task.py's x-rule), both ways.
@@ -616,46 +616,46 @@ public class TrialDrawTests
         StringAssert.Contains(refusal(task), "repeats.maxRepeats 0 needs repeats.repeatOn never");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.VisualStimulus.InitialAzimuthsDeg = new List<double> { -60, 200 };
-        StringAssert.Contains(refusal(task), "initialAzimuthsDeg value 200 is outside [-180, 180]");
+        task.VisualStimulus.InitialAzimuthDeg = new List<double> { -60, 200 };
+        StringAssert.Contains(refusal(task), "initialAzimuthDeg value 200 is outside [-180, 180]");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.Stimulus.DurationSeconds = 3.0;
+        task.Stimulus.DurationSeconds = new List<double?> { 3.0 };
         StringAssert.Contains(refusal(task), "stimulus.durationSeconds (3 s) is longer than the stimulus to the response window's close (2.5 s)");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.Stimulus.DurationSeconds = null;
-        task.Stimulus.ResponseToStimulusOffSeconds = null;
+        task.Stimulus.DurationSeconds = new List<double?> { null };
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { null };
         StringAssert.Contains(refusal(task), "stimulus.durationSeconds and stimulus.responseToStimulusOffSeconds are both null");
 
         task = Fixture.Task("task-localization.yml", 4);
         // Off before the next stimulus: counted from the trial's end (the window always runs in full: 0.5 + 5 s), not the
         // soonest outcome (the window's opening), so a stimulus may last to the window's close, 5.5 s, which is its own limit.
-        task.TrialStructure.ResponseWindowSeconds = 5;
+        task.TrialStructure.ResponseWindowSeconds = new List<double?> { 5 };
         Assert.AreEqual(5.5, TrialDraw.TrialEndSeconds(task.TrialStructure), 1e-12);
-        task.Stimulus.DurationSeconds = 5.5;
+        task.Stimulus.DurationSeconds = new List<double?> { 5.5 };
         Assert.AreEqual("accepted", refusal(task));
-        task.Stimulus.DurationSeconds = 5.6;
+        task.Stimulus.DurationSeconds = new List<double?> { 5.6 };
         StringAssert.Contains(refusal(task), "stimulus.durationSeconds (5.6 s) is longer than the stimulus to the response window's close (5.5 s)");
         Assert.IsFalse(refusal(task).Contains("past the soonest outcome"), "never past the next stimulus once within the window");
         // responseToStimulusOffSeconds counts from the outcome, on a miss the window's end: still at most itiMinSeconds (2.5 s).
         task = Fixture.Task("task-localization.yml", 4);
-        task.Stimulus.DurationSeconds = null;
-        task.Stimulus.ResponseToStimulusOffSeconds = 2.5;
+        task.Stimulus.DurationSeconds = new List<double?> { null };
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 2.5 };
         Assert.AreEqual("accepted", refusal(task));
-        task.Stimulus.ResponseToStimulusOffSeconds = 2.6;
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 2.6 };
         StringAssert.Contains(refusal(task), "responseToStimulusOffSeconds");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.Stimulus.RateHz = 21;
+        task.Stimulus.RateHz = new List<double> { 21 };
         StringAssert.Contains(refusal(task), "stimulus.rateHz 21 is above 20");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.Stimulus.RateHz = 0;
-        StringAssert.Contains(refusal(task), "stimulus.rateHz must be a finite number above 0");
+        task.Stimulus.RateHz = new List<double> { 0 };
+        StringAssert.Contains(refusal(task), "stimulus.rateHz must each be a finite number above 0");
 
         task = Fixture.Task("task-localization.yml", 4);
-        task.TrialStructure.ResponseWindowSeconds = null;
+        task.TrialStructure.ResponseWindowSeconds = new List<double?> { null };
         StringAssert.Contains(refusal(task), "responseWindowSeconds must be given");
 
         task = Fixture.Task("task-localization.yml", 4);
@@ -669,8 +669,8 @@ public class TrialDrawTests
         task = Fixture.Task("task-discrimination-left-right.yml", 4);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
-        task.Optogenetics.LaserPowerMw = null;
-        task.Optogenetics.LaserDurationSeconds = 0.8;
+        task.Optogenetics.LaserPowerMw = new List<double?> { null };
+        task.Optogenetics.LaserDurationSeconds = new List<double?> { 0.8 };
         StringAssert.Contains(Fixture.Refusal(() => new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto())), "laserPowerMw");
     }
 
@@ -734,15 +734,15 @@ public class TrialDrawTests
     {
         // A RewardValve piece refuses a reward over its MaxRewardUl (lib's MAX_REWARD_UL) mid-experiment; Go refuses it first.
         var task = Fixture.Task("task-localization.yml", 4);
-        task.Reward.LargeProbability = 0.2;
-        task.Reward.LargeMultiplier = 3;
-        task.Reward.SizeUl = 8;
+        task.Reward.LargeProbability = new List<double> { 0.2 };
+        task.Reward.LargeMultiplier = new List<double> { 3 };
+        task.Reward.SizeUl = new List<double> { 8 };
         var refusal = Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers()));
         StringAssert.Contains(refusal, "reward.sizeUl (8 ul) x largeMultiplier (3) is 24 ul, more than 20 ul");
-        task.Reward.SizeUl = OpenRigs.Core.LoadRewardLine.DefaultMaxRewardUl / 3;
+        task.Reward.SizeUl = new List<double> { OpenRigs.Core.LoadRewardLine.DefaultMaxRewardUl / 3 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
-        task.Reward.SizeUl = 8;
-        task.Reward.LargeProbability = 0;
+        task.Reward.SizeUl = new List<double> { 8 };
+        task.Reward.LargeProbability = new List<double> { 0 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
     }
 
@@ -752,9 +752,9 @@ public class TrialDrawTests
         Func<double, double, string> refusal = (window, spouts) =>
         {
             var task = Fixture.Task("task-discrimination-left-right.yml", 4);
-            task.Spouts.RewardConsumptionSeconds = 1.0;
-            task.TrialStructure.StimulusToResponseWindowSeconds = window;
-            task.Spouts.StimulusToSpoutsInSeconds = spouts;
+            task.Spouts.RewardConsumptionSeconds = new List<double> { 1.0 };
+            task.TrialStructure.StimulusToResponseWindowSeconds = new List<double> { window };
+            task.Spouts.StimulusToSpoutsInSeconds = new List<double> { spouts };
             return Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers()));
         };
         var early = refusal(0.4, 0.5);
@@ -767,29 +767,29 @@ public class TrialDrawTests
     public void TheQuietWaitsAreRefusedNegative()
     {
         var task = Fixture.Task("task-localization.yml", 4);
-        task.TrialStructure.WheelQuietSeconds = 1;
+        task.TrialStructure.WheelQuietSeconds = new List<double> { 1 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "wheelQuietCm 0: no movement at all");
-        task.TrialStructure.WheelQuietCm = 2;
+        task.TrialStructure.WheelQuietCm = new List<double> { 2 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
-        task.TrialStructure.LickQuietSeconds = -1;
+        task.TrialStructure.LickQuietSeconds = new List<double> { -1 };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.lickQuietSeconds is -1, not from 0 to 10 s");
         // A NaN or infinite time would hold the trial start for ever, with no error.
-        task.TrialStructure.LickQuietSeconds = double.PositiveInfinity;
+        task.TrialStructure.LickQuietSeconds = new List<double> { double.PositiveInfinity };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "lickQuietSeconds is ");
         task = Fixture.Task("task-localization.yml", 4);
-        task.TrialStructure.WheelQuietSeconds = double.NaN;
+        task.TrialStructure.WheelQuietSeconds = new List<double> { double.NaN };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "wheelQuietSeconds is NaN, not from 0 to 10 s");
         task = Fixture.Task("task-localization.yml", 4);
-        task.TrialStructure.ItiMaxSeconds = double.PositiveInfinity;
+        task.TrialStructure.ItiMaxSeconds = new List<double> { double.PositiveInfinity };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.itiMaxSeconds is ");
         task = Fixture.Task("task-localization.yml", 4);
-        task.Penalty.Incorrect.TimeoutSeconds = double.NaN;
-        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "penalty.incorrect.timeoutSeconds must be a finite number, 0 or more");
+        task.Penalty.Incorrect.TimeoutSeconds = new List<double> { double.NaN };
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "penalty.incorrect.timeoutSeconds must each be a finite number, 0 or more");
         task = Fixture.Task("task-localization.yml", 4);
         // The drink is inside the interval: the spouts go out rewardConsumptionSeconds into it, before the stimulus.
-        task.Spouts.RewardConsumptionSeconds = 3.5;
+        task.Spouts.RewardConsumptionSeconds = new List<double> { 3.5 };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "spouts.rewardConsumptionSeconds (3.5 s) is above itiMinSeconds");
-        task.Spouts.RewardConsumptionSeconds = double.NaN;
+        task.Spouts.RewardConsumptionSeconds = new List<double> { double.NaN };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "spouts.rewardConsumptionSeconds must be a finite number, 0 or more");
     }
 
@@ -798,9 +798,9 @@ public class TrialDrawTests
     {
         var cases = new Dictionary<string, Action<TrialStructure>>
         {
-            { "lickQuietSeconds is 10.5, not from 0 to 10 s", s => s.LickQuietSeconds = 10.5 },
-            { "wheelQuietSeconds is 11, not from 0 to 10 s", s => { s.WheelQuietSeconds = 11; s.WheelQuietCm = 1; } },
-            { "wheelQuietCm is 21, not from 0 to 20 cm", s => { s.WheelQuietSeconds = 1; s.WheelQuietCm = 21; } },
+            { "lickQuietSeconds is 10.5, not from 0 to 10 s", s => s.LickQuietSeconds = new List<double> { 10.5 } },
+            { "wheelQuietSeconds is 11, not from 0 to 10 s", s => { s.WheelQuietSeconds = new List<double> { 11 }; s.WheelQuietCm = new List<double> { 1 }; } },
+            { "wheelQuietCm is 21, not from 0 to 20 cm", s => { s.WheelQuietSeconds = new List<double> { 1 }; s.WheelQuietCm = new List<double> { 21 }; } },
         };
         foreach (var c in cases)
         {
@@ -809,9 +809,9 @@ public class TrialDrawTests
             StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure." + c.Key);
         }
         var atMax = Fixture.Task("task-localization.yml", 4);
-        atMax.TrialStructure.LickQuietSeconds = 10;
-        atMax.TrialStructure.WheelQuietSeconds = 10;
-        atMax.TrialStructure.WheelQuietCm = 20;
+        atMax.TrialStructure.LickQuietSeconds = new List<double> { 10 };
+        atMax.TrialStructure.WheelQuietSeconds = new List<double> { 10 };
+        atMax.TrialStructure.WheelQuietCm = new List<double> { 20 };
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(atMax, Fixture.Speakers())));
     }
 
@@ -828,10 +828,10 @@ public class TrialDrawTests
         task.TrialConditions.Clear();
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialConditions needs a condition");
         task = Fixture.Task("task-localization.yml", 4);
-        task.TrialStructure.ItiMaxSeconds = task.TrialStructure.ItiMinSeconds - 0.1;
+        task.TrialStructure.ItiMaxSeconds = new List<double> { task.TrialStructure.ItiMinSeconds[0] - 0.1 };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.itiMaxSeconds (");
         task = Fixture.Task("task-localization.yml", 4);
-        task.AutoRewardProbability = 1.5;
+        task.AutoRewardProbability = new List<double> { 1.5 };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "autoRewardProbability is 1.5, not from 0 to 1");
     }
 
@@ -885,9 +885,9 @@ public class TrialConditionTests
     static TrialCondition AtAzimuth(string label, double azimuth)
     {
         var position = Fixture.List(azimuth);
-        if (label == "visual") return Fixture.Condition(1, "target", "visualSide", "visualStimulus.initialAzimuthsDeg", position, "auditoryStimulus.initialAzimuthsDeg", Fixture.List(0.0));
-        if (label == "auditory") return Fixture.Condition(1, "target", "auditorySide", "visualStimulus.initialContrasts", Fixture.List(0.0), "auditoryStimulus.initialAzimuthsDeg", position);
-        return Fixture.Paired(Fixture.Condition(1, "target", "visualSide", "visualStimulus.initialAzimuthsDeg", position, "auditoryStimulus.initialAzimuthsDeg", position));
+        if (label == "visual") return Fixture.Condition(1, "target", "visualSide", "visualStimulus.initialAzimuthDeg", position, "auditoryStimulus.initialAzimuthDeg", Fixture.List(0.0));
+        if (label == "auditory") return Fixture.Condition(1, "target", "auditorySide", "visualStimulus.initialContrast", Fixture.List(0.0), "auditoryStimulus.initialAzimuthDeg", position);
+        return Fixture.Paired(Fixture.Condition(1, "target", "visualSide", "visualStimulus.initialAzimuthDeg", position, "auditoryStimulus.initialAzimuthDeg", position));
     }
 
     [TestMethod]
@@ -900,13 +900,13 @@ public class TrialConditionTests
                 var trials = Fixture.Draw(With(AtAzimuth(type, azimuth)), 40);
                 var side = azimuth > 0 ? Choice.Right : Choice.Left;
                 Assert.IsTrue(trials.All(t => t.target == side && t.trialType == type), type);
-                if (type != "auditory") Assert.IsTrue(trials.All(t => t.visualInitialAzimuthDeg == azimuth && t.VisualStimulus.InitialElevationDeg == 15), "the grating starts there exactly");
+                if (type != "auditory") Assert.IsTrue(trials.All(t => t.visualInitialAzimuthDeg == azimuth && t.VisualInitialElevationDeg == 15), "the grating starts there exactly");
                 if (type != "visual") Assert.IsTrue(trials.All(t => t.auditoryInitialAzimuthDeg == (azimuth > 0 ? 90 : -90)), "the nearest speaker");
                 if (type == "visual") Assert.IsTrue(trials.All(t => t.auditoryInitialAzimuthDeg == 0), "the centre sound");
             }
         }
         // Several listed: one picked per trial, both sides drawn.
-        var mixed = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", Fixture.List(-60.0, 60.0))), 200);
+        var mixed = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", Fixture.List(-60.0, 60.0))), 200);
         Assert.AreEqual(0.5, mixed.Count(t => t.target == TargetWords.Right) / 200.0, 0.1);
         Assert.IsTrue(mixed.All(t => (t.visualInitialAzimuthDeg > 0) == (t.target == TargetWords.Right)));
     }
@@ -914,15 +914,15 @@ public class TrialConditionTests
     [TestMethod]
     public void ANoGratingTrialLogsItsAzimuthAsNaNAndRendersAtZero()
     {
-        var none = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(0.0))), 20);
+        var none = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(0.0))), 20);
         Assert.IsTrue(none.All(t => t.visualInitialContrast == 0 && double.IsNaN(t.visualInitialAzimuthDeg)), "logged NaN, contrast 0");
         Assert.IsTrue(none.All(t => t.gratingAzimuthDeg == 0), "the renderer never gets NaN");
-        var shown = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(1.0))), 20);
+        var shown = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(1.0))), 20);
         Assert.IsTrue(shown.All(t => t.gratingAzimuthDeg == t.visualInitialAzimuthDeg && !double.IsNaN(t.visualInitialAzimuthDeg)));
         // P13: the grating's shape is read from the trial's combination, a condition's set too.
-        var shaped = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0), "visualStimulus.initialSigmaDeg", 10.0)), 100);
-        Assert.IsTrue(shaped.All(t => t.VisualStimulus.InitialSigmaDeg == 10 && t.VisualStimulus.InitialElevationDeg == 15));
-        Assert.IsTrue(shaped.Any(t => t.VisualStimulus.InitialOrientationDeg == 90) && shaped.Any(t => t.VisualStimulus.InitialOrientationDeg == 0));
+        var shaped = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0), "visualStimulus.initialSigmaDeg", Fixture.List(10.0))), 100);
+        Assert.IsTrue(shaped.All(t => t.VisualInitialSigmaDeg == 10 && t.VisualInitialElevationDeg == 15));
+        Assert.IsTrue(shaped.Any(t => t.VisualInitialOrientationDeg == 90) && shaped.Any(t => t.VisualInitialOrientationDeg == 0));
     }
 
     [TestMethod]
@@ -930,35 +930,35 @@ public class TrialConditionTests
     {
         var both = Fixture.List(-60.0, 60.0);
         var paired = Fixture.Draw(With(Fixture.Paired(Fixture.Condition(1, "target", "random",
-            "visualStimulus.initialAzimuthsDeg", both, "auditoryStimulus.initialAzimuthsDeg", Fixture.List(60.0, -60.0)))), 200);
+            "visualStimulus.initialAzimuthDeg", both, "auditoryStimulus.initialAzimuthDeg", Fixture.List(60.0, -60.0)))), 200);
         Assert.IsTrue(paired.All(t => (t.visualInitialAzimuthDeg > 0) == (t.auditoryInitialAzimuthDeg < 0) && t.target == TargetWords.Random && !t.singleSpoutOffered));
         Assert.AreEqual(0.5, paired.Count(t => t.visualInitialAzimuthDeg > 0) / 200.0, 0.1);
-        var unpaired = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", both, "auditoryStimulus.initialAzimuthsDeg", both)), 400);
+        var unpaired = Fixture.Draw(With(Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", both, "auditoryStimulus.initialAzimuthDeg", both)), 400);
         Assert.AreEqual(0.5, unpaired.Count(t => (t.visualInitialAzimuthDeg > 0) == (t.auditoryInitialAzimuthDeg > 0)) / 400.0, 0.08, "independent");
         // Contrast paired with level: the brighter grating with the louder sound.
-        var levels = Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(0.25, 1.0), "auditoryStimulus.initialLevelDbfs", Fixture.List(-46.0, -40.0));
-        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts", "auditoryStimulus.initialLevelDbfs" } };
+        var levels = Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(0.25, 1.0), "auditoryStimulus.initialLevelDbfs", Fixture.List(-46.0, -40.0));
+        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrast", "auditoryStimulus.initialLevelDbfs" } };
         var drawn = Fixture.Draw(With(levels), 200);
         Assert.IsTrue(drawn.All(t => t.visualInitialContrast == 0.25 ? t.auditoryInitialLevelDbfs == -46 : t.auditoryInitialLevelDbfs == -40));
         Assert.IsTrue(drawn.Any(t => t.auditoryInitialLevelDbfs == -46) && drawn.Any(t => t.auditoryInitialLevelDbfs == -40));
         Assert.AreEqual(8, Fixture.Check(With(levels), Fixture.Speakers())[0].Combinations.Count, "the pair's 2 by the task's two lists of 2 azimuths");
-        levels.Set = new Dictionary<object, object> { { "target", "visualSide" }, { "visualStimulus.initialContrasts", Fixture.List(0.25, 0.5, 1.0) }, { "auditoryStimulus.initialLevelDbfs", Fixture.List(-46.0, -40.0) } };
-        StringAssert.Contains(Refused(With(levels)), "trialConditions[0] (audiovisualCoherent): pairs [visualStimulus.initialContrasts, auditoryStimulus.initialLevelDbfs] have lists of lengths 3, 2");
-        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts" } };
+        levels.Set = new Dictionary<object, object> { { "target", "visualSide" }, { "visualStimulus.initialContrast", Fixture.List(0.25, 0.5, 1.0) }, { "auditoryStimulus.initialLevelDbfs", Fixture.List(-46.0, -40.0) } };
+        StringAssert.Contains(Refused(With(levels)), "trialConditions[0] (audiovisualCoherent): pairs [visualStimulus.initialContrast, auditoryStimulus.initialLevelDbfs] have lists of lengths 3, 2");
+        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrast" } };
         StringAssert.Contains(Refused(With(levels)), "each pairs group needs two paths or more");
-        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts", "rngSeed" } };
+        levels.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrast", "rngSeed" } };
         StringAssert.Contains(Refused(With(levels)), "sets or pairs rngSeed, an experiment field (x-experiment-fields: rngSeed)");
     }
 
     [TestMethod]
     public void TheMaxSoundLevelIsTheHighestLevelAWeightedConditionDraws()
     {
-        var rules = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", Fixture.List("mute", -46.0, -38.0)), Fixture.Condition(0, "auditoryStimulus.initialLevelDbfs", -10.0))),
+        var rules = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", Fixture.List("mute", -46.0, -38.0)), Fixture.Condition(0, "auditoryStimulus.initialLevelDbfs", Fixture.List(-10.0)))),
             Fixture.Speakers(), Fixture.Opto());
         Assert.AreEqual(-38.0, rules.MaxStimulusLevel.LevelDbfs);
         StringAssert.StartsWith(rules.MaxStimulusLevel.Where, "trialConditions[0] (audiovisualCoherent) with ");
-        StringAssert.Contains(rules.MaxStimulusLevel.Where, "auditoryStimulus.initialLevelDbfs -38, ");
-        var mute = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", "mute"))), Fixture.Speakers(), Fixture.Opto());
+        StringAssert.Contains(rules.MaxStimulusLevel.Where, "auditoryStimulus.initialLevelDbfs [-38]");
+        var mute = new TrialRules(Fixture.Text(With(Fixture.Condition(1, "auditoryStimulus.initialLevelDbfs", Fixture.List("mute")))), Fixture.Speakers(), Fixture.Opto());
         Assert.IsTrue(double.IsNaN(mute.MaxStimulusLevel.LevelDbfs), "all mute: none");
     }
 
@@ -967,8 +967,8 @@ public class TrialConditionTests
     {
         // P19: penalty.incorrect.sound.levelDbfs is condition-level; each outcome carries its trial's level (NaN mute), and
         // MaxPenaltyLevelDbfs is the highest a weighted condition draws, for PlayPenaltySound's buffer at Go.
-        var task = With(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", -50.0), Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", "mute"),
-            Fixture.Condition(0, "penalty.incorrect.sound.levelDbfs", -20.0));
+        var task = With(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", Fixture.List(-50.0)), Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", Fixture.List("mute")),
+            Fixture.Condition(0, "penalty.incorrect.sound.levelDbfs", Fixture.List(-20.0)));
         Assert.AreEqual(-50.0, new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
         foreach (var t in Fixture.Draw(task, 100))
         {
@@ -990,8 +990,8 @@ public class TrialConditionTests
         Assert.IsTrue(wrong.PenaltyTimeoutSeconds == 4 && wrong.PenaltyLevelDbfs == -35 && wrong.Row.Value.penaltyTimeoutSeconds == 4);
         Assert.IsTrue(miss.Penalised && miss.PenaltyTimeoutSeconds == 4 && double.IsNaN(miss.PenaltyLevelDbfs) && miss.Row.Value.penaltyTimeoutSeconds == 4);
         // The miss's own values changed: the choice's unchanged; the row logs the timeout it used.
-        task.Penalty.NoResponse.TimeoutSeconds = 2;
-        task.Penalty.NoResponse.Sound.LevelDbfs = -45.0;
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { 2 };
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { -45.0 };
         t = Fixture.Draw(task, 1)[0];
         miss = TrialOutcome.At(Choice.NoResponse, t, new TrialTimes { Now = 1 });
         wrong = TrialOutcome.At(t.target == Choice.Left ? Choice.Right : Choice.Left, t, new TrialTimes { Now = 1 });
@@ -1006,7 +1006,7 @@ public class TrialConditionTests
             Assert.IsTrue(!o.Penalised && !o.Row.Value.penalised && o.PenaltyTimeoutSeconds == 0 && !o.Rewarded, c);
         }
         // With penaliseRandomProbes, a probe's miss (outcome probe) is a miss; its choice on tails is a choice.
-        var probe = Fixture.Draw(With(Fixture.Condition(1, "target", "random", "penalty.noResponse.timeoutSeconds", 2.0, "penaliseRandomProbes", true)), 1)[0];
+        var probe = Fixture.Draw(With(Fixture.Condition(1, "target", "random", "penalty.noResponse.timeoutSeconds", Fixture.List(2.0), "penaliseRandomProbes", Fixture.List(true))), 1)[0];
         probe.probeHeads = false;
         var probeMiss = TrialOutcome.At(Choice.NoResponse, probe, new TrialTimes { Now = 1 });
         var tails = TrialOutcome.At(Choice.Left, probe, new TrialTimes { Now = 1 });
@@ -1020,8 +1020,8 @@ public class TrialConditionTests
         // penalty.<kind>.flash (lib-open-rigs PenaltyFlash): the outcome carries its kind's flash for PlayPenaltyFlash, the
         // row its brightness (0 when none plays or not penalised).
         var task = With(Fixture.Condition(1));
-        task.Penalty.Incorrect.Flash.Brightness = 0.5;
-        task.Penalty.Incorrect.Flash.RateHz = 5;
+        task.Penalty.Incorrect.Flash.Brightness = new List<double> { 0.5 };
+        task.Penalty.Incorrect.Flash.RateHz = new List<double> { 5 };
         var t = Fixture.Draw(task, 1)[0];
         var wrong = TrialOutcome.At(t.target == Choice.Left ? Choice.Right : Choice.Left, t, new TrialTimes { Now = 1 });
         var miss = TrialOutcome.At(Choice.NoResponse, t, new TrialTimes { Now = 1 });
@@ -1039,7 +1039,7 @@ public class TrialConditionTests
     public void TheMaxPenaltyLevelCountsAMissesLevelAndAConditionMaySetIt()
     {
         // A condition sets penalty.noResponse.sound.levelDbfs: louder than every choice's, it is the buffer's level, named.
-        var task = With(Fixture.Condition(1), Fixture.Condition(1, "penalty.noResponse.sound.levelDbfs", -30.0), Fixture.Condition(0, "penalty.noResponse.sound.levelDbfs", -20.0));
+        var task = With(Fixture.Condition(1), Fixture.Condition(1, "penalty.noResponse.sound.levelDbfs", Fixture.List(-30.0)), Fixture.Condition(0, "penalty.noResponse.sound.levelDbfs", Fixture.List(-20.0)));
         var rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
         Assert.AreEqual(-30.0, rules.MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
         var draw = new TrialDraw(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
@@ -1064,13 +1064,13 @@ public class TrialConditionTests
         missing.Penalty.NoResponse = null;
         StringAssert.Contains(refusal(missing), "penalty.noResponse is null, but this task penalises a miss");
         var task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Penalty.NoResponse.Sound.LevelDbfs = 0;
-        task.Penalty.NoResponse.TimeoutSeconds = double.NaN;
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { 0 };
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { double.NaN };
         var said = refusal(task);
         StringAssert.Contains(said, "penalty.noResponse.sound.levelDbfs 0 is above -1 dBFS");
-        StringAssert.Contains(said, "penalty.noResponse.timeoutSeconds must be a finite number, 0 or more");
+        StringAssert.Contains(said, "penalty.noResponse.timeoutSeconds must each be a finite number, 0 or more");
         task = Fixture.Task("task-discrimination-left-right.yml", 4);
-        task.Penalty.NoResponse.Sound.LevelDbfs = "off";
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { "off" };
         StringAssert.Contains(refusal(task), "penalty.noResponse.sound.levelDbfs: A sound level is a number of dBFS RMS or mute, not off");
     }
 
@@ -1080,9 +1080,9 @@ public class TrialConditionTests
         // Two visual conditions 3:1 with their own contrasts, and auditory 4, over a seeded run: each trial's trialConditionId
         // is its condition's index and its values that condition's.
         var task = With(
-            Fixture.Condition(3, "visualStimulus.initialContrasts", Fixture.List(0.25)),
-            Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(1.0)),
-            Fixture.Condition(4, "visualStimulus.initialContrasts", Fixture.List(0.0), "target", "auditorySide"));
+            Fixture.Condition(3, "visualStimulus.initialContrast", Fixture.List(0.25)),
+            Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(1.0)),
+            Fixture.Condition(4, "visualStimulus.initialContrast", Fixture.List(0.0), "target", "auditorySide"));
         var trials = Fixture.Draw(task, 4000);
         var weights = new[] { 3, 1, 4 };
         for (int i = 0; i < weights.Length; i++)
@@ -1106,12 +1106,12 @@ public class TrialConditionTests
     public void AzimuthZeroIsRefusedForTheGratingAndTheCentreForTheSound()
     {
         var task = Fixture.Task("task-localization.yml", 4);
-        task.VisualStimulus.InitialAzimuthsDeg = new List<double> { -60, 0 };
-        StringAssert.Contains(Refused(task), "visualStimulus.initialAzimuthsDeg must not hold 0");
-        var refusal = Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", Fixture.List(60.0, 0.0))));
+        task.VisualStimulus.InitialAzimuthDeg = new List<double> { -60, 0 };
+        StringAssert.Contains(Refused(task), "visualStimulus.initialAzimuthDeg must not hold 0");
+        var refusal = Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", Fixture.List(60.0, 0.0))));
         StringAssert.Contains(refusal, "trialConditions[0] (audiovisualCoherent) with ");
-        StringAssert.Contains(refusal, "visualStimulus.initialAzimuthsDeg must not hold 0");
-        Assert.AreEqual("accepted", Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthsDeg", Fixture.List(0.0)))), "a sound at the centre");
+        StringAssert.Contains(refusal, "visualStimulus.initialAzimuthDeg must not hold 0");
+        Assert.AreEqual("accepted", Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthDeg", Fixture.List(0.0)))), "a sound at the centre");
     }
 
     [TestMethod]
@@ -1119,10 +1119,10 @@ public class TrialConditionTests
     {
         // 30 is nearest the centre speaker: refused for a sound at task level and in a condition; a grating may start there.
         var task = Fixture.Task("task-localization.yml", 4);
-        task.AuditoryStimulus.InitialAzimuthsDeg = new List<object> { -60.0, 30.0 };
+        task.AuditoryStimulus.InitialAzimuthDeg = new List<object> { -60.0, 30.0 };
         StringAssert.Contains(Refused(task), "nearest azimuth 30 (elevation 15) is 'centre', not on the right");
-        StringAssert.Contains(Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthsDeg", Fixture.List(60.0, -30.0)))), "rig.yml's speaker nearest azimuth -30");
-        Assert.AreEqual("accepted", Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", Fixture.List(60.0, 30.0)))));
+        StringAssert.Contains(Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthDeg", Fixture.List(60.0, -30.0)))), "rig.yml's speaker nearest azimuth -30");
+        Assert.AreEqual("accepted", Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", Fixture.List(60.0, 30.0)))));
     }
 
     [TestMethod]
@@ -1130,8 +1130,8 @@ public class TrialConditionTests
     {
         // "all" plays on every speaker (speakerChannel AllSpeakersChannel), logged at azimuth and elevation NaN with its
         // auditoryInitialLevelDbfs above -120, which a silent trial's NaN tells apart; paired with the grating's azimuths it keeps their pick.
-        var all = Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", Fixture.List(-60.0, 60.0), "auditoryStimulus.initialAzimuthsDeg", Fixture.List("all", 60.0));
-        all.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialAzimuthsDeg", "auditoryStimulus.initialAzimuthsDeg" } };
+        var all = Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", Fixture.List(-60.0, 60.0), "auditoryStimulus.initialAzimuthDeg", Fixture.List("all", 60.0));
+        all.Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialAzimuthDeg", "auditoryStimulus.initialAzimuthDeg" } };
         var trials = Fixture.Draw(With(all), 200);
         foreach (var t in trials)
         {
@@ -1140,7 +1140,7 @@ public class TrialConditionTests
             else Assert.IsTrue(t.speakerChannel >= 0 && t.auditoryInitialAzimuthDeg > 0, "the right speaker nearest 60");
         }
         Assert.IsTrue(trials.Any(t => t.visualInitialAzimuthDeg < 0) && trials.Any(t => t.visualInitialAzimuthDeg > 0));
-        StringAssert.Contains(Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthsDeg", Fixture.List("left")))), "value left is neither a number nor all");
+        StringAssert.Contains(Refused(With(Fixture.Condition(1, "auditoryStimulus.initialAzimuthDeg", Fixture.List("left")))), "value left is neither a number nor all");
         Assert.AreEqual(-2, SoundAzimuths.AllSpeakersChannel);
     }
 
@@ -1150,8 +1150,8 @@ public class TrialConditionTests
         // Every list field expands too: the task's two sound azimuths double the set's 16 x 32.
         var sizes = Fixture.List(Enumerable.Range(0, 16).Select(i => (object)(1 + i / 16.0)).ToArray());
         var probabilities = Fixture.List(Enumerable.Range(0, 32).Select(i => (object)(i / 32.0)).ToArray());
-        Func<TrialCondition> condition = () => Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(1.0), "visualStimulus.initialAzimuthsDeg", Fixture.List(60.0),
-            "auditoryStimulus.initialAzimuthsDeg", Fixture.List(-60.0, 60.0), "reward.sizeUl", sizes, "autoRewardProbability", probabilities);
+        Func<TrialCondition> condition = () => Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(1.0), "visualStimulus.initialAzimuthDeg", Fixture.List(60.0),
+            "auditoryStimulus.initialAzimuthDeg", Fixture.List(-60.0, 60.0), "reward.sizeUl", sizes, "autoRewardProbability", probabilities);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         Assert.AreEqual(1024, Fixture.Check(With(condition()), Fixture.Speakers())[0].Combinations.Count);
         Console.WriteLine("Go's check and build at 1024 combinations: {0} ms", watch.ElapsedMilliseconds);
@@ -1164,30 +1164,30 @@ public class TrialConditionTests
     public void AnyFieldButAnExperimentFieldMayBeSetAndItsValuesAreChecked()
     {
         Func<TrialCondition, string> refusal = c => Refused(With(c));
-        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "trialStructure.itiMinSeconds", 2.0, "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0))));
+        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "trialStructure.itiMinSeconds", Fixture.List(2.0), "visualStimulus.initialOrientationDeg", Fixture.List(0.0, 90.0))));
         StringAssert.Contains(refusal(Fixture.Condition(1, "taskType", "localization")), "sets or pairs taskType, an experiment field (x-experiment-fields: taskType)");
         // A set path that holds an experiment field (a map set whole) is refused as the field itself is.
         StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics", new Dictionary<object, object> { { "device", "zapitBonsai" } })),
             "sets or pairs optogenetics, an experiment field (x-experiment-fields: optogenetics.device)");
-        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", -50.0, "spouts.alwaysIn", true)), "condition-level since P19");
+        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "penalty.incorrect.sound.levelDbfs", Fixture.List(-50.0), "spouts.alwaysIn", Fixture.List(true))), "condition-level since P19");
         StringAssert.Contains(refusal(Fixture.Condition(1, "colour.red", 1.0)), "sets or pairs colour.red, which is not a task field");
-        StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics.laserOnProbability", 1.0)), "sets optogenetics.laserOnProbability with optogenetics off");
-        StringAssert.Contains(refusal(Fixture.Condition(1, "reward.sizeUl", 99.0)), ": reward.sizeUl must be above 0 and at most");
-        StringAssert.Contains(refusal(Fixture.Condition(1, "reward.sizeUl", Fixture.List(2.0, 99.0))), "reward.sizeUl 99, ");
+        StringAssert.Contains(refusal(Fixture.Condition(1, "optogenetics.laserOnProbability", Fixture.List(1.0))), "sets optogenetics.laserOnProbability with optogenetics off");
+        StringAssert.Contains(refusal(Fixture.Condition(1, "reward.sizeUl", Fixture.List(99.0))), ": reward.sizeUl must be above 0 and at most");
+        StringAssert.Contains(refusal(Fixture.Condition(1, "reward.sizeUl", Fixture.List(2.0, 99.0))), "reward.sizeUl [99]");
         StringAssert.Contains(refusal(Fixture.Condition(1, "reward.sizeUl", Fixture.List(2.0, 99.0))), ": reward.sizeUl must be");
-        StringAssert.Contains(refusal(Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(-1.0))), "initialContrasts must each be a finite number, 0 or more");
-        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List(0.0), "target", "auditorySide")), "contrast 0: no grating");
+        StringAssert.Contains(refusal(Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(-1.0))), "initialContrast must each be a finite number, 0 or more");
+        Assert.AreEqual("accepted", refusal(Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List(0.0), "target", "auditorySide")), "contrast 0: no grating");
     }
 
     [TestMethod]
     public void AConditionPinsTheLaser()
     {
-        var task = With(Fixture.Condition(1, "optogenetics.laserOnProbability", 1.0), Fixture.Condition(1, "optogenetics.laserOnProbability", 0.0));
+        var task = With(Fixture.Condition(1, "optogenetics.laserOnProbability", Fixture.List(1.0)), Fixture.Condition(1, "optogenetics.laserOnProbability", Fixture.List(0.0)));
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
-        task.Optogenetics.LaserPowerMw = 3;
-        task.Optogenetics.TrialsBeforeLaser = 0;
-        task.Optogenetics.LaserDurationSeconds = 0.8;
+        task.Optogenetics.LaserPowerMw = new List<double?> { 3 };
+        task.Optogenetics.TrialsBeforeLaser = new List<int> { 0 };
+        task.Optogenetics.LaserDurationSeconds = new List<double?> { 0.8 };
         var trials = Fixture.Draw(task, 200);
         Assert.IsTrue(trials.All(t => t.laserOn == (t.trialConditionId == 0)));
     }
@@ -1206,33 +1206,33 @@ public class TrialConditionTests
     {
         // Sgen types set as object: read (ReadTask) it is a map of YAML-typed values, written back as YAML or as JSON (Settings_Task) as numbers.
         var text = File.ReadAllText(Path.Combine(Fixture.Repo(), "config", "task-localization.yml")).Replace(
-            "      set: { target: visualSide, auditoryStimulus.initialAzimuthsDeg: [0] }",
-            "      set: { target: visualSide, visualStimulus.initialContrasts: [0.5, 1], reward.sizeUl: [2, 3], visualStimulus.initialAzimuthsDeg: [60] }");
+            "      set: { target: visualSide, auditoryStimulus.initialAzimuthDeg: [0] }",
+            "      set: { target: visualSide, visualStimulus.initialContrast: [0.5, 1], reward.sizeUl: [2, 3], visualStimulus.initialAzimuthDeg: [60] }");
         var task = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(text).TaskParameters;
         var set = (IDictionary<object, object>)task.TrialConditions[0].Set;
-        CollectionAssert.AreEqual(new object[] { "target", "visualStimulus.initialContrasts", "reward.sizeUl", "visualStimulus.initialAzimuthsDeg" }, set.Keys.ToArray());
+        CollectionAssert.AreEqual(new object[] { "target", "visualStimulus.initialContrast", "reward.sizeUl", "visualStimulus.initialAzimuthDeg" }, set.Keys.ToArray());
         var again = TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(Fixture.Text(task)).TaskParameters;
         StringAssert.Contains(Newtonsoft.Json.JsonConvert.SerializeObject(again.TrialConditions[0]),
-            "\"set\":{\"target\":\"visualSide\",\"visualStimulus.initialContrasts\":[0.5,1],\"reward.sizeUl\":[2,3],\"visualStimulus.initialAzimuthsDeg\":[60]}");
+            "\"set\":{\"target\":\"visualSide\",\"visualStimulus.initialContrast\":[0.5,1],\"reward.sizeUl\":[2,3],\"visualStimulus.initialAzimuthDeg\":[60]}");
         again.Curriculum = Fixture.Curriculum(4, "x");
         var built = Fixture.Check(again, Fixture.Speakers());
         // A list field's entries are one combination each, by path in alphabetical order, the first changing fastest (the
         // task's two sound azimuths, then the rewards, then the contrasts): the draw's chances unchanged.
-        CollectionAssert.AreEqual(new[] { 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0, 3.0 }, built[0].Combinations.Select(v => v.Task.Reward.SizeUl).ToArray());
-        CollectionAssert.AreEqual(new[] { 0.5, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0 }, built[0].Combinations.Select(v => v.Task.VisualStimulus.InitialContrasts.Single()).ToArray());
-        CollectionAssert.AreEqual(new[] { 60.0 }, built[0].Combinations[1].Task.VisualStimulus.InitialAzimuthsDeg);
+        CollectionAssert.AreEqual(new[] { 2.0, 2.0, 3.0, 3.0, 2.0, 2.0, 3.0, 3.0 }, built[0].Combinations.Select(v => v.Task.Reward.SizeUl.Single()).ToArray());
+        CollectionAssert.AreEqual(new[] { 0.5, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0 }, built[0].Combinations.Select(v => v.Task.VisualStimulus.InitialContrast.Single()).ToArray());
+        CollectionAssert.AreEqual(new[] { 60.0 }, built[0].Combinations[1].Task.VisualStimulus.InitialAzimuthDeg);
         Assert.AreEqual(4, built[1].Combinations.Count, "the task's two lists of 2 azimuths");
-        Assert.AreEqual(3.0, built[1].Combinations[0].Task.Reward.SizeUl);
-        CollectionAssert.AreEqual(new[] { 0.0 }, built[1].Combinations[0].Task.VisualStimulus.InitialContrasts);
+        Assert.AreEqual(3.0, built[1].Combinations[0].Task.Reward.SizeUl[0]);
+        CollectionAssert.AreEqual(new[] { 0.0 }, built[1].Combinations[0].Task.VisualStimulus.InitialContrast);
     }
 
     [TestMethod]
     public void AValueOfTheWrongTypeIsRefusedNamingTheCondition()
     {
-        StringAssert.Contains(Refused(With(Fixture.Condition(1, "reward.sizeUl", "abc"))), "trialConditions[0] (audiovisualCoherent)");
+        StringAssert.Contains(Refused(With(Fixture.Condition(1, "reward.sizeUl", Fixture.List("abc")))), "trialConditions[0] (audiovisualCoherent)");
         StringAssert.Contains(Refused(With(Fixture.Condition(1, "autoRewardProbability", Fixture.List("x", 0.5)))), "trialConditions[0] (audiovisualCoherent)");
-        StringAssert.Contains(Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthsDeg", "left"))), "trialConditions[0] (audiovisualCoherent)");
-        StringAssert.Contains(Refused(With(Fixture.Condition(1, "visualStimulus.initialContrasts", Fixture.List()))), "trialConditions[0] (auditory)");
+        StringAssert.Contains(Refused(With(Fixture.Condition(1, "visualStimulus.initialAzimuthDeg", Fixture.List("left")))), "trialConditions[0] (audiovisualCoherent)");
+        StringAssert.Contains(Refused(With(Fixture.Condition(1, "visualStimulus.initialContrast", Fixture.List()))), "trialConditions[0] (auditory)");
     }
 
     [TestMethod]
@@ -1243,7 +1243,7 @@ public class TrialConditionTests
         // Weight 0 among others: its index is never logged, though its set is still checked at Go.
         var zero = With(Fixture.Condition(0), Fixture.Condition(2), Fixture.Condition(1));
         Assert.IsTrue(Fixture.Draw(zero, 300).All(t => t.trialConditionId != 0));
-        StringAssert.Contains(Refused(With(Fixture.Condition(0, "visualStimulus.initialContrasts", Fixture.List(-1.0)), Fixture.Condition(1))), "trialConditions[0] (auditory)");
+        StringAssert.Contains(Refused(With(Fixture.Condition(0, "visualStimulus.initialContrast", Fixture.List(-1.0)), Fixture.Condition(1))), "trialConditions[0] (auditory)");
         Assert.AreEqual("accepted", Refused(With(Fixture.Condition(TrialConditions.MaxWeight), Fixture.Condition(TrialConditions.MaxWeight))));
         Assert.IsTrue(Fixture.Draw(With(Fixture.Condition(TrialConditions.MaxWeight), Fixture.Condition(TrialConditions.MaxWeight)), 40).Any(t => t.trialConditionId == 1));
     }
@@ -1252,7 +1252,7 @@ public class TrialConditionTests
     public void ManyConditionsAreEachDrawnAndTheirWeightsSumWithoutOverflow()
     {
         var many = Enumerable.Range(0, 120).Select(i => i % 2 == 0 ? AtAzimuth("visual", 60.0) : AtAzimuth("auditory", 60.0)).ToArray();
-        for (int i = 0; i < many.Length; i++) ((IDictionary<object, object>)many[i].Set).Add("reward.sizeUl", 1.0 + i % 3);
+        for (int i = 0; i < many.Length; i++) ((IDictionary<object, object>)many[i].Set).Add("reward.sizeUl", Fixture.List(1.0 + i % 3));
         var trials = Fixture.Draw(With(many), 3000);
         Assert.IsTrue(trials.All(t => t.trialType == (t.trialConditionId % 2 == 0 ? "visual" : "auditory") && t.rewardOfferedUl == 1.0 + t.trialConditionId % 3));
         Assert.AreEqual(120, trials.Select(t => t.trialConditionId).Distinct().Count());
@@ -1279,12 +1279,47 @@ public class TrialConditionTests
         Assert.AreEqual(OptoDevice.ZapitMatlab, TaskYaml.Read<UclOpenCoenDomeDecisionMakingTaskLogic>(Fixture.Text(task)).TaskParameters.Optogenetics.Device);
         var timing = (OpenRigs.Opto.IOptoTask)task;
         Assert.IsTrue(timing.ItiMinSeconds == 2.5 && timing.StimulusToResponseWindowSeconds == 0.5 && timing.ResponseWindowSeconds == 2.0);
-        Assert.IsTrue(timing.StimulusDurationSeconds == task.Stimulus.DurationSeconds && timing.ResponseToStimulusOffSeconds == task.Stimulus.ResponseToStimulusOffSeconds);
+        Assert.IsTrue(timing.StimulusDurationSeconds == task.Stimulus.DurationSeconds[0] && timing.ResponseToStimulusOffSeconds == task.Stimulus.ResponseToStimulusOffSeconds[0]);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "decision-making_S1-V1-MOs.yml";
         task.Optogenetics.LaserEnd = LaserEndMode.Duration;
         OpenRigs.Opto.IOptoRules rules = new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto());
         Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitBonsai, rules.OptoDevice);
         Assert.AreEqual(LaserEnd.AfterDuration, rules.Laser.End);
+    }
+
+    [TestMethod]
+    public void EveryTaskValueIsAListAndEachTrialDrawsOneEntry()
+    {
+        // The task's own list, no condition setting it: each entry is a combination of its own, both drawn.
+        var task = With(Fixture.Condition(1));
+        task.AuditoryStimulus.InitialLevelDbfs = Fixture.List(-40.0, -50.0);
+        var trials = Fixture.Draw(task, 200);
+        Assert.IsTrue(trials.Any(t => t.auditoryInitialLevelDbfs == -40) && trials.Any(t => t.auditoryInitialLevelDbfs == -50), "both levels drawn");
+        Assert.IsTrue(trials.All(t => t.auditoryInitialLevelDbfs == -40 || t.auditoryInitialLevelDbfs == -50));
+        Assert.AreEqual(-40.0, new TrialRules(Fixture.Text(task), Fixture.Speakers(), Fixture.Opto()).MaxStimulusLevel.LevelDbfs);
+        // A timing with two entries: each combination checked on its own, each trial its own interval.
+        task.TrialStructure.ItiMinSeconds = new List<double> { 2.5, 3.0 };
+        task.TrialStructure.ItiMaxSeconds = new List<double> { 3.5 };
+        Assert.IsTrue(Fixture.Draw(task, 200).Select(t => t.itiSeconds).Any(s => s < 3.0));
+        task.TrialStructure.ItiMinSeconds = new List<double> { 2.5, 4.0 };
+        var refused = Refused(task);
+        StringAssert.Contains(refused, "trialStructure.itiMaxSeconds (3.5 s) is below itiMinSeconds (4 s)");
+        Assert.IsFalse(refused.Contains("itiMinSeconds (2.5 s)"), "the 2.5 s entry's combinations pass");
+        // An empty list would throw at the draw's [0]: refused at Go, by path.
+        task = With(Fixture.Condition(1));
+        task.Reward.SizeUl = new List<double>();
+        StringAssert.Contains(Refused(task), "reward.sizeUl needs at least one entry");
+    }
+
+    [TestMethod]
+    public void GoNoGosNullMissCostDrawsNoListUnderIt()
+    {
+        // penalty.noResponse null: its list fields are not drawn (lib-open-rigs' null-parent skip), so the task builds.
+        var task = Fixture.Task("task-discrimination-go-no-go.yml", 2);
+        Assert.IsNull(task.Penalty.NoResponse);
+        var built = Fixture.Check(task, Fixture.Speakers());
+        Assert.IsTrue(built.SelectMany(c => c.Combinations).All(m => m.Task.Penalty.NoResponse == null && !m.Picks.Contains("penalty.noResponse")));
+        Assert.IsTrue(Fixture.Draw(task, 50).Count == 50);
     }
 }
