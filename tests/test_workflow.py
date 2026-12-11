@@ -276,8 +276,7 @@ def test_every_sound_plays_at_the_task_file_s_level():
 
 
 def test_the_background_noise_is_the_shared_include():
-    # OpenRigs.Audio's BackgroundNoise: the noise unequalised on every speaker at the launched task file's
-    # level from Ready, Go stopping on a backgroundNoise changed after launch. The noise is rig.yml's speakerArray.backgroundNoise.
+    # OpenRigs.Audio's BackgroundNoise: the noise equalised on every speaker at the lab's level from Ready. The noise is rig.yml's speakerArray.backgroundNoise.
     assert lint.background_noise_problems(WORKFLOW) == []
 
 
