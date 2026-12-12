@@ -78,12 +78,11 @@ The dome's hardware, logging and reward come from the lab's library (lib-coen-ri
 ## Checks
 
 ```
-uv run pytest
-dotnet test tests\Extensions.Tests
 powershell -NoProfile -File scripts\check-workflow.ps1
+uv run pytest
 ```
 
-`check-workflow.ps1` needs `.bonsai\Setup.ps1` run once (Bonsai and its packages): it compiles the Extensions under C# 5, runs `tests\Extensions.Tests`, builds `src\main.bonsai` with Bonsai's own builders against the template filled in as a rig's (no window, no device), and reads each task file as at Go.
+`check-workflow.ps1` needs `.bonsai\Setup.ps1` run once (Bonsai and its packages): it compiles the Extensions under C# 5, runs `tests\Extensions.Tests`, builds `src\main.bonsai` with Bonsai's own builders against the template filled in as a rig's (no window, no device), and reads each task file as at Go. It restores the tests' packages from the sources `.bonsai\NuGet.config` lists and runs `tests\Extensions.Tests`; a bare `dotnet test` restores only from the machine's NuGet cache and fails (NU1101) where that lacks a package.
 
 The laser rules and their vectors (`zapit-laser-limit-vectors.json`) are lib-coen-rigs' `CoenRigs.Opto.Tests`; none are copied here.
 
