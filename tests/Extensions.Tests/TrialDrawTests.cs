@@ -774,7 +774,7 @@ public class TrialDrawTests
         Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())));
         task.TrialStructure.LickQuietSeconds = new List<double> { -1 };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.lickQuietSeconds is -1, not from 0 to 10 s");
-        // A NaN or infinite time would hold the trial start for ever, with no error (a NaN is refused by lib-coen-rigs first, since 1.1.0).
+        // A NaN or infinite time would hold the trial start for ever, with no error (a NaN or infinite value is refused by lib-coen-rigs first, since 1.1.0).
         task.TrialStructure.LickQuietSeconds = new List<double> { double.PositiveInfinity };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "lickQuietSeconds is ");
         task = Fixture.Task("task-localization.yml", 4);
