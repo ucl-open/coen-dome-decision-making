@@ -396,4 +396,7 @@ def test_the_sync_square_is_the_lib_s():
     start, off = names.index("WhiteAtStart"), names.index("WhiteAtStimulusOff")
     assert _kind(nodes[start]) == "BooleanProperty" and nodes[start].findtext(f"{W}Combinator/{W}Value") == "true"
     assert nodes[off].findtext(scr + "Expression") == "true"
-    assert [names[a] for a, b, _ in edges if b == off] == ["StimulusOff"]
+    # StimulusOff sampled on DrawStimuli: on the render thread, as Flicker, so the white never crosses the last level.
+    (sample,) = [a for a, b, _ in edges if b == off]
+    assert _kind(nodes[sample]) == "rx:Sample"
+    assert {label: names[a] for a, b, label in edges if b == sample} == {"Source1": "StimulusOff", "Source2": "DrawStimuli"}

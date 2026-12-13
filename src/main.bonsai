@@ -166,7 +166,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Display</Name>
-        <Description>Each trial's grating, drawn on DomeHardware's projector (DrawStimuli), and the projector's sync square (SyncSquare, lib-coen-rigs ProjectorDisplay's, true white, drawn where rig.yml's projector.syncSquare puts it): white from Start and at each StimulusOff, black on the grating's on frames (ShowGrating's output). One multicast, after a Merge with WhiteAtStart, which never completes, so no completion reaches the subject.</Description>
+        <Description>Each trial's grating, drawn on DomeHardware's projector (DrawStimuli), and the projector's sync square (SyncSquare, lib-coen-rigs ProjectorDisplay's, true white, drawn where rig.yml's projector.syncSquare puts it): white from Start and at the first frame after each StimulusOff (sampled on DrawStimuli, so on the render thread after the grating's last level), black on the grating's on frames (ShowGrating's output). One multicast, after a Merge with WhiteAtStart, which never completes, so no completion reaches the subject.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -436,10 +436,20 @@
             <Expression xsi:type="MulticastSubject">
               <Name>SyncSquare</Name>
             </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>DrawStimuli</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Name>OnTheRenderThread</Name>
+              <Description>StimulusOff at the next frame, on the render thread, so its white always follows the grating's last level (Flicker, on the same thread) and never crosses it.</Description>
+              <Combinator xsi:type="rx:Sample" />
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
-            <Edge From="3" To="4" Label="Source1" />
+            <Edge From="3" To="8" Label="Source1" />
+            <Edge From="7" To="8" Label="Source2" />
+            <Edge From="8" To="4" Label="Source1" />
             <Edge From="2" To="5" Label="Source1" />
             <Edge From="4" To="5" Label="Source2" />
             <Edge From="1" To="5" Label="Source3" />
