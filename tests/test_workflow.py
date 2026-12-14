@@ -127,7 +127,7 @@ def test_each_trial_event_reaches_its_hardware():
     assert _reached("Stimulus") == {"StimulusTrial"}   # one subject, read by Display and Audio
     assert _reached("Update") == {"GratingAzimuthDeg"}
     assert _reached("StimulusOff") == {"StimulusOff"}   # once a trial (CoenRigs.Trials StimulusTiming): the grating hidden, the sound stopped
-    assert TEXT.count("<Name>StimulusOff</Name>") == 3 and "GratingOff" not in TEXT   # one publisher, two readers
+    assert TEXT.count("<Name>StimulusOff</Name>") == 4 and "GratingOff" not in TEXT   # one publisher, three readers (the grating, the sync square, the sound)
     assert _reached("Outcome") == {"TrialOutcomeEffects.bonsai", "PlayPenaltyFlash.bonsai"}   # the flash on the outcomes TrialOutcomeEffects passes on
     # Arm, Trigger and TriggerOff are OptoTrials' (its device's trials): no pick of them here.
     nodes, _ = _scope(_named("TaskLogic"))
@@ -367,3 +367,36 @@ def test_the_zapit_camera_s_view_is_connect_for_task_zapit_daq_s():
                and "Camera-Zapit.Data" in {c.text for c in e}]
     assert writers == []
     assert "ZapitView" not in TEXT and "ZapitShownFrame" not in TEXT
+
+
+def test_the_sync_square_is_the_lib_s():
+    # lib-coen-rigs' ProjectorDisplay draws the square and declares SyncSquare (true white); the task only sends the level:
+    # ShowGrating's output, in each Flicker tick black on the grating's on frames until StimulusOff, merged with white from Start
+    # and at each StimulusOff. One multicast, at Display's top level behind a Merge with a BooleanProperty, which never
+    # completes: a Bonsai 2.9 multicast passes its source's completion to the subject.
+    scr = "{clr-namespace:Bonsai.Scripting.Expressions;assembly=Bonsai.Scripting.Expressions}"
+    assert "DrawQuad" not in TEXT
+    assert not [e for e in MAIN.iter(W + "Expression") if e.get(XSI, "").startswith("rx:") and e.get(XSI, "").endswith("Subject")
+                and e.findtext("{clr-namespace:Bonsai.Reactive;assembly=Bonsai.Core}Name") == "SyncSquare"]
+    assert len([e for e in MAIN.iter(W + "Expression") if e.get(XSI) == "MulticastSubject" and e.findtext(W + "Name") == "SyncSquare"]) == 1
+    nodes, edges = _scope(_named("ShowGrating"))
+    (output,) = [i for i, n in enumerate(nodes) if n.get(XSI) == "WorkflowOutput"]
+    (until,) = [a for a, b, _ in edges if b == output]
+    assert _kind(nodes[until]) == "rx:TakeUntil"
+    into = {label: a for a, b, label in edges if b == until}
+    assert nodes[into["Source2"]].findtext(W + "Name") == "StimulusOff"
+    assert nodes[into["Source1"]].findtext(scr + "Expression") == "!Item2"
+    assert [nodes[a].findtext(W + "Name") for a, b, _ in edges if b == into["Source1"]] == ["Flicker"]
+    nodes, edges = _scope(_named("Display"))
+    names = [n.findtext(W + "Name") or n.findtext(scr + "Name") for n in nodes]
+    (send,) = [i for i, n in enumerate(nodes) if n.get(XSI) == "MulticastSubject"]
+    (merge,) = [a for a, b, _ in edges if b == send]
+    assert _kind(nodes[merge]) == "rx:Merge"
+    assert sorted(names[a] for a, b, _ in edges if b == merge) == ["ShowGrating", "WhiteAtStart", "WhiteAtStimulusOff"]
+    start, off = names.index("WhiteAtStart"), names.index("WhiteAtStimulusOff")
+    assert _kind(nodes[start]) == "BooleanProperty" and nodes[start].findtext(f"{W}Combinator/{W}Value") == "true"
+    assert nodes[off].findtext(scr + "Expression") == "true"
+    # StimulusOff sampled on DrawStimuli: on the render thread, as Flicker, so the white never crosses the last level.
+    (sample,) = [a for a, b, _ in edges if b == off]
+    assert _kind(nodes[sample]) == "rx:Sample"
+    assert {label: names[a] for a, b, label in edges if b == sample} == {"Source1": "StimulusOff", "Source2": "DrawStimuli"}
