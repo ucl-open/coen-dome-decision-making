@@ -776,13 +776,14 @@ public class TrialDrawTests
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.lickQuietSeconds is -1, not from 0 to 10 s");
         // A NaN or infinite time would hold the trial start for ever, with no error (a NaN or infinite value is refused by lib-coen-rigs first, since 1.1.0).
         task.TrialStructure.LickQuietSeconds = new List<double> { double.PositiveInfinity };
-        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "lickQuietSeconds is ");
+        // The quiet wait's own range check refuses it, the value in the current culture (∞ or Infinity).
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), string.Format("trialStructure.lickQuietSeconds is {0}, not from 0 to 10 s", double.PositiveInfinity));
         task = Fixture.Task("task-localization.yml", 4);
         task.TrialStructure.WheelQuietSeconds = new List<double> { double.NaN };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "wheelQuietSeconds is NaN: a task value must be a finite number");
         task = Fixture.Task("task-localization.yml", 4);
         task.TrialStructure.ItiMaxSeconds = new List<double> { double.PositiveInfinity };
-        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.itiMaxSeconds is ");
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "trialStructure.itiMaxSeconds is Infinity: a task value must be a finite number");
         task = Fixture.Task("task-localization.yml", 4);
         task.Penalty.Incorrect.TimeoutSeconds = new List<double> { double.NaN };
         StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "penalty.incorrect.timeoutSeconds must each be a finite number, 0 or more");
