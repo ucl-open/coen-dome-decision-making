@@ -10,9 +10,7 @@ What is still to do, then what has been decided and why. Closed work, audit roun
   - `config\main.layout` saved in the editor on a machine with the Spinnaker SDK, then committed (`.bonsai\Setup.ps1` copies it).
   - No experiment ends `completed`: nothing reports `Finished`, so every manifest says `stopped`. Needs an experiment end (a trial count or duration in the task file).
 - The sync square is lib-coen-rigs' (ProjectorDisplay draws it at rig.yml's `projector.syncSquare`; this task sends `SyncSquare`): check on each dome that DIPort0's rising edges match the level changes in `Projector-Display_Frames`, as jacuzzi-ingest's `photodiode.py` pairs them. GREEN-DOME-2's sensor side and square placement are unconfirmed (plan of 13 Dec 2026).
-- After a lick ends a trial the next interval starts 0 to 14 ms late (mean 3 ms; `itiStartTime` records the real start); trial 1's consequence comes 8 to 20 ms after its outcome (.NET's first-run compile). Fix only if it matters.
 - `analysis\analysis.ipynb` is untried on real experiments (validated on a synthetic CSV only, 16 Nov 2026): run it once on Live-Data and check the summary. Stage-by-stage trial weights are `trial_weights` only.
-- Migrating past experiments (production av-dome's) into the current format, in its own session, if ever wanted: jacuzzi-ingest writes the current shape (`trialConditions`, a `trialCondition` column); no reader here or in lib-coen-rigs reads an older shape (clean break, 18 Nov 2026).
 - Gerion (20 Nov 2026): his tasks show the stimulus 0.5 s. Whether the task files' `stimulus.durationSeconds` should default to 0.5, decided with him.
 
 ## Decided
@@ -44,6 +42,7 @@ What is still to do, then what has been decided and why. Closed work, audit roun
 - Stage fields (Pip, 17 Nov 2026): "if it isn't chosen to be part of curriculum, then it should just be a global param like everything else". So the quiet waits (`lickQuietSeconds`, `wheelQuietSeconds`, `wheelQuietCm`; lib-coen-rigs' `LickQuietWait` and `WheelQuietWait`) moved to `trialStructure` and `rewardSizeUl` to `reward` (lib-coen-rigs' `RewardSize`). From the Mouse Curriculum (17 Nov 2026) every field is task-level: the old stage-row fields (`autoRewardProbability`, `bothSpoutsProbability`, `contrasts`, `allowRepeats`, `spoutMovements`) sit at the top of `taskParameters`, and which ones a stage sets is the share's curriculum file's, ticked on app-rig-control's Mouse Curriculum page.
 - Settings_Task logs each trial condition's `set` values as their YAML types, numbers, bools and lists of numbers (Pip, 18 Nov 2026, "Log as numbers"): main.bonsai reads the task file with ReadTask (`TrialDraw.Read`, YamlDotNet typing unquoted scalars where Sgen's type is `object`) instead of the generated DeserializeFromYaml, which read them as text.
 - Not changed on audit: `outcomeTime` duplicates `harpTime` so every moment is named; the trial-type names are navigation's (`visual`, `auditory`, `audiovisualCoherent`, `audiovisualConflict`, `neutral`; navigation draws the first three); the response window is in `trialStructure` here (one for every stage) and per stage in navigation (null on its first stages); `laserDurationSeconds` (a fixed laser time) and navigation's `laserMaxSeconds` (a cap) differ as the lasers do, as lib-coen-rigs' `LaserTiming`; `taskType` (what the mouse answers) has no navigation twin, as navigation has one answer (a lick in the reward zone) and draws what each trial shows from `trialWeights` as here; `goModality` and `leftModality` take the same modality words; `rngSeed` in the task file is what was asked, the `RngSeed` event what ran; a trial cut by Stop has no row; the response window, spouts in, stimulus off and Go time follow from the task file and the row's columns.
+- After a lick ends a trial the next interval starts 0 to 14 ms late (mean 3 ms; `itiStartTime` records the real start); trial 1's consequence comes 8 to 20 ms after its outcome (.NET's first-run compile). Fix only if it matters.
 
 ## Audit round 3 (16 Nov 2026): not recommended
 
@@ -77,7 +76,6 @@ Changed (697fbc0): ExperimentControl's description gets its missing space (P3D-L
 Deferred:
 
 - P3D-L5 (Gerion's call): `config\task-localization.yml:47` has `initialContrast: [3.0]` (`initialContrasts` until the lists, 11 Dec 2026) since d8c891e, the other task files use `[1.0]`, and `task.py` refuses only values below 0, so a saturated grating would run with `visualInitialContrast` 3 logged. The share's curriculum sets contrast on every stage read, so it shows only for a stage that sets none.
-- P3D-L1: the pin is 845da2a while NAV and the share are at 7c7c0c3 (CI and lint only, no behaviour); rerun app-rig-setup's update-workflows at the lib-coen-rigs release.
 
 Not changed, do not raise again without new information:
 
