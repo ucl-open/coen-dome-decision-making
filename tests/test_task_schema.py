@@ -719,6 +719,20 @@ def test_a_task_that_penalises_a_miss_needs_its_cost():
     UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "autoRewardProbability": [1.0]})
 
 
+def test_a_penalised_random_probe_s_miss_needs_its_cost():
+    # A random probe is never auto-rewarded, so with penaliseRandomProbes its miss is penalised even at
+    # autoRewardProbability 1 (TrialRow.Penalised; TrialDraw.Check's same rule).
+    data = yaml.safe_load((CONFIG / "task-discrimination-left-right.yml").read_text())["taskParameters"]
+    data["penalty"]["noResponse"] = None
+    data["autoRewardProbability"] = [1.0]
+    for c in data["trialConditions"]:
+        if c["set"]["target"] == "noReward":
+            c["set"]["target"] = "random"
+    UclOpenCoenDomeDecisionMakingTaskParameters.model_validate(data)
+    with pytest.raises(ValidationError, match="penalty.no_response is null, but this task penalises a miss"):
+        UclOpenCoenDomeDecisionMakingTaskParameters.model_validate({**data, "penaliseRandomProbes": [True]})
+
+
 def test_the_localization_file_mutes_a_miss_and_keeps_its_timeout():
     data = yaml.safe_load((CONFIG / "task-localization.yml").read_text())["taskParameters"]
     assert data["penalty"]["noResponse"] == {"timeoutSeconds": [4.0], "sound": {"levelDbfs": ["mute"]}, "flash": {"brightness": [0], "rateHz": [10]}}

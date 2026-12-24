@@ -467,8 +467,10 @@ class UclOpenCoenDomeDecisionMakingTaskParameters(TaskParameters, ct.Conditioned
         # probe's heads, a go/no-go miss or withheld noGo). responseToStimulusOffSeconds counts from the outcome itself, which
         # on a miss is that same end, so its rule (at most the shortest outcome to next interval plus itiMinSeconds) stands.
         stimulus.check_fits(iti_min, end, stimulus_to_earliest_outcome_seconds=end, min_outcome_to_iti_seconds=0.0)
-        # A miss is penalised in localization and discriminationLeftRight unless every trial is auto-rewarded.
-        self.penalty.check_misses(self.task_type != TaskType.DISCRIMINATION_GO_NO_GO and self.auto_reward_probability[0] < 1)
+        # A miss is penalised in localization and discriminationLeftRight unless every trial is auto-rewarded, and on a
+        # random probe with penaliseRandomProbes whatever autoRewardProbability says: a probe is never auto-rewarded.
+        probe_misses = self.target == Target.RANDOM and any(self.penalise_random_probes)
+        self.penalty.check_misses((self.task_type != TaskType.DISCRIMINATION_GO_NO_GO and self.auto_reward_probability[0] < 1) or probe_misses)
         spouts.check_fits(iti_min, opening)
         return self
 

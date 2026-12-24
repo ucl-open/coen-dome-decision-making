@@ -1324,4 +1324,18 @@ public class TrialConditionTests
         Assert.IsTrue(built.SelectMany(c => c.Combinations).All(m => m.Task.Penalty.NoResponse == null && !m.Picks.Contains("penalty.noResponse")));
         Assert.IsTrue(Fixture.Draw(task, 50).Count == 50);
     }
+
+    [TestMethod]
+    public void APenalisedRandomProbesMissNeedsItsCostAtGo()
+    {
+        // A random probe is never auto-rewarded, so with penaliseRandomProbes its miss is penalised even at
+        // autoRewardProbability 1: without penalty.noResponse, Go refuses it, not Penalties.For at the first probe's miss.
+        var task = Fixture.Task("task-discrimination-left-right.yml", 4);
+        task.AutoRewardProbability = new List<double> { 1 };
+        task.Penalty.NoResponse = null;
+        Fixture.RandomProbes(task);
+        Assert.AreEqual("accepted", Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "probes not penalised: no miss cost");
+        task.PenaliseRandomProbes = new List<bool> { true };
+        StringAssert.Contains(Fixture.Refusal(() => Fixture.Check(task, Fixture.Speakers())), "noResponse");
+    }
 }
