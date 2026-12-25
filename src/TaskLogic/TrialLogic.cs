@@ -399,7 +399,10 @@ public class TrialDraw
         // The rules between fields, on one combination's values (each list its one entry): with several entries each
         // combination is checked on its own (CheckTask).
         if (lists.Any(l => l.Value.Count != 1) || levels.Count != 1) return;
-        problems.AddRange(Penalties.Problems(task.TaskType != TaskType.DiscriminationGoNoGo && task.AutoRewardProbability[0] < 1, miss != null));
+        // A random probe is never auto-rewarded (New), so with penaliseRandomProbes its miss is penalised whatever
+        // autoRewardProbability says (TrialRow.Penalised); a combination carries its condition's target.
+        bool probeMisses = task.Target == ConditionTarget.Random && task.PenaliseRandomProbes[0];
+        problems.AddRange(Penalties.Problems((task.TaskType != TaskType.DiscriminationGoNoGo && task.AutoRewardProbability[0] < 1) || probeMisses, miss != null));
         // Each sound azimuth's nearest speaker, at auditoryStimulus.initialElevationDeg, on its side (0: any); "all" needs speakers.
         bool sounding = !double.IsNaN(levels[0]);
         var elevation = task.AuditoryStimulus.InitialElevationDeg[0];
