@@ -48,15 +48,15 @@ public class SpoutBiasTests
     static Harness LeftLicker(TrialRules rules, double seconds)
     {
         var run = new Harness(rules);
-        var answered = 0;
+        var seen = 0;   // events already looked at: a search of them all at every tick made these tests minutes long
         while (run.Now < seconds)
         {
             run.RunTo(run.Now + 0.001);
-            var stimuli = run.Of(TrialEventKind.Stimulus);
-            for (; answered < stimuli.Count; answered++)
+            for (; seen < run.Events.Count; seen++)
             {
-                var trial = stimuli[answered].Trial;
-                var at = Math.Round((stimuli[answered].Seconds + trial.values.TrialStructure.StimulusToResponseWindowSeconds[0] + 0.1) * 1000) / 1000.0;
+                if (run.Events[seen].Kind != TrialEventKind.Stimulus) continue;
+                var trial = run.Events[seen].Trial;
+                var at = Math.Round((run.Events[seen].Seconds + trial.values.TrialStructure.StimulusToResponseWindowSeconds[0] + 0.1) * 1000) / 1000.0;
                 run.At(at, h => { for (int i = 0; i < trial.values.Response.ThresholdLicks[0]; i++) h.Lick(0); });
             }
         }
