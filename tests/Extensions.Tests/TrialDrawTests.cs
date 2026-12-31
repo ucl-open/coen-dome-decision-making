@@ -215,7 +215,7 @@ static class Fixture
     /// <summary>The ramp-down the tests' bank has unless a test asks for another, in seconds.</summary>
     public const double RampDownSeconds = 0.5;
 
-    /// <summary>A Zapit bank (index version 2, read by CoenRigs.Zapit ZapitBank.Load) with two conditions, at -0.7 1.5;-0.7 -1.5
+    /// <summary>A Zapit bank (index version 3, read by CoenRigs.Zapit ZapitBank.Load) with two conditions, at -0.7 1.5;-0.7 -1.5
     /// and 1.5 1;1.5 -1 (AP ML), laser off and on at 3 mW, every sample 0 V, and a ramp-down of rampDownSeconds: 10-row
     /// cycles at 100 samples/s, so 0.1 s a cycle.</summary>
     public static CoenRigs.Zapit.ZapitBank Bank(double rampDownSeconds = RampDownSeconds)
@@ -232,17 +232,17 @@ static class Fixture
             var on = string.Format("{{\"laser_on\": true, \"power_mw\": 3.0, \"capped_power_mw\": 3.0, \"power_capped\": false, \"laser_cycle\": {{\"offset\": {0}, \"length\": {1}}}, \"laser_tail\": {2}, \"tail_cycles\": {3}, \"tail_replaces\": {4}}}",
                 laserRows, cycle, tail == 0 ? "null" : string.Format("{{\"offset\": {0}, \"length\": {1}}}", laserRows + cycle, tail * cycle), tail, tail == 0 ? 1 : 0);
             laserRows += cycle + tail * cycle;
-            conditions.Add(string.Format("{{\"condition\": {0}, \"points_mm\": {1}, \"stereotaxic_mm\": {1}, \"n_points\": 2, \"scan_cycle\": {{\"offset\": {2}, \"length\": {3}}}, \"scan_end\": {{\"offset\": {4}, \"length\": 1}}, " +
-                "\"variants\": [{{\"laser_on\": false, \"power_mw\": 0.0, \"capped_power_mw\": 0.0, \"power_capped\": false, \"laser_cycle\": null, \"laser_tail\": null, \"tail_cycles\": 0, \"tail_replaces\": 1}}, {5}]}}",
-                c + 1, points[c], c * (cycle + 1), cycle, c * (cycle + 1) + cycle, on));
+            conditions.Add(string.Format("{{\"condition\": {0}, \"points_mm\": {1}, \"stereotaxic_mm\": {1}, \"n_points\": 2, \"scan_cycle\": {{\"offset\": {2}, \"length\": {3}}}, " +
+                "\"variants\": [{{\"laser_on\": false, \"power_mw\": 0.0, \"capped_power_mw\": 0.0, \"power_capped\": false, \"laser_cycle\": null, \"laser_tail\": null, \"tail_cycles\": 0, \"tail_replaces\": 1}}, {4}]}}",
+                c + 1, points[c], c * cycle, cycle, on));
         }
-        var scanRows = 2 * (cycle + 1);
-        var bin = new byte[(scanRows * 3 + laserRows) * sizeof(float)];
+        var scanRows = 2 * cycle;
+        var bin = new byte[(scanRows * 2 + laserRows) * sizeof(float)];
         File.WriteAllBytes(Path.Combine(dir, "Settings_ZapitBank_T.bin"), bin);
         string hash;
         using (var sha = System.Security.Cryptography.SHA256.Create()) hash = string.Concat(sha.ComputeHash(bin).Select(b => b.ToString("x2")));
         var json = Path.Combine(dir, "Settings_ZapitBank_T.json");
-        File.WriteAllText(json, string.Format("{{\"version\": 2, \"bin\": \"Settings_ZapitBank_T.bin\", \"sample_rate\": 100.0, \"ceiling_mw\": 1e9, \"scan_channels\": [\"galvo_x\", \"galvo_y\", \"led\"], \"scan_rows\": {0}, \"laser_rows\": {1}, " +
+        File.WriteAllText(json, string.Format("{{\"version\": 3, \"bin\": \"Settings_ZapitBank_T.bin\", \"sample_rate\": 100.0, \"ceiling_mw\": 1e9, \"scan_channels\": [\"galvo_x\", \"galvo_y\"], \"scan_rows\": {0}, \"laser_rows\": {1}, " +
             "\"hashes\": {{\"bin\": \"{2}\", \"scanner_fit\": \"\", \"laser_curve\": \"\", \"sample\": \"\"}}, \"conditions_name\": \"decision-making_S1-V1-MOs.yml\", \"conditions_sha256\": \"\", \"conditions\": [{3}]}}",
             scanRows, laserRows, hash, string.Join(", ", conditions)));
         return CoenRigs.Zapit.ZapitBank.Load(json);
